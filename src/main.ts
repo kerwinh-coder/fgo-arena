@@ -23,11 +23,12 @@ class Arena extends Phaser.Scene{
  networkRole:'offline'|'host'|'guest'='offline';networkReady=false;localSide:Side=0;peer:Peer|null=null;connection:DataConnection|null=null;remoteDeck:DeckConfig|null=null;snapshotTimer=0;finalSnapshotSent=false;
  playerDeck:DeckConfig={troops:[...DEFAULT_DECK.troops],servants:[...DEFAULT_DECK.servants]};
  draftTroops:string[]=[...DEFAULT_DECK.troops];draftServants:string[]=[...DEFAULT_DECK.servants];
- constructor(){super('arena');this.match=this.newMatch();this.simulation=new BattleSimulation(this.match,this.aiDifficulty);}
+ constructor(){super('arena');this.match=this.newMatch();this.simulation=new BattleSimulation(this.match,this.aiDifficulty);this.simulation.aiPersonality=this.aiPersonality;}
  resetMatch(deck:DeckConfig=this.playerDeck){
   const training=this.simulation.training;
   this.match=this.newMatch(deck);
   this.simulation=new BattleSimulation(this.match,this.aiDifficulty);
+  this.simulation.aiPersonality=this.aiPersonality;
   this.simulation.training=training;
   this.npEffects=[];this.acc=0;
   const overlay=document.getElementById('np-cutin');if(overlay)overlay.innerHTML='';
@@ -40,6 +41,7 @@ class Arena extends Phaser.Scene{
   document.getElementById('load-atlas')!.addEventListener('click',()=>void this.loadAtlasRoster());
   document.getElementById('atlas-filter')!.addEventListener('input',()=>{this.captureDeckDraft();this.renderAtlasRoster();this.renderDeckBuilder();});
   document.getElementById('ai-difficulty')!.addEventListener('change',(event)=>{this.aiDifficulty=(event.target as HTMLSelectElement).value as AiDifficulty;this.simulation.aiDifficulty=this.aiDifficulty;this.log(`AI difficulty: ${this.aiDifficulty}.`);});
+  document.getElementById('ai-personality')!.addEventListener('change',(event)=>{this.aiPersonality=(event.target as HTMLSelectElement).value as AiPersonality;this.simulation.aiPersonality=this.aiPersonality;this.log(`AI personality: ${this.aiPersonality}.`);});
   document.getElementById('restart')!.addEventListener('click',()=>{if(this.networkRole==='guest'){this.setOnlineStatus('The host controls match restart.');return;}if(this.networkRole==='host'){if(this.remoteDeck)this.startHostMatch();else this.setOnlineStatus('Waiting for a friend to join your room.');return;}this.resetMatch();this.selected=null;this.refreshUi();});
   document.getElementById('host-room')!.addEventListener('click',()=>this.hostRoom());
   document.getElementById('join-room')!.addEventListener('click',()=>this.joinRoom());
