@@ -110,7 +110,7 @@ The following pure TypeScript modules now exist under `src/game/` and do not imp
 - `rules.ts`: class matchup multipliers.
 - `cards.ts`: troop and generic Servant definitions.
 - `commands.ts`: shared serializable `BattleCommand` envelope for deployments and NP activations; validation and state application have no side effects on rejection.
-- `snapshot.ts`: versioned match snapshot serialization and structural validation for future network transport.
+- `snapshot.ts`: versioned match snapshot serialization, embedded card catalogue (including loaded Atlas Servants), and structural validation for future network transport.
 - `targeting.ts`: deterministic same-lane enemy / tower target selection.
 - `movement.ts`: normalized unit movement math.
 - `towers.ts`: tower attack range, damage, and nearest-target selection.
