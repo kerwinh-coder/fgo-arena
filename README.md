@@ -6,7 +6,7 @@ A browser-based real-time lane strategy game inspired by Fate/Grand Order's Serv
 
 Build one complete match loop before expanding the roster:
 
-1. Select a deck of 3 Servants and 5 class troops.
+1. Build a deck of 3 Servants and 5 basic classes (choose from all 7 classes and 7 generic Servant templates).
 2. Enter a two-lane arena with 3 towers per side.
 3. Generate Mana over time and deploy cards from a rotating 4-card hand.
 4. Units navigate, acquire targets, attack, take class modifiers, and die.
@@ -35,6 +35,8 @@ npm install
 npm run dev
 ```
 
+Run the automated rules tests with `npm test`.
+
 Open the local Vite URL printed in the terminal. Production build:
 
 ```bash
@@ -46,19 +48,19 @@ npm run preview
 
 - Phaser 3 + TypeScript browser prototype is in place.
 - Two-lane arena, towers, Mana, card cycling, troop movement, targeting, class modifiers, Servant skills, NP charge/release, Servant respawn, local AI, match timer, overtime, result and restart are implemented as the first playable loop.
-- A GitHub Actions build workflow runs `npm run build`.
-- Latest checked build: **passed** (GitHub Actions run #4); Pages deployment workflow added afterwards.
+- GitHub Actions runs `npm run build` and `npm test` on pushes and pull requests.
+- Automated coverage currently includes class matchup, deck validation, shield absorption, and Core unlock rules. The latest build/test run after the deck-builder changes is still being processed.
 
 This is a first implementation, not a balanced release. The current deck is fixed, AI has one baseline behavior, visual effects are placeholders, and the game has not yet been validated through human playtests.
 
 ## Known gaps
 
-- No deck-builder UI yet; the prototype uses a fixed five-troop / three-Servant deck.
+- Deck builder now lets the player choose exactly 5 of 7 troop classes and 3 of 7 generic Servant templates. AI currently uses the default deck.
 - No selectable AI difficulty or tactical personality yet.
 - Skills currently trigger automatically; Vanguard shield lasts 4 seconds, Marksman empowers its next hit, and Support heals the most injured ally.
 - Noble Phantasm cut-in presentation is not implemented.
 - Atlas Academy data mapping is documented but not yet connected.
-- GitHub Pages deployment is configured through Actions; first deployment is pending workflow completion.
+- GitHub Pages workflow is configured. One-time activation is still required in Settings → Pages → Build and deployment → Source: GitHub Actions; deployment is not yet confirmed.
 - Online multiplayer is not implemented.
 
 ## Technology direction
