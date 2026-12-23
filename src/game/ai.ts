@@ -74,7 +74,12 @@ export function shouldUseNoblePhantasm(
   difficulty: AiDifficulty,
   nearbyEnemyCount: number,
   nearbyTowerCount: number,
+  npType: string = 'area',
+  nearbyAllyCount = 0,
+  injuredAllyCount = 0,
 ): boolean {
+  if (npType === 'heal') return difficulty === 'easy' ? injuredAllyCount >= 2 : injuredAllyCount >= 1;
+  if (npType === 'shield') return nearbyEnemyCount >= 1 && nearbyAllyCount >= 2;
   if (difficulty === 'easy') return nearbyEnemyCount >= 2;
   return nearbyEnemyCount >= 1 || nearbyTowerCount >= 1;
 }
