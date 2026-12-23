@@ -158,7 +158,9 @@ export function validateMatchSnapshot(value: unknown): value is MatchSnapshotEnv
         if (held || activeUnits !== 1) return false;
       } else if (timer > 0) {
         if (held || activeUnits !== 0) return false;
-      } else if (activeUnits !== 0) {
+      } else if (activeUnits !== 0 || !held) {
+        // A ready Servant must be in the hand or draw queue; otherwise its
+        // card has been lost from the deck state.
         return false;
       }
     }
