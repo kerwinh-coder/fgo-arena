@@ -129,7 +129,7 @@ class Arena extends Phaser.Scene{
   if(this.match.phase==='ended')return;
   if(!this.selected){
    const ready=this.match.units.find(u=>u.owner===0&&u.card.kind==='servant'&&u.np>=100&&Math.hypot(u.x-x,u.y-y)<28);
-   if(ready){this.simulation.releaseNoblePhantasm(ready.id);this.consumePresentationEvents();return;}
+   if(ready){this.simulation.releaseNoblePhantasm(0,ready.id);this.consumePresentationEvents();return;}
    return;
   }
   const lane=(x<400?0:1) as 0|1;
