@@ -20,7 +20,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isSide = (value: unknown): value is 0 | 1 => value === 0 || value === 1;
 const isCard = (value: unknown): value is CardDef =>
   isRecord(value) &&
-  typeof value.id === 'string' &&
+  typeof value.id === 'string' && value.id.length <= 100 &&
   typeof value.name === 'string' && value.name.length <= 80 &&
   (value.kind === 'troop' || value.kind === 'servant') &&
   ['Saber', 'Archer', 'Lancer', 'Rider', 'Caster', 'Assassin', 'Berserker'].includes(String(value.cls)) &&
@@ -46,17 +46,17 @@ export function decodePeerMessage(value: unknown): PeerMessage | null {
     case 'join':
       if (
         !isRecord(value.deck) ||
-        !Array.isArray(value.deck.troops) ||
-        !value.deck.troops.every((id) => typeof id === 'string') ||
-        !Array.isArray(value.deck.servants) ||
-        !value.deck.servants.every((id) => typeof id === 'string') ||
+        !Array.isArray(value.deck.troops) || value.deck.troops.length > 7 ||
+        !value.deck.troops.every((id) => typeof id === 'string' && id.length <= 100) ||
+        !Array.isArray(value.deck.servants) || value.deck.servants.length > 3 ||
+        !value.deck.servants.every((id) => typeof id === 'string' && id.length <= 100) ||
         !Array.isArray(value.cardCatalogue) || value.cardCatalogue.length > 32 ||
         !value.cardCatalogue.every(isCard)
       ) return null;
       return value as unknown as PeerMessage;
     case 'joined':
     case 'snapshot':
-      return typeof value.snapshot === 'string' ? value as unknown as PeerMessage : null;
+      return typeof value.snapshot === 'string' && value.snapshot.length <= 1_000_000 ? value as unknown as PeerMessage : null;
     case 'command':
       return isBattleCommand(value.command) ? value as unknown as PeerMessage : null;
     case 'command-result':
@@ -70,12 +70,14 @@ export function decodePeerMessage(value: unknown): PeerMessage | null {
         !isRecord(activation) ||
         typeof activation.activated !== 'boolean' ||
         !isSide(activation.owner) ||
-        typeof activation.servantName !== 'string' ||
-        typeof activation.servantClass !== 'string' ||
-        typeof activation.x !== 'number' ||
-        typeof activation.y !== 'number' ||
-        !Array.isArray(activation.affectedUnitIds) ||
-        !Array.isArray(activation.affectedTowerIds)
+        typeof activation.servantName !== 'string' || activation.servantName.length > 80 ||
+        typeof activation.servantClass !== 'string' || activation.servantClass.length > 20 ||
+        typeof activation.x !== 'number' || !Number.isFinite(activation.x) ||
+        typeof activation.y !== 'number' || !Number.isFinite(activation.y) ||
+        !Array.isArray(activation.affectedUnitIds) || activation.affectedUnitIds.length > 100 ||
+        !activation.affectedUnitIds.every((id) => typeof id === 'number' && Number.isFinite(id)) ||
+        !Array.isArray(activation.affectedTowerIds) || activation.affectedTowerIds.length > 10 ||
+        !activation.affectedTowerIds.every((id) => typeof id === 'string')
       ) return null;
       return value as unknown as PeerMessage;
     }
