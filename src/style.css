@@ -118,3 +118,6 @@ footer{padding:14px 4px;color:#7285a5;font-size:11px}
 .deck-code-actions button{padding:8px 5px;border:1px solid #526582;border-radius:6px;background:#263853;color:#e5efff;font-size:10px;cursor:pointer}
 .deck-code-actions button:last-child{grid-column:1/-1}
 .deck-code-actions button:disabled,#deck-code:disabled{opacity:.45;cursor:not-allowed}
+
+.invite-link{display:block;width:100%;min-width:0;margin:6px 0 8px;padding:7px;border:1px solid #526582;border-radius:6px;background:#0e192a;color:#dce8f8;font:10px ui-monospace,SFMono-Regular,Consolas,monospace}
+.online-actions{flex-wrap:wrap}
