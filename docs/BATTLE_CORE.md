@@ -109,7 +109,7 @@ The following pure TypeScript modules now exist under `src/game/` and do not imp
 
 - `rules.ts`: class matchup multipliers.
 - `cards.ts`: troop and generic Servant definitions.
-- `commands.ts`: pure player deployment validation with no side effects.
+- `commands.ts`: shared player/AI deployment validation and state application with no side effects on rejection.
 - `targeting.ts`: deterministic same-lane enemy / tower target selection.
 - `movement.ts`: normalized unit movement math.
 - `towers.ts`: tower attack range, damage, and nearest-target selection.
