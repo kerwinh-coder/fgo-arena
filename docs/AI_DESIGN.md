@@ -94,7 +94,7 @@ The AI should not always make the same first move:
 
 ## 10. Current implementation boundary
 
-The decision scoring, cadence, and threat-lane selection are isolated in `src/game/ai.ts` and covered by Vitest. Deployment, NP timing, and battlefield observation still live in the Phaser scene and should be moved behind the same command interface as player actions during the battle-core extraction.
+The decision scoring, cadence, and threat-lane selection are isolated in `src/game/ai.ts` and covered by Vitest. Player and AI deployments now use the same `applyDeployment` command in `src/game/commands.ts`; invalid commands do not consume Mana or alter the queue. NP timing and battlefield observation still live in the Phaser scene and should move behind the same command interface during the battle-core extraction.
 
 ## 11. Testing
 
