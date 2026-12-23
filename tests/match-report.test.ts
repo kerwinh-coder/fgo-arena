@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { byId } from '../src/game/cards';
 import { DEFAULT_DECK } from '../src/game/deck';
 import { buildMatchReport } from '../src/game/match-report';
+import { decodeDeckCode } from '../src/game/deck-code';
 import { createInitialMatch } from '../src/game/state';
 import { BattleSimulation } from '../src/game/simulation';
 
@@ -25,6 +26,12 @@ describe('shareable match reports', () => {
     expect(report).toContain('- AI deck mode: mirror');
     expect(report).toContain('Troops: Archer, Berserker, Caster, Lancer, Saber');
     expect(report).toContain('Servants: Marksman, Support, Vanguard');
+    const shareCodes = report.match(/Deck share code: (FGOA1:[^\\n]+)/g) ?? [];
+    expect(shareCodes).toHaveLength(2);
+    for (const line of shareCodes) {
+      const decoded = decodeDeckCode(line.replace('Deck share code: ', ''));
+      expect(decoded.valid).toBe(true);
+    }
   });
 
   it('reports tower health, active units, recent events, and a terminal result', () => {
