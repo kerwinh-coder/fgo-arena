@@ -96,7 +96,7 @@ Skills currently trigger automatically from the shared simulation; the AI does n
 
 ## 10. Current implementation boundary
 
-The decision scoring, cadence, threat-lane selection, three implemented personalities, and NP policy are isolated in `src/game/ai.ts`. The framework-independent `BattleSimulation` owns AI decisions and battlefield observation. Player and AI actions use the same serializable `BattleCommand` resolver in `src/game/commands.ts`; invalid commands do not consume Mana or alter the queue. AI NP activations use the same pure NP resolver as player activations. The AI still uses one fixed default deck; skill coordination, Control / Assassin personalities, and adaptive deck selection are not implemented.
+The decision scoring, cadence, threat-lane selection, three implemented personalities, and NP policy are isolated in `src/game/ai.ts`. The framework-independent `BattleSimulation` owns AI decisions and battlefield observation. Player and AI actions use the same serializable `BattleCommand` resolver in `src/game/commands.ts`; invalid commands do not consume Mana or alter the queue. AI NP activations use the same pure NP resolver as player activations. The AI can use a default deck, mirror the player's deck, or generate a seeded random legal deck (including currently registered Atlas Servants). Adaptive deck drafting, skill coordination, and Control / Assassin personalities are not implemented.
 
 ## 11. Testing
 
