@@ -6,7 +6,7 @@ export class MonotonicSequenceGuard {
     if (!Number.isSafeInteger(sequence) || sequence < 1 || sequence > 0xffffffff) {
       return false;
     }
-    if (sequence <= this.lastAccepted) return false;
+    if (sequence !== this.lastAccepted + 1) return false;
     this.lastAccepted = sequence;
     return true;
   }
