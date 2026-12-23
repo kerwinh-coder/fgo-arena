@@ -13,6 +13,7 @@ import { findTarget as selectTarget } from './game/targeting';
 import { moveUnit } from './game/movement';
 import { selectTowerTarget, towerAttackDamage } from './game/towers';
 import { activateServantSkill } from './game/skills';
+import { resolveNoblePhantasm } from './game/noble-phantasm';
 import { processRespawnTick } from './game/respawn';
 
 
@@ -60,7 +61,7 @@ class Arena extends Phaser.Scene{
   this.log(`You deployed ${card.name} on ${lane===0?'left':'right'} lane.`);
   this.selected=null;this.refreshUi();
  }
- releaseNp(u:Unit){if(u.np<100||u.hp<=0)return;u.np=0;this.showNpCutin(u);this.npEffects.push({x:u.x,y:u.y,age:0,owner:u.owner});const enemies=this.match.units.filter(e=>e.owner!==u.owner&&Math.hypot(e.x-u.x,e.y-u.y)<=115);for(const e of enemies)this.damageUnit(e,calculateDamage(350,classMultiplier(u.card.cls,e.card.cls)));const coreUnlocked=isCoreUnlocked(this.match.towers.filter(t=>t.owner!==u.owner&&t.lane!=='core').map(t=>t.hp));for(const t of this.match.towers.filter(t=>t.owner!==u.owner&&(t.lane!=='core'||coreUnlocked)&&Math.hypot(t.x-u.x,t.y-u.y)<=115))t.hp-=180;this.log(`${u.card.name} released Noble Phantasm!`);}
+ releaseNp(u:Unit){const activation=resolveNoblePhantasm(this.match,u);if(!activation.activated)return;this.showNpCutin(u);this.npEffects.push({x:activation.x,y:activation.y,age:0,owner:activation.owner});this.log(`${activation.servantName} released Noble Phantasm!`);}
  showNpCutin(u:Unit){
   const root=document.getElementById('np-cutin');
   if(!root)return;
