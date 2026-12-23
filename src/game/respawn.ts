@@ -36,3 +36,11 @@ export function advanceServantRespawns(match: Match, deltaSeconds: number): stri
   }
   return messages;
 }
+
+/** Tick existing timers before starting new ones so a newly defeated Servant gets the full delay. */
+export function processRespawnTick(match: Match, deltaSeconds: number): string[] {
+  return [
+    ...advanceServantRespawns(match, deltaSeconds),
+    ...resolveUnitDeaths(match),
+  ];
+}
