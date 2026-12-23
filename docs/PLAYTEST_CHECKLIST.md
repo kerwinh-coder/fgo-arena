@@ -39,6 +39,17 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 - [ ] Unit class glyphs, HP bars, and Servant NP bars remain readable at normal browser zoom.
 - [ ] Class-colored cards and selected-card state remain legible on desktop and mobile widths.
 
+## Browser-local deck presets
+
+- [ ] Save a valid current draft to slot 1, 2, and 3.
+- [ ] Reload the page and verify each saved slot remains available in the same browser.
+- [ ] Loading a preset changes the deck-builder draft only; it does not change the active match until Apply deck is clicked.
+- [ ] Saving an invalid / incomplete draft displays validation errors and does not overwrite the previous preset.
+- [ ] An Atlas preset requires the matching NA / JP roster to be loaded before it can be restored.
+- [ ] Deleting one slot does not modify the other two slots.
+- [ ] Corrupt or unknown-version local storage is treated as empty; storage quota / privacy errors are shown without crashing the game.
+- [ ] Preset data remains local to the browser and is not sent to the friend-room peer.
+
 ## Deck share codes
 
 - [ ] Export current 5+3 draft to an FGOA1 deck code.
