@@ -103,8 +103,6 @@ class Arena extends Phaser.Scene{
   (document.getElementById('random-seed') as HTMLButtonElement).disabled=active;
   (document.getElementById('run-benchmark') as HTMLButtonElement).disabled=active||this.benchmarkRunning;
   (document.getElementById('benchmark-count') as HTMLInputElement).disabled=active||this.benchmarkRunning;
-  (document.getElementById('run-benchmark') as HTMLButtonElement).disabled=active||this.benchmarkRunning;
-  (document.getElementById('benchmark-count') as HTMLInputElement).disabled=active||this.benchmarkRunning;
   (document.getElementById('join-code') as HTMLInputElement).disabled=active;
   document.querySelectorAll<HTMLInputElement>('#troop-options input,#servant-options input').forEach(input=>input.disabled=active);
  }
@@ -120,6 +118,7 @@ class Arena extends Phaser.Scene{
   peer.on('error',(error)=>this.handlePeerError(error));
  }
  joinRoom(){
+  if(this.benchmarkRunning){this.setOnlineStatus('Wait for the local balance benchmark to finish.');return;}
   if(this.peer)return;
   const roomId=(document.getElementById('join-code') as HTMLInputElement).value.trim();
   if(!roomId){this.setOnlineStatus('Enter your friend’s room code first.');return;}
