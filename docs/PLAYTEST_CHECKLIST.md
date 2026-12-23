@@ -113,7 +113,7 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 - [ ] The host starts the match with the AI disabled and controls the lower side.
 - [ ] The guest controls the upper side and both command paths use the same battle validator.
 - [ ] A guest command with the wrong owner, an unknown card, insufficient Mana, or an out-of-zone spawn is rejected without changing state.
-- [ ] More than 60 inbound messages inside one second closes the offending connection.
+- [ ] More than 60 inbound messages inside one second closes the offending connection on either host or guest client.
 - [ ] More than 12 guest battle commands inside one second closes the offending connection without applying further commands.
 - [ ] Duplicate, stale, or skipped command sequence numbers are rejected without applying the command.
 - [ ] Missing or skipped command acknowledgements close the guest connection rather than allowing a desynchronized match to continue.
