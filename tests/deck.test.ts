@@ -5,6 +5,9 @@ import {
   SERVANT_CARD_IDS,
   TROOP_CARD_IDS,
   validateDeck,
+  cycleTroopCard,
+  drawCards,
+  returnServantCard,
   type DeckConfig,
 } from '../src/game/deck';
 
@@ -50,5 +53,30 @@ describe('deck validation', () => {
     expect(first).toEqual(second);
     expect(first.slice(0, 5)).toEqual(DEFAULT_DECK.troops);
     expect(first.slice(5)).toEqual(DEFAULT_DECK.servants);
+  });
+});
+
+describe('hand and draw queue cycle', () => {
+  it('draws up to four cards from the front of the queue', () => {
+    expect(drawCards(['saber'], ['archer', 'lancer', 'rider', 'caster'])).toEqual({
+      hand: ['saber', 'archer', 'lancer', 'rider'],
+      queue: ['caster'],
+    });
+  });
+
+  it('moves a played troop to the back and immediately refills the hand', () => {
+    expect(cycleTroopCard(['saber', 'archer', 'lancer', 'rider'], ['caster', 'assassin'], 'archer')).toEqual({
+      hand: ['saber', 'lancer', 'rider', 'caster'],
+      queue: ['assassin', 'archer'],
+    });
+  });
+
+  it('rejects cycling a card that is not in the hand', () => {
+    expect(() => cycleTroopCard(['saber'], [], 'archer')).toThrow();
+  });
+
+  it('returns a Servant once without duplicating an existing queue entry', () => {
+    expect(returnServantCard(['saber'], 'vanguard')).toEqual(['saber', 'vanguard']);
+    expect(returnServantCard(['saber', 'vanguard'], 'vanguard')).toEqual(['saber', 'vanguard']);
   });
 });
