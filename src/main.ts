@@ -24,7 +24,7 @@ class Arena extends Phaser.Scene{
   this.npEffects=[];this.acc=0;
   const overlay=document.getElementById('np-cutin');if(overlay)overlay.innerHTML='';
  }
- newMatch(deck:DeckConfig=this.playerDeck):Match{return createInitialMatch(deck,DEFAULT_DECK);}
+ newMatch(deck:DeckConfig=this.playerDeck):Match{return createInitialMatch(deck,DEFAULT_DECK,Date.now()>>>0);}
  create(){
   this.graphics=this.add.graphics();this.ui=document.getElementById('hand')!;
   this.renderDeckBuilder();
