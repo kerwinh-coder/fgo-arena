@@ -29,9 +29,11 @@ describe('shareable match reports', () => {
 
   it('reports tower health, active units, recent events, and a terminal result', () => {
     const match = createInitialMatch(DEFAULT_DECK, DEFAULT_DECK, 0);
+    match.players[0].mana = 10;
+    match.players[1].mana = 10;
     const simulation = new BattleSimulation(match);
-    simulation.deploy(0, byId('saber'), 0, 260, 500);
-    simulation.deploy(1, byId('archer'), 0, 260, 200);
+    expect(simulation.deploy(0, byId('saber'), 0, 260, 500).valid).toBe(true);
+    expect(simulation.deploy(1, byId('archer'), 0, 260, 200).valid).toBe(true);
     match.time = 75;
     match.phase = 'ended';
     match.winner = 0;
