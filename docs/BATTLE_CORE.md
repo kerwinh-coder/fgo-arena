@@ -44,7 +44,7 @@ Commands are intent, not direct state mutation:
 - ActivateNoblePhantasm(servantId, target)
 - Surrender (online/later)
 
-Each command includes player id and client sequence number. The core validates ownership, card availability, cost, deployment zone, target validity, cooldown, and match phase. Invalid commands return a structured reason and have no side effects.
+Each command includes the owning side and only the canonical world position used for the spawn. The core validates ownership, card availability, cost, deployment zone, target validity, cooldown, and match phase. Never accept a second client-supplied “validation position” that differs from the actual spawn position. In friend matches, the host revalidates the guest command against the host's current hand, Mana, card catalogue, side, and actual spawn coordinates. Invalid commands return a structured reason and have no side effects.
 
 AI must submit the same command types as a player.
 
