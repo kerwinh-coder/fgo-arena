@@ -23,6 +23,8 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 - [ ] Balanced AI uses baseline class-counter and lane-pressure scoring.
 - [ ] Aggressive AI favors fast-pressure cards and the less-defended lane.
 - [ ] Defensive AI favors frontline / healer / anti-ranged responses and the more-threatened lane.
+- [ ] Default, Mirror my deck, and Random legal deck modes initialize the AI with the expected 5 troops / 3 Servants.
+- [ ] Random AI deck mode is reproducible for a given match seed and avoids duplicate Atlas identities.
 
 ## Visual readability
 
