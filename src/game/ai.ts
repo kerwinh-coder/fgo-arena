@@ -55,3 +55,12 @@ export function scoreAiCard(
   if (difficulty === 'hard' && card.cls === 'Berserker' && threats.length === 0) score -= 10;
   return score;
 }
+
+export function shouldUseNoblePhantasm(
+  difficulty: AiDifficulty,
+  nearbyEnemyCount: number,
+  nearbyTowerCount: number,
+): boolean {
+  if (difficulty === 'easy') return nearbyEnemyCount >= 2;
+  return nearbyEnemyCount >= 1 || nearbyTowerCount >= 1;
+}
