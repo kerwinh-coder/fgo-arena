@@ -79,6 +79,19 @@ describe('AI Noble Phantasm policy', () => {
     expect(shouldUseNoblePhantasm('hard', 0, 1)).toBe(true);
   });
 
+  it('waits for injured allies before using a healing NP', () => {
+    expect(shouldUseNoblePhantasm('normal', 0, 0, 'heal', 2, 0)).toBe(false);
+    expect(shouldUseNoblePhantasm('normal', 0, 0, 'heal', 2, 1)).toBe(true);
+    expect(shouldUseNoblePhantasm('easy', 0, 0, 'heal', 2, 1)).toBe(false);
+    expect(shouldUseNoblePhantasm('easy', 0, 0, 'heal', 3, 2)).toBe(true);
+  });
+
+  it('waits for nearby pressure before using a shield NP', () => {
+    expect(shouldUseNoblePhantasm('normal', 0, 0, 'shield', 3, 0)).toBe(false);
+    expect(shouldUseNoblePhantasm('normal', 1, 0, 'shield', 1, 0)).toBe(false);
+    expect(shouldUseNoblePhantasm('normal', 1, 0, 'shield', 2, 0)).toBe(true);
+  });
+
   it('holds NP when there is no nearby value', () => {
     expect(shouldUseNoblePhantasm('normal', 0, 0)).toBe(false);
     expect(shouldUseNoblePhantasm('hard', 0, 0)).toBe(false);
