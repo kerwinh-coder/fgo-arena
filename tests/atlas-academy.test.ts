@@ -36,7 +36,7 @@ describe('Atlas Academy Servant adapter', () => {
         { id: 2, name: 'Archer Example', className: 'Archer' },
         { id: 1, name: 'Saber Example', className: 'Saber' },
       ]), { status: 200, headers: { 'Content-Type': 'application/json' } }))
-      .mockResolvedValue(new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } }));
+      .mockImplementation(async () => new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } }));
     vi.stubGlobal('fetch', fetchMock);
 
     const result = await fetchAtlasServants('JP');
