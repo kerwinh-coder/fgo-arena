@@ -71,7 +71,7 @@ describe('framework-independent BattleSimulation', () => {
       targetId: null,
     };
     match.units.push(servant);
-    expect(simulation.releaseNoblePhantasm(servant.id)).toBe(true);
+    expect(simulation.releaseNoblePhantasm(0, servant.id)).toBe(true);
     const events = simulation.takeNoblePhantasmEvents();
     expect(events).toHaveLength(1);
     expect(events[0].servantName).toBe('Vanguard');
