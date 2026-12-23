@@ -57,13 +57,17 @@ These are not directly comparable without considering range, movement, target ac
 
 ## 4. Servant prototype templates
 
-Use three generic templates until real Servant mappings are designed. These are deliberately not named after specific Fate characters.
+The prototype provides seven generic templates, one per class, until real Servant mappings are designed. These are deliberately not named after specific Fate characters. All added templates are preliminary balance hypotheses and require playtesting.
 
 | Template | Class | Cost | HP | Damage | Interval | Range | Speed | Skill |
 |---|---|---:|---:|---:|---:|---:|---:|---|
 | Vanguard | Saber | 5 | 2200 | 180 | 1.0 s | 1.2 | 0.95 | 500 shield for 4 s |
 | Marksman | Archer | 5 | 1500 | 230 | 1.4 s | 6.0 | 0.80 | 2.0 s attack-speed boost |
 | Support | Caster | 5 | 1600 | 90 | 1.5 s | 4.5 | 0.80 | heal nearest ally 350 |
+| Dragoon | Lancer | 5 | 1950 | 205 | 1.1 s | 1.4 | 1.10 | next hit +35 damage |
+| Courier | Rider | 5 | 1800 | 190 | 1.0 s | 1.4 | 1.44 | 500 shield for 4 s |
+| Shade | Assassin | 5 | 1350 | 260 | 1.05 s | 1.3 | 1.24 | next hit +35 damage |
+| Mad Knight | Berserker | 6 | 2600 | 245 | 1.2 s | 1.4 | 0.96 | 500 shield for 4 s |
 
 Prototype skill cooldown: 18 s. Skills should have explicit target and range constraints. The first build may expose a manual Skill button; automatic skill AI comes after the player flow works.
 
