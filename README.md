@@ -28,6 +28,10 @@ A framework-independent `BattleSimulation` runs the fixed-step battle loop; Phas
 
 This uses PeerJS Cloud for signaling and a direct WebRTC data channel for match messages. It is an experimental casual-play feature, not a secure competitive service. Both peers limit inbound traffic to 60 messages per second; the host additionally limits guest battle commands to 12 per second. Both sides reject malformed peer data, the host rejects duplicate / stale / skipped command sequence numbers, and snapshots are validated before restoring them with local card templates. A restrictive NAT / firewall can prevent peers from connecting; there is no dedicated server, reconnect flow, or competitive anti-cheat.
 
+## Offline simulation speed
+
+Use **Simulation speed** to play offline / training matches at 1×, 2×, or 4×. The game still advances in fixed 50 ms simulation steps; the control only changes how many steps are accumulated per real second. Friend rooms force 1× and disable the selector so both browsers remain synchronized. AI Balance Lab simulations are independent and unaffected.
+
 ## Reproducible matches
 
 The **Match seed** field displays the current 32-bit seed. Enter a seed and restart to reproduce the same opening draw order and seeded AI deck; use **New random seed** to generate another test case. This is intended for repeatable balance checks and bug reports.
