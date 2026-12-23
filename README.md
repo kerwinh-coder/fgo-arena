@@ -33,6 +33,10 @@ The **Match seed** field displays the current 32-bit seed. Enter a seed and rest
 
 After a match, use **Copy match report** to export the seed, mode / AI settings, both decks, tower HP, active units, and recent battle events. If browser clipboard access is unavailable, the report appears in a selectable text area. The report contains no account identifiers or player names.
 
+## AI Balance Lab
+
+Open **AI Balance Lab** in the battle controls and run 1–20 seeded AI-vs-AI matches. Side A uses Normal / Aggressive; Side B uses the selected AI difficulty and personality. Deck creation follows your current deck and AI deck mode. The benchmark runs in a separate simulation, reports progress and per-match outcomes, and can export a Markdown summary without changing the live match. Re-run the same base seed to reproduce the same batch. This is a local heuristic comparison tool, not a statistically complete balance certification.
+
 ## Documents
 
 - [Game design](docs/GAME_DESIGN.md)
@@ -66,9 +70,9 @@ npm run preview
 - Phaser 3 + TypeScript browser prototype is in place, with a visual pass for lane depth, bridges, tower states, unit class glyphs, HP / NP bars, and class-colored hand cards.
 - Two-lane arena, towers, Mana, card cycling, troop movement, targeting, class modifiers, Servant skills, seven class-template NP archetypes, NP charge/release, Servant respawn, local AI, match timer, overtime, result and restart are implemented as the first playable loop.
 - GitHub Actions runs `npm run build` and `npm test` on pushes and pull requests.
-- Automated coverage includes class matchup, card catalogue integrity, deck validation/cycling, Atlas card registration, AI skill/NP heuristics, deterministic AI-vs-AI benchmark, initial match state, deployment validation, targeting/movement, tower behavior, Servant skills/respawns, NP effects, damage/shields, Core unlock, overtime tiebreaks, Mana regeneration, seeded replay determinism, match-report determinism, and long-run simulation stability. Latest confirmed run #415: 213 tests passed across 24 files; `npm audit` reported zero vulnerabilities, production build succeeded, and GitHub Pages deployment completed successfully.
+- Automated coverage includes class matchup, card catalogue integrity, deck validation/cycling, Atlas card registration, AI skill/NP heuristics, deterministic AI-vs-AI simulation and batch reporting, initial match state, deployment validation, targeting/movement, tower behavior, Servant skills/respawns, NP effects, damage/shields, Core unlock, overtime tiebreaks, Mana regeneration, seeded replay determinism, match-report determinism, and long-run simulation stability.
 
-This is an early playable prototype, not a balanced release. The AI has selectable default / mirror / random legal deck modes but does not adapt its deck during a match. The simulation still needs human playtesting and deeper balance validation.
+This is an early playable prototype, not a balanced release. The AI has selectable default / mirror / random legal deck modes but does not adapt its deck during a match. The AI Balance Lab provides reproducible short batches, but statistical balance validation still requires larger samples and human playtesting.
 
 ## Known gaps
 
@@ -78,7 +82,7 @@ This is an early playable prototype, not a balanced release. The AI has selectab
 - Player-controlled Servant skills use the shared validated command path (shield, one-hit burst, heal); local AI chooses timing from nearby threat pressure, ally injury, and imminent attacks. Selectable skill targets and character-specific skill kits remain future work.
 - Noble Phantasms have seven class-template effects plus opposing-side text cut-ins and effect-colored impact rings. Selected Atlas Servants display their canonical NP name / description, while gameplay still uses the class-template effect; character-specific mechanics, art, audio, and bespoke animations remain future work.
 - Atlas Academy Basic roster is connected on demand for NA/JP; selected Servants fetch canonical NP display metadata from the Nice API. Portraits/audio, source skill descriptions, character-specific kits, and source-stat conversion remain unimplemented.
-- GitHub Pages is active at https://kerwinh-coder.github.io/fgo-arena/; latest confirmed deployment is run #415.
+- GitHub Pages is active at https://kerwinh-coder.github.io/fgo-arena/.
 - Experimental friend matches use PeerJS Cloud signaling and a direct WebRTC data channel. The host browser is authoritative, applies 60-message/s and 12-command/s inbound limits, rejects duplicate / stale v3 command sequences, and restores snapshots using validated local card definitions. There is no dedicated server, reconnect flow, or competitive anti-cheat. NAT / firewall conditions may prevent some peers from connecting.
 
 ## Technology direction
