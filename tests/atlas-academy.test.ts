@@ -30,18 +30,21 @@ describe('Atlas Academy Servant adapter', () => {
     expect(normalizeAtlasServant({ id: '1', name: 'Bad', className: 'Saber' })).toBeNull();
   });
 
-  it('requests the selected region and all seven basic classes', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify([
-      { id: 2, name: 'Archer Example', className: 'Archer' },
-      { id: 1, name: 'Saber Example', className: 'Saber' },
-    ]), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+  it('requests the selected region in small batches covering all seven classes', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify([
+        { id: 2, name: 'Archer Example', className: 'Archer' },
+        { id: 1, name: 'Saber Example', className: 'Saber' },
+      ]), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+      .mockResolvedValue(new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } }));
     vi.stubGlobal('fetch', fetchMock);
 
     const result = await fetchAtlasServants('JP');
-    const requestedUrl = new URL(fetchMock.mock.calls[0][0] as string);
-    expect(requestedUrl.pathname).toBe('/basic/JP/svt/search');
-    expect(requestedUrl.searchParams.getAll('className')).toHaveLength(7);
-    expect(requestedUrl.searchParams.get('lang')).toBe('en');
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    const urls = fetchMock.mock.calls.map((call) => new URL(call[0] as string));
+    expect(urls.every((url) => url.pathname === '/basic/JP/svt/search')).toBe(true);
+    expect(urls.flatMap((url) => url.searchParams.getAll('className'))).toHaveLength(7);
+    expect(urls.every((url) => url.searchParams.get('lang') === 'en')).toBe(true);
     expect(result.map((servant) => servant.name)).toEqual(['Archer Example', 'Saber Example']);
   });
 
