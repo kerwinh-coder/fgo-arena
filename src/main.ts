@@ -38,7 +38,7 @@ const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
 class Arena extends Phaser.Scene{
  match:Match; selected:string|null=null; training=false; acc=0; lastUi=0; graphics!:Phaser.GameObjects.Graphics; labels:Phaser.GameObjects.Text[]=[]; ui!:HTMLElement; playerDeck:DeckConfig={troops:[...DEFAULT_DECK.troops],servants:[...DEFAULT_DECK.servants]};
  constructor(){super('arena');this.match=this.newMatch();}
- newMatch():Match{
+ newMatch(deck:DeckConfig=this.playerDeck):Match{
   const mkPlayer=():Player=>({mana:5,hand:[],queue:[],servants:Object.fromEntries(servants.map(card=>[card.id,0]))});
   const p0=mkPlayer(),p1=mkPlayer();
   p0.queue=createDrawQueue(deck);
@@ -50,9 +50,29 @@ class Arena extends Phaser.Scene{
  }
  create(){
   this.graphics=this.add.graphics();this.ui=document.getElementById('hand')!;
+  this.renderDeckBuilder();
+  document.getElementById('apply-deck')!.addEventListener('click',()=>this.applyDeck());
   document.getElementById('restart')!.addEventListener('click',()=>{this.match=this.newMatch();this.selected=null;this.refreshUi();});
   document.getElementById('training')!.addEventListener('click',()=>{this.training=!this.training;document.getElementById('training')!.textContent=`Training: ${this.training?'ON':'OFF'}`;});
   this.input.on('pointerdown',(p:Phaser.Input.Pointer)=>this.onArenaClick(p.x,p.y));
+  this.refreshUi();
+ }
+ renderDeckBuilder(){
+  const troopRoot=document.getElementById('troop-options')!;
+  const servantRoot=document.getElementById('servant-options')!;
+  troopRoot.innerHTML=troopCards.map(card=>`<label class="deck-option"><input type="checkbox" value="${card.id}" ${this.playerDeck.troops.includes(card.id as DeckConfig['troops'][number])?'checked':''}><span>${card.name}</span></label>`).join('');
+  servantRoot.innerHTML=servants.map(card=>`<label class="deck-option"><input type="checkbox" value="${card.id}" ${this.playerDeck.servants.includes(card.id as DeckConfig['servants'][number])?'checked':''}><span>${card.name} <small>${card.cls}</small></span></label>`).join('');
+ }
+ applyDeck(){
+  const troops=Array.from(document.querySelectorAll<HTMLInputElement>('#troop-options input:checked')).map(input=>input.value) as DeckConfig['troops'];
+  const selectedServants=Array.from(document.querySelectorAll<HTMLInputElement>('#servant-options input:checked')).map(input=>input.value) as DeckConfig['servants'];
+  const candidate:DeckConfig={troops,servants:selectedServants};
+  const validation=validateDeck(candidate);
+  const feedback=document.getElementById('deck-feedback')!;
+  if(!validation.valid){feedback.textContent=validation.errors.join(' ');feedback.classList.add('error');return;}
+  this.playerDeck={troops:[...candidate.troops],servants:[...candidate.servants]};
+  this.match=this.newMatch(this.playerDeck);this.selected=null;
+  feedback.textContent='Deck applied. New match started.';feedback.classList.remove('error');
   this.refreshUi();
  }
  onArenaClick(x:number,y:number){
