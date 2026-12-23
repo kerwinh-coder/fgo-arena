@@ -60,7 +60,7 @@ This is an early playable prototype, not a balanced release. The AI opponent sti
 - AI now has Easy / Normal / Hard heuristic tiers; no tactical personalities, prediction, or coordinated NP/Skill policy yet.
 - Skills currently trigger automatically and use three reusable patterns (shield, one-hit burst, heal); Servant-specific skill kits and manual targeting are future work.
 - Noble Phantasm has opposing-side text cut-ins and impact rings; individual character art, audio, and bespoke animations are not implemented.
-- Atlas Academy Basic roster is connected on demand for NA/JP metadata browsing; actual Servant selection, portrait assets, and source-to-game stat mapping are not yet integrated.
+- Atlas Academy Basic roster is connected on demand for NA/JP; loaded Servants can be selected in the deck builder and inherit balanced class-template combat values. Portraits/audio and source-stat conversion remain unimplemented.
 - GitHub Pages is active at https://kerwinh-coder.github.io/fgo-arena/. The last confirmed deployment succeeded; commits after that run are awaiting the next successful Actions deployment.
 - Online multiplayer is not implemented.
 
