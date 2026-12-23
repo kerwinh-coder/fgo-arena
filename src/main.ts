@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import './style.css';
 import { classMultiplier, type ClassName } from './game/rules';
-import { createDrawQueue, DEFAULT_DECK, type DeckConfig, validateDeck } from './game/deck';
+import { createDrawQueue, cycleTroopCard, DEFAULT_DECK, drawCards, returnServantCard, type DeckConfig, validateDeck } from './game/deck';
 import { applyShieldDamage, isCoreUnlocked } from './game/combat';
 import { aiDecisionInterval, chooseThreatLane, scoreAiCard, type AiDifficulty } from './game/ai';
 import { resolveTimeoutWinner } from './game/match';
@@ -90,11 +90,11 @@ class Arena extends Phaser.Scene{
   if(card.kind==='servant'&&player.servants[card.id]!==0){this.log('That Servant is already deployed or respawning.');return;}
   player.mana-=card.cost;
   this.spawn(0,card,lane,clamp(x,140,660),clamp(y,380,660));
-  player.hand=player.hand.filter(id=>id!==card.id);if(card.kind==='troop')player.queue.push(card.id);else player.servants[card.id]=-1;this.refillHand(player);
+  if(card.kind==='troop'){const next=cycleTroopCard(player.hand,player.queue,card.id);player.hand=next.hand;player.queue=next.queue;}else{player.hand=player.hand.filter(id=>id!==card.id);player.servants[card.id]=-1;this.refillHand(player);}
   this.log(`You deployed ${card.name} on ${lane===0?'left':'right'} lane.`);
   this.selected=null;this.refreshUi();
  }
- refillHand(p:Player){while(p.hand.length<4&&p.queue.length>0)p.hand.push(p.queue.shift()!);}
+ refillHand(p:Player){const next=drawCards(p.hand,p.queue);p.hand=next.hand;p.queue=next.queue;}
  releaseNp(u:Unit){if(u.np<100||u.hp<=0)return;u.np=0;this.showNpCutin(u);this.npEffects.push({x:u.x,y:u.y,age:0,owner:u.owner});const enemies=this.match.units.filter(e=>e.owner!==u.owner&&Math.hypot(e.x-u.x,e.y-u.y)<=115);for(const e of enemies)this.damageUnit(e,Math.round(350*classMultiplier(u.card.cls,e.card.cls)));const coreUnlocked=isCoreUnlocked(this.match.towers.filter(t=>t.owner!==u.owner&&t.lane!=='core').map(t=>t.hp));for(const t of this.match.towers.filter(t=>t.owner!==u.owner&&(t.lane!=='core'||coreUnlocked)&&Math.hypot(t.x-u.x,t.y-u.y)<=115))t.hp-=180;this.log(`${u.card.name} released Noble Phantasm!`);}
  showNpCutin(u:Unit){
   const root=document.getElementById('np-cutin');
@@ -139,7 +139,7 @@ class Arena extends Phaser.Scene{
   }
   for(const t of m.towers){if(t.hp<=0)continue;t.cd=Math.max(0,t.cd-dt);const enemy=m.units.filter(u=>u.owner!==t.owner&&u.hp>0&&Math.hypot(u.x-t.x,u.y-t.y)<(t.lane==='core'?175:155)).sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y))[0];if(enemy&&t.cd<=0){this.damageUnit(enemy,t.lane==='core'?150:120);t.cd=1;}}
   m.units=m.units.filter(u=>{if(u.hp>0)return true;if(u.card.kind==='servant'){m.players[u.owner].servants[u.card.id]=30;m.events.unshift(`${u.card.name} defeated; respawn in 30s.`);}return false;});
-  for(const p of m.players)for(const [id,t] of Object.entries(p.servants)){if(t>0){const next=Math.max(0,t-dt);p.servants[id]=next;if(next===0){p.queue.push(id);this.refillHand(p);m.events.unshift(`${byId(id).name} is ready to redeploy.`);}}}
+  for(const p of m.players)for(const [id,t] of Object.entries(p.servants)){if(t>0){const next=Math.max(0,t-dt);p.servants[id]=next;if(next===0){p.queue=returnServantCard(p.queue,id);this.refillHand(p);m.events.unshift(`${byId(id).name} is ready to redeploy.`);}}}
   for(const owner of [0,1] as Side[]){const core=m.towers.find(t=>t.id===`${owner}-core`)!;if(core.hp<=0)this.end((1-owner) as Side);}
  }
  findTarget(u:Unit):Target|null{
@@ -170,7 +170,7 @@ class Arena extends Phaser.Scene{
   candidates.sort((a,b)=>this.aiScore(b,threats)-this.aiScore(a,threats));
   const card=candidates[0],lane=threats.length?this.chooseThreatLane(threats):(Math.floor(this.match.time/8)%2 as 0|1);
   p.mana-=card.cost;this.spawn(1,card,lane,lane===0?260:540,120);
-  p.hand=p.hand.filter(id=>id!==card.id);if(card.kind==='troop')p.queue.push(card.id);else p.servants[card.id]=-1;this.refillHand(p);
+  if(card.kind==='troop'){const next=cycleTroopCard(p.hand,p.queue,card.id);p.hand=next.hand;p.queue=next.queue;}else{p.hand=p.hand.filter(id=>id!==card.id);p.servants[card.id]=-1;this.refillHand(p);}
   this.log(`AI deployed ${card.name}.`);
  }
  aiTimer=1;
