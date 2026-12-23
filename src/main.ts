@@ -16,7 +16,7 @@ const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
 
 class Arena extends Phaser.Scene{
  match:Match; simulation:BattleSimulation; selected:string|null=null; acc=0; lastUi=0;
- graphics!:Phaser.GameObjects.Graphics; ui!:HTMLElement;
+ graphics!:Phaser.GameObjects.Graphics; ui!:HTMLElement; unitLabels=new Map<number,Phaser.GameObjects.Text>();
  npEffects:{x:number;y:number;age:number;owner:Side}[]=[];
  atlasServants:AtlasServant[]=[]; atlasDeckOptions:{id:string;servant:AtlasServant;region:AtlasRegion}[]=[]; atlasAbort:AbortController|null=null;
  aiDifficulty:AiDifficulty='normal';aiPersonality:AiPersonality='balanced';
