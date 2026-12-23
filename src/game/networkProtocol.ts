@@ -3,10 +3,10 @@ import type { CardDef } from './cards';
 import type { DeckConfig } from './deck';
 import type { NoblePhantasmActivation } from './noble-phantasm';
 
-export const PEER_PROTOCOL_VERSION = 1 as const;
+export const PEER_PROTOCOL_VERSION = 2 as const;
 
 export type PeerMessage =
-  | { type: 'join'; protocolVersion: 1; deck: DeckConfig; cardCatalogue: CardDef[] }
+  | { type: 'join'; protocolVersion: 2; deck: DeckConfig; cardCatalogue: CardDef[] }
   | { type: 'joined'; protocolVersion: 1; snapshot: string }
   | { type: 'command'; protocolVersion: 1; command: BattleCommand }
   | { type: 'command-result'; protocolVersion: 1; accepted: boolean; reason?: string }
@@ -81,9 +81,11 @@ export function decodePeerMessage(value: unknown): PeerMessage | null {
     case 'snapshot':
       return typeof value.snapshot === 'string' && value.snapshot.length <= 1_000_000 ? value as unknown as PeerMessage : null;
     case 'command':
-      return isBattleCommand(value.command) ? value as unknown as PeerMessage : null;
+      return Number.isSafeInteger(value.sequence) && (value.sequence as number) > 0 &&
+        isBattleCommand(value.command) ? value as unknown as PeerMessage : null;
     case 'command-result':
-      return typeof value.accepted === 'boolean' &&
+      return Number.isSafeInteger(value.sequence) && (value.sequence as number) > 0 &&
+        typeof value.accepted === 'boolean' &&
         (value.reason === undefined || (typeof value.reason === 'string' && value.reason.length <= 200))
         ? value as unknown as PeerMessage
         : null;
