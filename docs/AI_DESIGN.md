@@ -99,15 +99,16 @@ Player-controlled skill use is manual through validated commands. Local AI choos
 
 ## 10. Current implementation boundary
 
-The decision scoring, cadence, threat-lane selection, three implemented personalities, and NP policy are isolated in `src/game/ai.ts`. The framework-independent `BattleSimulation` owns AI decisions and battlefield observation. Player and AI actions use the same serializable `BattleCommand` resolver in `src/game/commands.ts`; invalid commands do not consume Mana or alter the queue. AI NP activations use the same pure NP resolver as player activations. The AI can use a default deck, mirror the player's deck, or generate a seeded random legal deck (including currently registered Atlas Servants). Adaptive deck drafting, skill coordination, and Control / Assassin personalities are not implemented.
+The decision scoring, cadence, threat-lane selection, three implemented personalities, and NP policy are isolated in `src/game/ai.ts`. The framework-independent `BattleSimulation` owns AI decisions and battlefield observation. Player and AI actions use the same serializable `BattleCommand` resolver in `src/game/commands.ts`; invalid commands do not consume Mana or alter the queue. AI NP activations use the same pure NP resolver as player activations. The AI can use a default deck, mirror the player's deck, or generate a seeded random legal deck (including currently registered Atlas Servants). The simulation defaults to AI control of side 1, preserving player-vs-AI behavior; test / benchmark code may set `aiControlledSides = [0, 1]` and provide independent `aiProfiles` for each side to run reproducible AI-vs-AI matches. This is an internal simulation capability, not a selectable spectator mode in the web UI. Adaptive deck drafting, skill coordination, and Control / Assassin personalities are not implemented.
 
 ## 11. Testing
 
 Run the AI against:
 - A passive opponent to validate basic deployment.
+- AI vs AI with independent profiles and fixed seeds; compare the same matchup across repeat runs.
 - A mirror AI to identify deterministic loops.
 - Each tactical personality.
 - Random legal decks.
 - Scripted edge cases: no playable cards, full Mana, Servant dead / respawning, tower nearly destroyed, simultaneous tower destruction.
 
-Track win rate, average match time, invalid command count, unused Mana, card usage, NP usage, and tower damage. AI must never submit invalid actions repeatedly or freeze the match.
+Track win rate, average match time, invalid command count, unused Mana, card usage, NP usage, and tower damage. The deterministic AI-vs-AI test harness in `tests/ai-benchmark.test.ts` checks repeatability and per-side deployments; it is not yet a large-sample balance report or a substitute for human playtests. AI must never submit invalid actions repeatedly or freeze the match.
