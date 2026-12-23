@@ -117,6 +117,18 @@ This is a casual experimental PeerJS / WebRTC room, not a secure competitive ser
 - [ ] Generating a report does not modify the battle state.
 - [ ] Reports contain no account identifiers, room codes, or personal player names.
 
+## AI Balance Lab
+
+- [ ] The lab is unavailable during an active friend match.
+- [ ] Run 1, 5, and 20 match batches; the UI reports progress after each match.
+- [ ] Side A uses Normal / Aggressive; Side B uses the selected difficulty / personality.
+- [ ] Changing the match seed changes the benchmark's base seed; repeating a batch with the same seed reproduces all per-match results.
+- [ ] The selected player deck and AI deck mode are used for the benchmark deck pair.
+- [ ] The report includes win / draw / unfinished counts, average duration, deployments, NP activations, tower destruction, and per-match seed results.
+- [ ] Copy report works; when clipboard access is unavailable, the report remains selectable.
+- [ ] Running a benchmark does not modify the active match's time, units, towers, hand, Mana, or result.
+- [ ] The page remains responsive between matches; room creation / joining is blocked while the benchmark is running.
+
 ## G. Balance observation sheet
 
 For each match, record:
