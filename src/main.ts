@@ -235,8 +235,8 @@ class Arena extends Phaser.Scene{
   servantRoot.replaceChildren();
   const filter=(document.getElementById('atlas-filter') as HTMLInputElement)?.value.trim().toLowerCase()||'';
   const options=[
-   ...servants.map(card=>({id:card.id,name:card.name,cls:card.cls,detail:'Prototype template'})),
-   ...this.atlasDeckOptions.map(option=>({id:option.id,name:option.servant.name,cls:option.servant.className,detail:`${option.region} · ★${option.servant.rarity??'?'} · ID ${option.servant.id}`})),
+   ...servants.map(card=>({id:card.id,name:card.name,cls:card.cls,detail:`${card.role} · NP: ${card.npName}`})),
+   ...this.atlasDeckOptions.map(option=>({id:option.id,name:option.servant.name,cls:option.servant.className,detail:`${option.region} · ★${option.servant.rarity??'?'} · NP: ${byId(option.id).npName??'Class NP'} · ID ${option.servant.id}`})),
   ].filter(option=>this.draftServants.includes(option.id)||!filter||`${option.name} ${option.cls} ${option.detail}`.toLowerCase().includes(filter));
   for(const option of options){
    const label=document.createElement('label');label.className='deck-option';
