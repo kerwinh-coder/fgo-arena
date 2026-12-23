@@ -34,6 +34,7 @@ export function applyDeployment(
   x: number,
   y: number,
 ): CommandValidation {
+  if (match.phase === 'ended') return { valid: false, reason: 'The match has ended.' };
   const player = match.players[owner];
   const validation = validateDeployment(player, card, y, owner);
   if (!validation.valid) return validation;
