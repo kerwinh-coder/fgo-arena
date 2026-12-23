@@ -45,7 +45,7 @@ export class BattleSimulation {
     return result;
   }
 
-  deploy(owner: Side, card: CardDef, lane: 0 | 1, x: number, y: number, validationY = y): CommandValidation {
+  deploy(owner: Side, card: CardDef, lane: 0 | 1, x: number, y: number): CommandValidation {
     const result = this.executeCommand({
       type: 'deploy',
       owner,
@@ -53,7 +53,6 @@ export class BattleSimulation {
       lane,
       x,
       y,
-      validationY,
     });
     return { valid: result.accepted, reason: result.reason };
   }
