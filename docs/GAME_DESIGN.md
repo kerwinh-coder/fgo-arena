@@ -96,7 +96,7 @@ Each Servant definition has:
 - A tactical role and target preference.
 - A respawn delay after death.
 
-The first prototype should use three generic test Servants (frontline, ranged, support) with placeholder names/art. Do not block the playable loop on importing the entire Atlas Academy roster.
+The playable prototype currently offers seven generic Servant templates (one per class), with placeholder names/art and simplified skill patterns. The deck builder requires three unique Servants. These are gameplay test pieces, not representations of specific Fate characters. Do not block the playable loop on importing the entire Atlas Academy roster.
 
 ### Skills
 
