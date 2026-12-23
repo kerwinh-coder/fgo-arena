@@ -41,7 +41,7 @@ Each playable Servant should have a stable internal id and fields similar to:
 
 The prototype now has an on-demand read-only adapter in `src/data/atlasAcademy.ts`:
 - Endpoint: `https://api.atlasacademy.io/basic/{NA|JP}/svt/search`.
-- Requests the seven basic classes through the `className` query parameter; JP requests English names with `lang=en`.
+- Requests the seven basic classes through four small `className` batches to avoid oversized responses; JP requests English names with `lang=en`.
 - Normalizes `id`, `collectionNo`, `name`, `className`, `rarity`, and `type` into a small internal record.
 - The deck-builder panel can load and display a metadata roster; it does not download portraits, audio, or other copyrighted game assets.
 - The roster is currently reference-only. The active deck still uses generic game-balanced Servant templates; source Servant selection and source-to-game-stat mapping are not yet connected.
