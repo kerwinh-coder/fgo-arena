@@ -103,6 +103,20 @@ Minimum automated tests:
 - Determinism for same seed and command sequence.
 - AI never bypasses command validation.
 
-## 9. Future online authority
+## 9. Current extraction status
+
+The following pure TypeScript modules now exist under `src/game/` and do not import Phaser or the DOM:
+
+- `rules.ts`: class matchup multipliers.
+- `cards.ts`: troop and generic Servant definitions.
+- `deck.ts`: deck validation, initial queue creation, hand refill, troop cycling, and Servant return.
+- `economy.ts`: Mana regeneration.
+- `combat.ts`: shield absorption and Core unlock rule.
+- `match.ts`: overtime tower-count / Core-HP comparison.
+- `ai.ts`: AI decision cadence, threat-lane choice, and card scoring.
+
+The Phaser `Arena` scene still owns the mutable match state and orchestrates movement, target acquisition, attacks, tower fire, skills, NP, respawn timers, and match phase transitions. This is a partial extraction, not yet the framework-independent battle simulation described above. The next architectural milestone is to move state and fixed-step systems into a pure `BattleSimulation` class and make Phaser send commands / render snapshots.
+
+## 10. Future online authority
 
 The server owns the canonical battle state and validates commands. Clients send commands and render snapshots/events. Do not trust client-reported damage, HP, Mana, target selection, or match result. Local AI mode runs the same core in the browser.
