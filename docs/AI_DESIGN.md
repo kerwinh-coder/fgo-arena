@@ -86,13 +86,13 @@ The AI should not always make the same first move:
 
 ## 9. NP and Skill policy
 
-Current implementation:
-- Easy uses area NP only when at least two living enemy units are nearby.
-- Normal and Hard use NP when at least one living enemy unit or one valid enemy tower is in range.
-- Every ready AI Servant is evaluated, not only the first one found.
-- Skills currently trigger automatically from the shared simulation; the AI does not yet choose skill timing or coordinate support effects.
+Current implementation evaluates every ready AI Servant according to its NP archetype:
+- Damage NPs: Easy requires at least two nearby enemies; Normal / Hard can activate against one nearby enemy or a valid tower.
+- Healing NPs: Easy requires at least two injured allies in the support radius; Normal / Hard can heal one injured ally.
+- Shield NPs: require enemy pressure and at least two nearby allies, including the Servant.
+- All effects use the same resolver and values as player activation.
 
-Per-Servant NP effects and advanced target-value scoring remain future work.
+Skills currently trigger automatically from the shared simulation; the AI does not yet choose skill timing or coordinate support effects. Advanced target-value scoring remains future work.
 
 ## 10. Current implementation boundary
 
