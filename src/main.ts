@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import './style.css';
 import { classMultiplier, type ClassName } from './game/rules';
 import { createDrawQueue, DEFAULT_DECK, type DeckConfig, validateDeck } from './game/deck';
+import { applyShieldDamage, isCoreUnlocked } from './game/combat';
 
 
 type Side = 0|1;
@@ -90,7 +91,7 @@ class Arena extends Phaser.Scene{
   this.selected=null;this.refreshUi();
  }
  refillHand(p:Player){while(p.hand.length<4&&p.queue.length>0)p.hand.push(p.queue.shift()!);}
- releaseNp(u:Unit){if(u.np<100||u.hp<=0)return;u.np=0;const enemies=this.match.units.filter(e=>e.owner!==u.owner&&Math.hypot(e.x-u.x,e.y-u.y)<=115);for(const e of enemies)this.damageUnit(e,Math.round(350*classMultiplier(u.card.cls,e.card.cls)));const coreUnlocked=this.match.towers.some(t=>t.owner!==u.owner&&t.lane!=='core'&&t.hp<=0);for(const t of this.match.towers.filter(t=>t.owner!==u.owner&&(t.lane!=='core'||coreUnlocked)&&Math.hypot(t.x-u.x,t.y-u.y)<=115))t.hp-=180;this.log(`${u.card.name} released Noble Phantasm!`);}
+ releaseNp(u:Unit){if(u.np<100||u.hp<=0)return;u.np=0;const enemies=this.match.units.filter(e=>e.owner!==u.owner&&Math.hypot(e.x-u.x,e.y-u.y)<=115);for(const e of enemies)this.damageUnit(e,Math.round(350*classMultiplier(u.card.cls,e.card.cls)));const coreUnlocked=isCoreUnlocked(this.match.towers.filter(t=>t.owner!==u.owner&&t.lane!=='core').map(t=>t.hp));for(const t of this.match.towers.filter(t=>t.owner!==u.owner&&(t.lane!=='core'||coreUnlocked)&&Math.hypot(t.x-u.x,t.y-u.y)<=115))t.hp-=180;this.log(`${u.card.name} released Noble Phantasm!`);}
  spawn(owner:Side,card:CardDef,lane:0|1,x:number,y:number){
   this.match.units.push({id:this.match.nextId++,owner,card,lane,x,y,hp:card.hp,maxHp:card.hp,shield:0,shieldTime:0,attackCd:0,skillCd:card.kind==='servant'?7:0,np:0,damageBonus:0,targetId:null});
  }
@@ -133,12 +134,12 @@ class Arena extends Phaser.Scene{
   const enemyTower=this.match.towers.filter(t=>t.owner!==u.owner&&t.lane===u.lane&&t.hp>0).sort((a,b)=>Math.abs(a.y-u.y)-Math.abs(b.y-u.y))[0];
   if(enemyTower)return{id:enemyTower.id,x:enemyTower.x,y:enemyTower.y,kind:'tower'};
   const core=this.match.towers.find(t=>t.owner!==u.owner&&t.lane==='core'&&t.hp>0)!;
-  const unlocked=this.match.towers.some(t=>t.owner!==u.owner&&t.lane!=='core'&&t.hp<=0);
+  const unlocked=isCoreUnlocked(this.match.towers.filter(t=>t.owner!==u.owner&&t.lane!=='core').map(t=>t.hp));
   if(unlocked)return{id:core.id,x:core.x,y:core.y,kind:'tower'};
   return null;
  }
  move(u:Unit,x:number,y:number,dt:number){const dx=x-u.x,dy=y-u.y,d=Math.hypot(dx,dy)||1;u.x+=dx/d*u.card.speed*dt;u.y+=dy/d*u.card.speed*dt;}
- damageUnit(unit:Unit,amount:number){const absorbed=Math.min(unit.shield,amount);unit.shield-=absorbed;unit.hp-=amount-absorbed;}
+ damageUnit(unit:Unit,amount:number){const result=applyShieldDamage(unit,amount);unit.hp=result.hp;unit.shield=result.shield;}
  damage(target:Target,amount:number){if(target.kind==='unit')this.damageUnit(target.unit,amount);else{const t=this.match.towers.find(t=>t.id===target.id);if(t)t.hp-=amount;}}
  useSkill(u:Unit){
   if(u.card.skill==='shield'){u.shield=500;u.shieldTime=4;u.skillCd=18;this.log('Vanguard used Aegis.');}
