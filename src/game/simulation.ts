@@ -1,0 +1,222 @@
+import { byId, type CardDef } from './cards';
+import { applyDeployment, type CommandValidation } from './commands';
+import { applyShieldDamage, calculateDamage, isCoreUnlocked } from './combat';
+import { aiDecisionInterval, chooseThreatLane, scoreAiCard, shouldUseNoblePhantasm, type AiDifficulty } from './ai';
+import { resolveCoreWinner, resolveTimeoutWinner } from './match';
+import { regenerateMana } from './economy';
+import { findTarget } from './targeting';
+import { moveUnit } from './movement';
+import { selectTowerTarget, towerAttackDamage } from './towers';
+import { activateServantSkill } from './skills';
+import { processRespawnTick } from './respawn';
+import { resolveNoblePhantasm, type NoblePhantasmActivation } from './noble-phantasm';
+import type { Match, Side, Target, Unit } from './state';
+
+export class BattleSimulation {
+  readonly match: Match;
+  aiDifficulty: AiDifficulty;
+  training = false;
+  private aiTimer = 1;
+  private pendingNoblePhantasms: NoblePhantasmActivation[] = [];
+
+  constructor(match: Match, aiDifficulty: AiDifficulty = 'normal') {
+    this.match = match;
+    this.aiDifficulty = aiDifficulty;
+  }
+
+  log(message: string): void {
+    this.match.events.unshift(message);
+    this.match.events = this.match.events.slice(0, 8);
+  }
+
+  deploy(owner: Side, card: CardDef, lane: 0 | 1, x: number, y: number): CommandValidation {
+    const result = applyDeployment(this.match, owner, card, lane, x, y);
+    if (result.valid) {
+      this.log(`${owner === 0 ? 'You' : 'AI'} deployed ${card.name} on ${lane === 0 ? 'left' : 'right'} lane.`);
+    }
+    return result;
+  }
+
+  releaseNoblePhantasm(unitId: number): boolean {
+    const servant = this.match.units.find((unit) => unit.id === unitId);
+    if (!servant) return false;
+    const activation = resolveNoblePhantasm(this.match, servant);
+    if (!activation.activated) return false;
+    this.pendingNoblePhantasms.push(activation);
+    this.log(`${activation.servantName} released Noble Phantasm!`);
+    return true;
+  }
+
+  takeNoblePhantasmEvents(): NoblePhantasmActivation[] {
+    const events = this.pendingNoblePhantasms;
+    this.pendingNoblePhantasms = [];
+    return events;
+  }
+
+  step(deltaSeconds: number): void {
+    if (this.match.phase === 'ended') return;
+    const match = this.match;
+    match.time += deltaSeconds;
+
+    if (match.time >= 180 && match.phase === 'battle') {
+      match.phase = 'overtime';
+      this.log('Overtime! Mana regeneration doubled.');
+    }
+
+    for (const player of match.players) {
+      player.mana = regenerateMana(player.mana, deltaSeconds, match.phase === 'overtime');
+    }
+    if (this.training) match.players[0].mana = 10;
+
+    if (match.time >= 240 && match.time - deltaSeconds < 240 && match.phase === 'overtime') {
+      const playerCore = match.towers.find((tower) => tower.id === '0-core')!;
+      const aiCore = match.towers.find((tower) => tower.id === '1-core')!;
+      const timeoutResult = resolveTimeoutWinner({
+        laneTowerHp: [
+          match.towers.filter((tower) => tower.owner === 0 && tower.lane !== 'core').map((tower) => tower.hp),
+          match.towers.filter((tower) => tower.owner === 1 && tower.lane !== 'core').map((tower) => tower.hp),
+        ],
+        coreHp: [playerCore.hp, aiCore.hp],
+      });
+      if (timeoutResult !== 'tied') this.end(timeoutResult);
+    }
+    if (match.phase === 'ended') return;
+
+    this.aiStep(deltaSeconds);
+
+    for (const unit of [...match.units]) {
+      unit.attackCd = Math.max(0, unit.attackCd - deltaSeconds);
+      unit.skillCd = Math.max(0, unit.skillCd - deltaSeconds);
+      if (unit.shieldTime > 0) {
+        unit.shieldTime = Math.max(0, unit.shieldTime - deltaSeconds);
+        if (unit.shieldTime === 0) unit.shield = 0;
+      }
+
+      const target = findTarget(match, unit);
+      if (target) {
+        unit.targetId = target.id;
+        const distance = Math.hypot(target.x - unit.x, target.y - unit.y);
+        if (distance <= unit.card.range + (target.kind === 'tower' ? 22 : 10)) {
+          if (unit.attackCd <= 0) {
+            const multiplier = target.kind === 'unit'
+              ? (awaitClassMultiplier(unit, target))
+              : 1;
+            const damage = calculateDamage(unit.card.damage, multiplier, unit.damageBonus);
+            this.damage(target, damage);
+            unit.damageBonus = 0;
+            unit.attackCd = unit.card.interval;
+            unit.np = Math.min(100, unit.np + (unit.card.kind === 'servant' ? 4 : 0));
+          }
+        } else {
+          moveUnit(unit, target.x, target.y, deltaSeconds);
+        }
+      } else {
+        unit.targetId = null;
+        const direction = unit.owner === 0 ? -1 : 1;
+        unit.y += direction * unit.card.speed * deltaSeconds;
+      }
+
+      if (unit.card.kind === 'servant' && unit.hp > 0 && unit.skillCd <= 0) {
+        const message = activateServantSkill(match, unit);
+        if (message) this.log(message);
+      }
+    }
+
+    for (const tower of match.towers) {
+      if (tower.hp <= 0) continue;
+      tower.cd = Math.max(0, tower.cd - deltaSeconds);
+      const target = selectTowerTarget(tower, match.units);
+      if (target && tower.cd <= 0) {
+        this.damageUnit(target, towerAttackDamage(tower));
+        tower.cd = 1;
+      }
+    }
+
+    for (const message of processRespawnTick(match, deltaSeconds)) this.log(message);
+
+    const coreOutcome = resolveCoreWinner(match);
+    if (coreOutcome !== null) this.end(coreOutcome === 'draw' ? null : coreOutcome);
+  }
+
+  private aiStep(deltaSeconds: number): void {
+    const player = this.match.players[1];
+    const readyServants = this.match.units.filter(
+      (unit) => unit.owner === 1 && unit.card.kind === 'servant' && unit.np >= 100,
+    );
+
+    for (const servant of readyServants) {
+      const nearbyEnemies = this.match.units.filter(
+        (unit) =>
+          unit.owner === 0 &&
+          unit.hp > 0 &&
+          Math.hypot(unit.x - servant.x, unit.y - servant.y) <= 115,
+      ).length;
+      const coreUnlocked = isCoreUnlocked(
+        this.match.towers
+          .filter((tower) => tower.owner === 0 && tower.lane !== 'core')
+          .map((tower) => tower.hp),
+      );
+      const nearbyTowers = this.match.towers.filter(
+        (tower) =>
+          tower.owner === 0 &&
+          tower.hp > 0 &&
+          (tower.lane !== 'core' || coreUnlocked) &&
+          Math.hypot(tower.x - servant.x, tower.y - servant.y) <= 115,
+      ).length;
+      if (shouldUseNoblePhantasm(this.aiDifficulty, nearbyEnemies, nearbyTowers)) {
+        this.releaseNoblePhantasm(servant.id);
+      }
+    }
+
+    if (!player.hand.length || player.mana < 2) return;
+    this.aiTimer -= deltaSeconds;
+    if (this.aiTimer > 0) return;
+    this.aiTimer = aiDecisionInterval(this.aiDifficulty);
+
+    const threats = this.match.units.filter((unit) => unit.owner === 0 && unit.y < 350);
+    const candidates = player.hand
+      .map((id) => byId(id))
+      .filter((card) => player.mana >= card.cost && !(card.kind === 'servant' && player.servants[card.id] !== 0));
+    if (candidates.length === 0) return;
+
+    candidates.sort(
+      (a, b) =>
+        scoreAiCard(b, threats, player.mana, this.aiDifficulty) -
+        scoreAiCard(a, threats, player.mana, this.aiDifficulty),
+    );
+    const card = candidates[0];
+    const lane = threats.length > 0
+      ? chooseThreatLane(threats)
+      : (Math.floor(this.match.time / 8) % 2 as 0 | 1);
+    const result = this.deploy(1, card, lane, lane === 0 ? 260 : 540, 120);
+    if (!result.valid) this.log(`AI command rejected: ${result.reason || 'invalid deployment'}`);
+  }
+
+  private damageUnit(unit: Unit, amount: number): void {
+    const result = applyShieldDamage(unit, amount);
+    unit.hp = result.hp;
+    unit.shield = result.shield;
+  }
+
+  private damage(target: Target, amount: number): void {
+    if (target.kind === 'unit') {
+      this.damageUnit(target.unit, amount);
+    } else {
+      const tower = this.match.towers.find((candidate) => candidate.id === target.id);
+      if (tower) tower.hp -= amount;
+    }
+  }
+
+  private end(winner: Side | null): void {
+    if (this.match.phase === 'ended') return;
+    this.match.phase = 'ended';
+    this.match.winner = winner;
+    this.log(winner === null ? 'Draw.' : winner === 0 ? 'You win!' : 'AI wins!');
+  }
+}
+
+function awaitClassMultiplier(attacker: Unit, target: Extract<Target, { kind: 'unit' }>): number {
+  return importClassMultiplier(attacker.card.cls, target.unit.card.cls);
+}
+
+import { classMultiplier as importClassMultiplier } from './rules';
