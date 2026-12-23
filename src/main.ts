@@ -20,7 +20,7 @@ class Arena extends Phaser.Scene{
  npEffects:{x:number;y:number;age:number;owner:Side}[]=[];
  atlasServants:AtlasServant[]=[]; atlasDeckOptions:{id:string;servant:AtlasServant;region:AtlasRegion}[]=[]; atlasAbort:AbortController|null=null;
  aiDifficulty:AiDifficulty='normal';
- networkRole:'offline'|'host'|'guest'='offline';localSide:Side=0;peer:Peer|null=null;connection:DataConnection|null=null;remoteDeck:DeckConfig|null=null;snapshotTimer=0;
+ networkRole:'offline'|'host'|'guest'='offline';localSide:Side=0;peer:Peer|null=null;connection:DataConnection|null=null;remoteDeck:DeckConfig|null=null;snapshotTimer=0;finalSnapshotSent=false;
  playerDeck:DeckConfig={troops:[...DEFAULT_DECK.troops],servants:[...DEFAULT_DECK.servants]};
  draftTroops:string[]=[...DEFAULT_DECK.troops];draftServants:string[]=[...DEFAULT_DECK.servants];
  constructor(){super('arena');this.match=this.newMatch();this.simulation=new BattleSimulation(this.match,this.aiDifficulty);}
@@ -147,7 +147,7 @@ class Arena extends Phaser.Scene{
   this.match=createInitialMatch(this.playerDeck,this.remoteDeck,Date.now()>>>0);
   this.simulation=new BattleSimulation(this.match,this.aiDifficulty);
   this.simulation.aiEnabled=false;this.simulation.training=false;
-  this.localSide=0;this.npEffects=[];this.acc=0;this.snapshotTimer=0;this.selected=null;
+  this.localSide=0;this.npEffects=[];this.acc=0;this.snapshotTimer=0;this.finalSnapshotSent=false;this.selected=null;
   this.refreshUi();
  }
  sendNetworkSnapshot(){
@@ -301,11 +301,11 @@ class Arena extends Phaser.Scene{
  update(_:number,delta:number){
   this.npEffects=this.npEffects.map(effect=>({...effect,age:effect.age+Math.max(0,delta)/1000})).filter(effect=>effect.age<0.65);
   if(this.networkRole==='guest'||(this.networkRole==='host'&&!this.remoteDeck)){this.draw();if(this.time.now-this.lastUi>250){this.refreshUi();this.lastUi=this.time.now;}return;}
-  if(this.match.phase==='ended'){if(this.networkRole==='host')this.sendNetworkSnapshot();this.draw();return;}
+  if(this.match.phase==='ended'){if(this.networkRole==='host'&&!this.finalSnapshotSent){this.sendNetworkSnapshot();this.finalSnapshotSent=true;}this.draw();return;}
   this.acc+=Math.min(delta,100);
   while(this.acc>=50){
    this.simulation.step(.05);this.consumePresentationEvents();this.acc-=50;
-   if(this.networkRole==='host'&&this.connection?.open){this.snapshotTimer+=.05;if(this.snapshotTimer>=.1||this.match.phase==='ended'){this.sendNetworkSnapshot();this.snapshotTimer=0;}}
+   if(this.networkRole==='host'&&this.connection?.open&&this.match.phase!=='ended'){this.snapshotTimer+=.05;if(this.snapshotTimer>=.1){this.sendNetworkSnapshot();this.snapshotTimer=0;}}
   }
   this.draw();
   if(this.time.now-this.lastUi>250){this.refreshUi();this.lastUi=this.time.now;}
