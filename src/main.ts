@@ -18,7 +18,7 @@ import { fetchAtlasServantDetails, fetchAtlasServants, type AtlasRegion, type At
 const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
 
 class Arena extends Phaser.Scene{
- match:Match; simulation:BattleSimulation; selected:string|null=null; acc=0; lastUi=0;
+ match:Match; simulation:BattleSimulation; selected:string|null=null; selectedServantId:number|null=null; acc=0; lastUi=0;
  graphics!:Phaser.GameObjects.Graphics; ui!:HTMLElement; unitLabels=new Map<number,Phaser.GameObjects.Text>();
  npEffects:{x:number;y:number;age:number;owner:Side;effectType:NoblePhantasmEffect}[]=[];
  atlasServants:AtlasServant[]=[]; atlasDeckOptions:{id:string;servant:AtlasServant;region:AtlasRegion}[]=[]; atlasAbort:AbortController|null=null;
@@ -34,7 +34,7 @@ class Arena extends Phaser.Scene{
   this.simulation=new BattleSimulation(this.match,this.aiDifficulty);
   this.simulation.aiPersonality=this.aiPersonality;
   this.simulation.training=training;
-  this.npEffects=[];this.acc=0;
+  this.npEffects=[];this.acc=0;this.selectedServantId=null;
   const overlay=document.getElementById('np-cutin');if(overlay)overlay.innerHTML='';
  }
  readMatchSeed():number{
@@ -367,13 +367,16 @@ class Arena extends Phaser.Scene{
   if(this.networkRole==='guest'&&!this.networkReady){this.setOnlineStatus('Waiting for the host to accept your deck.');return;}
   if(this.networkRole==='guest'&&!this.connection?.open){this.setOnlineStatus('Not connected to the host.');return;}
   if(!this.selected){
-   const ready=this.match.units.find(u=>u.owner===this.localSide&&u.card.kind==='servant'&&u.np>=100&&Math.hypot(u.x-x,u.y-y)<28);
-   if(ready){
-    if(this.networkRole==='guest')this.sendGuestCommand({type:'release-np',owner:1,unitId:ready.id});
-    else{this.simulation.releaseNoblePhantasm(this.localSide,ready.id);this.consumePresentationEvents();}
+   const clicked=this.match.units.find(u=>u.owner===this.localSide&&u.card.kind==='servant'&&u.hp>0&&Math.hypot(u.x-x,u.y-y)<28);
+   if(clicked){
+    this.selectedServantId=clicked.id;
+    if(clicked.np>=100){
+     if(this.networkRole==='guest')this.sendGuestCommand({type:'release-np',owner:1,unitId:clicked.id});
+     else{this.simulation.releaseNoblePhantasm(this.localSide,clicked.id);this.consumePresentationEvents();}
+    }else this.refreshUi();
     return;
    }
-   return;
+   this.selectedServantId=null;this.refreshUi();return;
   }
   const lane=(x<400?0:1) as 0|1;
   const card=byId(this.selected);
@@ -428,15 +431,42 @@ class Arena extends Phaser.Scene{
    const card=byId(id);const button=document.createElement('button');button.className=`card ${card.kind} ${this.selected===id?'selected':''}`;button.dataset.id=id;button.disabled=p.mana<card.cost;button.style.setProperty('--card-color',`#${card.color.toString(16).padStart(6,'0')}`);button.title=`${card.name} · ${card.role}${card.npName?` · NP: ${card.npName}`:''}${card.npDescription?` · Atlas NP reference (gameplay uses class template): ${card.npDescription}`:''}`;
    const name=document.createElement('b');name.textContent=card.name;
    const detail=document.createElement('small');detail.textContent=`${card.cost} Mana · ${card.cls}`;
-   button.append(name,detail);button.addEventListener('click',()=>{this.selected=this.selected===id?null:id;this.refreshUi();});this.ui.append(button);
+   button.append(name,detail);button.addEventListener('click',()=>{this.selected=this.selected===id?null:id;this.selectedServantId=null;this.refreshUi();});this.ui.append(button);
   }
+  this.renderServantActions();
   const opponentLabel=this.networkRole==='offline'?'AI':'OPPONENT';
   const status=document.getElementById('status')!;status.textContent=`${this.networkRole==='offline'?'AI MATCH':this.networkRole.toUpperCase()} · ${this.match.phase.toUpperCase()} · ${Math.floor(this.match.time)}s · Mana ${p.mana.toFixed(1)} · ${opponentLabel} ${opponent.mana.toFixed(1)}`;
   const won=this.match.winner===this.localSide;
   const zone=this.localSide===0?'lower':'upper';
-  document.getElementById('hint')!.textContent=this.match.phase==='ended'?(this.match.winner===null?'Draw — restart to play again.':won?'Victory — restart for another match.':'Defeat — restart and try a new deck.'):(this.networkRole==='host'&&!this.remoteDeck?'Waiting for a friend to join the room.':this.selected?'Selected '+byId(this.selected).name+' — click a lane in your '+zone+' half.':'Select a card, then click your half of a lane to deploy. Click a glowing Servant when its NP is ready.');
+  document.getElementById('hint')!.textContent=this.match.phase==='ended'?(this.match.winner===null?'Draw — restart to play again.':won?'Victory — restart for another match.':'Defeat — restart and try a new deck.'):(this.networkRole==='host'&&!this.remoteDeck?'Waiting for a friend to join the room.':this.selectedServantId!==null?'Servant selected — use the skill panel, or click it again when its NP is ready.':this.selected?'Selected '+byId(this.selected).name+' — click a lane in your '+zone+' half.':'Select a card to deploy, or click one of your Servants to inspect its skill. Click a glowing Servant to release its NP.');
   const log=document.getElementById('log')!;const logItems=document.createDocumentFragment();for(const event of this.match.events){const item=document.createElement('li');item.textContent=event;logItems.append(item);}log.replaceChildren(logItems);
  }
+ renderServantActions(){
+  const root=document.getElementById('servant-actions');if(!root)return;
+  root.replaceChildren();
+  const unit=this.match.units.find(candidate=>candidate.id===this.selectedServantId&&candidate.owner===this.localSide&&candidate.card.kind==='servant'&&candidate.hp>0);
+  if(!unit){this.selectedServantId=null;root.textContent='Click one of your deployed Servants to inspect its skill.';return;}
+  const skill=unit.card.skill;
+  if(!skill){root.textContent=`${unit.card.name} has no active skill.`;return;}
+  const labels={shield:'Aegis',heal:'Mend',burst:'Focus'} as const;
+  const descriptions={shield:'Gain 500 shield for 4 seconds.',heal:'Restore 350 HP to the most injured ally.',burst:'Add 35 damage to the next successful attack.'} as const;
+  const title=document.createElement('strong');title.textContent=`${unit.card.name} · ${unit.card.cls}`;
+  const detail=document.createElement('small');detail.textContent=descriptions[skill];
+  const button=document.createElement('button');
+  const cooling=unit.skillCd>0;
+  const noWoundedAlly=skill==='heal'&&!this.match.units.some(ally=>ally.owner===unit.owner&&ally.hp>0&&ally.hp<ally.maxHp);
+  button.textContent=cooling?`${labels[skill]} · ${Math.ceil(unit.skillCd)}s cooldown`:noWoundedAlly?'No injured ally':`Use Skill · ${labels[skill]}`;
+  button.disabled=cooling||noWoundedAlly||this.match.phase==='ended'||(this.networkRole==='guest'&&(!this.networkReady||!this.connection?.open));
+  button.addEventListener('click',()=>{
+   const command={type:'activate-skill',owner:this.localSide,unitId:unit.id} satisfies BattleCommand;
+   if(this.networkRole==='guest'){this.sendGuestCommand(command);return;}
+   const result=this.simulation.executeCommand(command);
+   if(!result.accepted)this.setOnlineStatus(result.reason||'Skill could not be used.');
+   this.refreshUi();
+  });
+  root.append(title,detail,button);
+ }
+
  draw(){
   const g=this.graphics;g.clear();
   g.fillStyle(0x0a1220,1);g.fillRect(0,0,800,700);
@@ -492,6 +522,7 @@ class Arena extends Phaser.Scene{
    let label=this.unitLabels.get(u.id);
    if(!label){label=this.add.text(u.x,u.y,symbols[u.card.cls]||'?',{fontFamily:'Arial',fontSize:servant?'10px':'9px',fontStyle:'bold',color:'#ffffff',stroke:'#102033',strokeThickness:2}).setOrigin(.5).setDepth(5);this.unitLabels.set(u.id,label);}
    label.setPosition(u.x,u.y);label.setText(symbols[u.card.cls]||'?');
+   if(u.id===this.selectedServantId){g.lineStyle(2,0xf3c969,1);g.strokeCircle(u.x,u.y,radius+12);}
    if(u.np>=100){g.lineStyle(2,0xffe49a,1);g.strokeCircle(u.x,u.y,radius+8);g.fillStyle(0xffd166,1);g.fillCircle(u.x+radius-1,u.y-radius+1,4);}
   }
   for(const [id,label] of this.unitLabels){if(!activeIds.has(id)){label.destroy();this.unitLabels.delete(id);}}

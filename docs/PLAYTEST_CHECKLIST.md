@@ -69,9 +69,12 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 
 ## D. Servants
 
-- [ ] Vanguard shield skill triggers and shield absorbs damage before HP.
-- [ ] Marksman empowered hit is consumed on the next attack.
-- [ ] Support heals the most injured eligible ally.
+- [ ] Clicking a friendly Servant selects it and exposes its skill in the action panel.
+- [ ] Vanguard shield skill can be activated manually and grants 500 shield for 4 seconds.
+- [ ] Marksman Focus adds +35 damage to the next successful attack after manual activation.
+- [ ] Support Mend heals the most injured eligible ally by 350 HP.
+- [ ] A skill cannot be used during cooldown; the UI shows remaining cooldown.
+- [ ] Local AI continues to activate its own skills automatically; friend-match skill commands are host-validated and synchronized.
 - [ ] Servant NP gauge charges through attacks.
 - [ ] A ready player Servant is marked with a gold indicator.
 - [ ] Clicking a ready player Servant releases its area NP.
@@ -103,7 +106,7 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 - [ ] Disconnecting the guest leaves the host room open; leaving returns each client to offline play.
 - [ ] NP cut-ins and match snapshots remain synchronized during a match.
 
-This is a casual experimental PeerJS / WebRTC room, not a secure competitive service. The host limits inbound traffic to 60 messages / second and 12 battle commands / second, command messages use monotonically increasing v2 sequence numbers, and snapshots have strict structural limits plus local card-template rebinding. Manual browser-to-browser testing is still required.
+This is a casual experimental PeerJS / WebRTC room, not a secure competitive service. The host limits inbound traffic to 60 messages / second and 12 battle commands / second, command messages use monotonically increasing v3 sequence numbers, and snapshots have strict structural limits plus local card-template rebinding. Manual browser-to-browser testing is still required.
 
 ## G. Balance observation sheet
 
@@ -135,8 +138,8 @@ Do not change several unrelated values after one match. Identify the dominant pr
 
 - The deck builder, three AI difficulty tiers, and three AI personalities are implemented, but need human playtesting and balance validation.
 - AI offers Default, Mirror, and seeded Random deck modes; automatic adaptive drafting is not implemented.
-- Skills trigger automatically; manual skill targeting is not implemented.
+- Player-controlled Servant skill activation is implemented without selectable targets; local AI retains automatic activation. Character-specific skill kits and targeting remain future work.
 - Atlas Academy metadata is loaded on demand; portraits, audio, source ATK/HP conversion, and character-specific NP/skill kits are not implemented.
 - Atlas Servants currently inherit balanced class-template stats and one of three generic skill patterns.
-- Friend matches are experimental PeerJS / WebRTC with a host-authoritative browser simulation, 60-message/s and 12-command/s limits, v2 command sequence checks, and strict snapshot validation; there is no dedicated server, reconnect, or competitive anti-cheat.
+- Friend matches are experimental PeerJS / WebRTC with a host-authoritative browser simulation, 60-message/s and 12-command/s limits, v3 command sequence checks, and strict snapshot validation; there is no dedicated server, reconnect, or competitive anti-cheat.
 - GitHub Pages deployment is active at https://kerwinh-coder.github.io/fgo-arena/.

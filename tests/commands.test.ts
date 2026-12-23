@@ -215,3 +215,45 @@ describe('serializable BattleCommand envelope', () => {
     expect(JSON.parse(JSON.stringify(command))).toEqual(command);
   });
 });
+
+
+describe('manual Servant skill commands', () => {
+  const makeUnit = (id: number, cardId: string, owner: 0 | 1 = 0) => {
+    const card = byId(cardId);
+    return { id, owner, card, lane: 0 as const, x: 260, y: owner === 0 ? 500 : 200,
+      hp: card.hp, maxHp: card.hp, shield: 0, shieldTime: 0, attackCd: 0, skillCd: 0,
+      np: 0, damageBonus: 0, targetId: null };
+  };
+  it('activates a shield skill through the shared command resolver', () => {
+    const match = createInitialMatch(DEFAULT_DECK), servant = makeUnit(1200, 'vanguard');
+    match.units.push(servant);
+    const result = applyBattleCommand(match, { type: 'activate-skill', owner: 0, unitId: servant.id });
+    expect(result.accepted).toBe(true); expect(result.skillMessage).toContain('Aegis');
+    expect(servant.shield).toBe(500); expect(servant.shieldTime).toBe(4); expect(servant.skillCd).toBe(18);
+  });
+  it('rejects cooldown use without mutating state', () => {
+    const match = createInitialMatch(DEFAULT_DECK), servant = makeUnit(1201, 'vanguard');
+    servant.skillCd = 3.2; match.units.push(servant); const before = structuredClone(match);
+    expect(applyBattleCommand(match, { type: 'activate-skill', owner: 0, unitId: servant.id }))
+      .toEqual({ accepted: false, reason: 'Skill is on cooldown.' });
+    expect(match).toEqual(before);
+  });
+  it('rejects commands for opposing Servants and ordinary troops', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    const servant = makeUnit(1202, 'vanguard'), troop = makeUnit(1203, 'saber');
+    match.units.push(servant, troop); const before = structuredClone(match);
+    expect(applyBattleCommand(match, { type: 'activate-skill', owner: 1, unitId: servant.id }).accepted).toBe(false);
+    expect(applyBattleCommand(match, { type: 'activate-skill', owner: 0, unitId: troop.id }).accepted).toBe(false);
+    expect(match).toEqual(before);
+  });
+  it('heals an injured ally and preserves cooldown when no target is available', () => {
+    const match = createInitialMatch(DEFAULT_DECK), support = makeUnit(1204, 'support'), ally = makeUnit(1205, 'saber');
+    ally.hp = 400; match.units.push(support, ally);
+    expect(applyBattleCommand(match, { type: 'activate-skill', owner: 0, unitId: support.id }).accepted).toBe(true);
+    expect(ally.hp).toBe(750); expect(support.skillCd).toBe(18);
+    const other = createInitialMatch(DEFAULT_DECK), fullSupport = makeUnit(1206, 'support');
+    other.units.push(fullSupport); const before = structuredClone(other);
+    expect(applyBattleCommand(other, { type: 'activate-skill', owner: 0, unitId: fullSupport.id }).accepted).toBe(false);
+    expect(other).toEqual(before);
+  });
+});

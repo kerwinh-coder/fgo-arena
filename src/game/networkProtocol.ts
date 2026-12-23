@@ -3,16 +3,16 @@ import type { CardDef } from './cards';
 import type { DeckConfig } from './deck';
 import type { NoblePhantasmActivation } from './noble-phantasm';
 
-export const PEER_PROTOCOL_VERSION = 2 as const;
+export const PEER_PROTOCOL_VERSION = 3 as const;
 
 export type PeerMessage =
-  | { type: 'join'; protocolVersion: 2; deck: DeckConfig; cardCatalogue: CardDef[] }
-  | { type: 'joined'; protocolVersion: 2; snapshot: string }
-  | { type: 'command'; protocolVersion: 2; sequence: number; command: BattleCommand }
-  | { type: 'command-result'; protocolVersion: 2; sequence: number; accepted: boolean; reason?: string }
-  | { type: 'snapshot'; protocolVersion: 2; snapshot: string }
-  | { type: 'np-event'; protocolVersion: 2; activation: NoblePhantasmActivation }
-  | { type: 'error'; protocolVersion: 2; message: string }
+  | { type: 'join'; protocolVersion: 3; deck: DeckConfig; cardCatalogue: CardDef[] }
+  | { type: 'joined'; protocolVersion: 3; snapshot: string }
+  | { type: 'command'; protocolVersion: 3; sequence: number; command: BattleCommand }
+  | { type: 'command-result'; protocolVersion: 3; sequence: number; accepted: boolean; reason?: string }
+  | { type: 'snapshot'; protocolVersion: 3; snapshot: string }
+  | { type: 'np-event'; protocolVersion: 3; activation: NoblePhantasmActivation }
+  | { type: 'error'; protocolVersion: 3; message: string }
   | { type: 'leave'; protocolVersion: 2 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -56,7 +56,8 @@ function isBattleCommand(value: unknown): value is BattleCommand {
       typeof value.y === 'number' && Number.isFinite(value.y) &&
       value.validationY === undefined;
   }
-  return value.type === 'release-np' && Number.isSafeInteger(value.unitId) && (value.unitId as number) > 0;
+  if (value.type === 'release-np' || value.type === 'activate-skill') return Number.isSafeInteger(value.unitId) && (value.unitId as number) > 0;
+  return false;
 }
 
 export function decodePeerMessage(value: unknown): PeerMessage | null {

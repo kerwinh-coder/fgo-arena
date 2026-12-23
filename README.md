@@ -73,11 +73,11 @@ This is an early playable prototype, not a balanced release. The AI has selectab
 - Deck builder lets the player choose exactly 5 of 7 troop classes and 3 generic or loaded Atlas Servants. Atlas Servants inherit class-template combat stats. The AI can use its default deck, mirror the player's deck, or generate a seeded random legal deck.
 - AI difficulty changes decision cadence and tactical scoring only; it does not modify combat stats or Mana.
 - AI has Easy / Normal / Hard difficulty, Balanced / Aggressive / Defensive personalities, and Default / Mirror / Random legal deck modes. Prediction, coordinated skill use, and adaptive deck drafting remain future work.
-- Skills currently trigger automatically and use three reusable patterns (shield, one-hit burst, heal); Servant-specific skill kits and manual targeting are future work.
+- Player-controlled Servant skills use the shared validated command path (shield, one-hit burst, heal); local AI still activates its skills automatically. Selectable skill targets and character-specific skill kits remain future work.
 - Noble Phantasms have seven class-template effects plus opposing-side text cut-ins and effect-colored impact rings. Selected Atlas Servants display their canonical NP name / description, while gameplay still uses the class-template effect; character-specific mechanics, art, audio, and bespoke animations remain future work.
 - Atlas Academy Basic roster is connected on demand for NA/JP; selected Servants fetch canonical NP display metadata from the Nice API. Portraits/audio, source skill descriptions, character-specific kits, and source-stat conversion remain unimplemented.
 - GitHub Pages is active at https://kerwinh-coder.github.io/fgo-arena/; latest confirmed deployment is run #365.
-- Experimental friend matches use PeerJS Cloud signaling and a direct WebRTC data channel. The host browser is authoritative, applies 60-message/s and 12-command/s inbound limits, rejects duplicate / stale v2 command sequences, and restores snapshots using validated local card definitions. There is no dedicated server, reconnect flow, or competitive anti-cheat. NAT / firewall conditions may prevent some peers from connecting.
+- Experimental friend matches use PeerJS Cloud signaling and a direct WebRTC data channel. The host browser is authoritative, applies 60-message/s and 12-command/s inbound limits, rejects duplicate / stale v3 command sequences, and restores snapshots using validated local card definitions. There is no dedicated server, reconnect flow, or competitive anti-cheat. NAT / firewall conditions may prevent some peers from connecting.
 
 ## Technology direction
 

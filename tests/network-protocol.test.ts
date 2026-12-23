@@ -68,6 +68,13 @@ describe('Peer room protocol', () => {
     })).toBeNull();
   });
 
+  it('accepts sequenced manual skill commands and rejects invalid unit IDs', () => {
+    const message = { type: 'command', protocolVersion: PEER_PROTOCOL_VERSION, sequence: 2,
+      command: { type: 'activate-skill', owner: 1, unitId: 42 } };
+    expect(decodePeerMessage(message)?.type).toBe('command');
+    expect(decodePeerMessage({ ...message, command: { ...message.command, unitId: 0 } })).toBeNull();
+  });
+
   it('validates class-specific NP presentation events', () => {
     const activation = {
       activated: true,

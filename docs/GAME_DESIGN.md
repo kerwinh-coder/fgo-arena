@@ -104,7 +104,7 @@ Skills are deterministic effects with explicit duration, cooldown, target rules,
 - Shield: 500 shield for 4 seconds.
 - Burst: +35 damage on the next successful hit.
 - Heal: restore 350 HP to the most injured ally.
-All skills currently trigger automatically and have an 18-second cooldown.
+Skills have an 18-second cooldown. The human player activates their own Servant skills manually; local AI activates its skills automatically. In friend matches both players issue skill commands through the host-authoritative command resolver.
 
 ### Noble Phantasms
 
@@ -136,7 +136,7 @@ Atlas Academy Servants inherit the matching class template's NP until character-
 
 ### Friend match (experimental)
 - Browser-to-browser data channel using PeerJS / WebRTC; PeerJS Cloud is used for signaling.
-- The host browser runs the authoritative simulation with AI disabled. The guest sends validated deployment / NP commands and receives versioned match snapshots.
+- The host browser runs the authoritative simulation with AI disabled. The guest sends validated deployment / skill / NP commands with monotonic sequence numbers and receives versioned match snapshots.
 - Both sides use the same deck validation, command resolver, battle rules, and result rules.
 - This is suitable only for casual friend testing: the host is still a player's browser, there is no anti-cheat or dedicated server, and some NAT / firewall combinations may prevent a direct WebRTC connection.
 

@@ -60,6 +60,8 @@ export class BattleSimulation {
       }
       this.pendingNoblePhantasms.push(result.activation);
       this.log(`${result.activation.servantName} released Noble Phantasm!`);
+    } else if (result.skillMessage) {
+      this.log(result.skillMessage);
     }
     return result;
   }
@@ -155,7 +157,7 @@ export class BattleSimulation {
         unit.y += direction * unit.card.speed * deltaSeconds;
       }
 
-      if (unit.card.kind === 'servant' && unit.hp > 0 && unit.skillCd <= 0) {
+      if (this.aiEnabled && unit.owner === 1 && unit.card.kind === 'servant' && unit.hp > 0 && unit.skillCd <= 0) {
         const message = activateServantSkill(match, unit);
         if (message) this.log(message);
       }
