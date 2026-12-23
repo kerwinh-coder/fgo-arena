@@ -11,8 +11,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:14px;align-items
 h2,h3{margin:0 0 10px}h2{font-size:16px}h3{font-size:13px;margin-top:20px;color:#b8c9e6}
 p{font-size:12px;line-height:1.5;color:#9fb0cb}
 .hand{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.card{border:1px solid #526582;background:#202e47;color:#edf4ff;border-radius:8px;padding:9px 7px;text-align:left;cursor:pointer;min-height:64px}
-.card:hover,.card.selected{border-color:#f3c969;background:#3a3b3a}.card:disabled{opacity:.35;cursor:not-allowed}
+ .card{position:relative;overflow:hidden;border:1px solid #526582;background:linear-gradient(145deg,#263a55,#1b2a40);color:#edf4ff;border-radius:8px;padding:9px 7px 9px 11px;text-align:left;cursor:pointer;min-height:64px;box-shadow:inset 0 1px #ffffff0b;transition:transform .12s ease,border-color .12s ease,background .12s ease}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--card-color,#7890aa);opacity:.9}
+.card:hover{transform:translateY(-2px);border-color:var(--card-color,#7890aa)}
+ .card.selected{border-color:#f3c969;background:linear-gradient(145deg,#4a4535,#2d3542);box-shadow:0 0 0 1px #f3c96944,0 5px 18px #0005}.card:disabled{opacity:.35;cursor:not-allowed;transform:none}
 .card b{display:block;font-size:12px}.card small{display:block;color:#a9bad4;font-size:10px;margin-top:5px}
 .actions{display:flex;gap:7px;margin-top:12px}.actions button{flex:1;border:1px solid #526582;background:#263853;color:#e5efff;padding:9px 6px;border-radius:7px;cursor:pointer;font-size:11px}
 #log{margin:0;padding-left:20px;color:#9fb0cb;font-size:11px;line-height:1.7;max-height:180px;overflow:auto}
