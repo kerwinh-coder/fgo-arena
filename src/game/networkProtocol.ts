@@ -29,7 +29,7 @@ const isCard = (value: unknown): value is CardDef =>
 function isBattleCommand(value: unknown): value is BattleCommand {
   if (!isRecord(value) || !isSide(value.owner)) return false;
   if (value.type === 'deploy') {
-    return typeof value.cardId === 'string' &&
+    return typeof value.cardId === 'string' && value.cardId.length <= 100 &&
       (value.lane === 0 || value.lane === 1) &&
       typeof value.x === 'number' && Number.isFinite(value.x) &&
       typeof value.y === 'number' && Number.isFinite(value.y) &&
