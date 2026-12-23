@@ -53,6 +53,8 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 - [ ] Servant NP gauge charges through attacks.
 - [ ] A ready player Servant is marked with a gold indicator.
 - [ ] Clicking a ready player Servant releases its area NP.
+- [ ] Player NP cut-ins enter from the right; AI NP cut-ins enter from the left.
+- [ ] NP impact rings render without pausing the battle simulation.
 - [ ] AI releases a ready NP when an enemy is close.
 
 ## E. Match end
