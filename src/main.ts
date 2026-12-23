@@ -17,6 +17,7 @@ class Arena extends Phaser.Scene{
  atlasServants:AtlasServant[]=[]; atlasDeckOptions:{id:string;servant:AtlasServant;region:AtlasRegion}[]=[]; atlasAbort:AbortController|null=null;
  aiDifficulty:AiDifficulty='normal';
  playerDeck:DeckConfig={troops:[...DEFAULT_DECK.troops],servants:[...DEFAULT_DECK.servants]};
+ draftTroops:string[]=[...DEFAULT_DECK.troops];draftServants:string[]=[...DEFAULT_DECK.servants];
  constructor(){super('arena');this.match=this.newMatch();this.simulation=new BattleSimulation(this.match,this.aiDifficulty);}
  resetMatch(deck:DeckConfig=this.playerDeck){
   const training=this.simulation.training;
@@ -32,7 +33,7 @@ class Arena extends Phaser.Scene{
   this.renderDeckBuilder();
   document.getElementById('apply-deck')!.addEventListener('click',()=>this.applyDeck());
   document.getElementById('load-atlas')!.addEventListener('click',()=>void this.loadAtlasRoster());
-  document.getElementById('atlas-filter')!.addEventListener('input',()=>{this.renderAtlasRoster();this.renderDeckBuilder();});
+  document.getElementById('atlas-filter')!.addEventListener('input',()=>{this.captureDeckDraft();this.renderAtlasRoster();this.renderDeckBuilder();});
   document.getElementById('ai-difficulty')!.addEventListener('change',(event)=>{this.aiDifficulty=(event.target as HTMLSelectElement).value as AiDifficulty;this.simulation.aiDifficulty=this.aiDifficulty;this.log(`AI difficulty: ${this.aiDifficulty}.`);});
   document.getElementById('restart')!.addEventListener('click',()=>{this.resetMatch();this.selected=null;this.refreshUi();});
   document.getElementById('training')!.addEventListener('click',()=>{this.simulation.training=!this.simulation.training;document.getElementById('training')!.textContent=`Training: ${this.simulation.training?'ON':'OFF'}`;});
@@ -50,7 +51,7 @@ class Arena extends Phaser.Scene{
    this.atlasServants=await fetchAtlasServants(region,controller.signal);
    registerExternalServants(this.atlasServants,region);
    for(const servant of this.atlasServants){const id=`atlas-${region}-${servant.id}`;if(!this.atlasDeckOptions.some(option=>option.id===id))this.atlasDeckOptions.push({id,servant,region});}
-   this.renderDeckBuilder();
+   this.captureDeckDraft();this.renderDeckBuilder();
    const counts=new Map<string,number>();
    for(const servant of this.atlasServants)counts.set(servant.className,(counts.get(servant.className)||0)+1);
    status.textContent=`${this.atlasServants.length} records loaded · ${Array.from(counts.entries()).map(([name,count])=>`${name} ${count}`).join(' · ')}`;
@@ -80,7 +81,7 @@ class Arena extends Phaser.Scene{
   troopRoot.replaceChildren();
   for(const card of troopCards){
    const label=document.createElement('label');label.className='deck-option';
-   const input=document.createElement('input');input.type='checkbox';input.value=card.id;input.checked=this.playerDeck.troops.includes(card.id as DeckConfig['troops'][number]);
+   const input=document.createElement('input');input.type='checkbox';input.value=card.id;input.checked=this.draftTroops.includes(card.id);
    const name=document.createElement('span');name.textContent=card.name;
    label.append(input,name);troopRoot.append(label);
   }
@@ -92,13 +93,17 @@ class Arena extends Phaser.Scene{
   ].filter(option=>this.playerDeck.servants.includes(option.id)||!filter||`${option.name} ${option.cls} ${option.detail}`.toLowerCase().includes(filter));
   for(const option of options){
    const label=document.createElement('label');label.className='deck-option';
-   const input=document.createElement('input');input.type='checkbox';input.value=option.id;input.checked=this.playerDeck.servants.includes(option.id);
+   const input=document.createElement('input');input.type='checkbox';input.value=option.id;input.checked=this.draftServants.includes(option.id);
    const name=document.createElement('span');name.textContent=option.name;
    const detail=document.createElement('small');detail.textContent=`${option.cls} · ${option.detail}`;
    name.append(detail);label.append(input,name);servantRoot.append(label);
   }
-  for(const input of document.querySelectorAll<HTMLInputElement>('#troop-options input,#servant-options input'))input.addEventListener('change',()=>this.updateDeckStatus());
+  for(const input of document.querySelectorAll<HTMLInputElement>('#troop-options input,#servant-options input'))input.addEventListener('change',()=>{this.captureDeckDraft();this.updateDeckStatus();});
   this.updateDeckStatus();
+ }
+ captureDeckDraft(){
+  this.draftTroops=Array.from(document.querySelectorAll<HTMLInputElement>('#troop-options input:checked')).map(input=>input.value);
+  this.draftServants=Array.from(document.querySelectorAll<HTMLInputElement>('#servant-options input:checked')).map(input=>input.value);
  }
  updateDeckStatus(){
   const troopCount=document.querySelectorAll('#troop-options input:checked').length;
@@ -115,6 +120,7 @@ class Arena extends Phaser.Scene{
   const feedback=document.getElementById('deck-feedback')!;
   if(!validation.valid){feedback.textContent=validation.errors.join(' ');feedback.classList.add('error');return;}
   this.playerDeck={troops:[...candidate.troops],servants:[...candidate.servants]};
+  this.draftTroops=[...candidate.troops];this.draftServants=[...candidate.servants];
   this.resetMatch(this.playerDeck);this.selected=null;
   feedback.textContent='Deck applied. New match started.';feedback.classList.remove('error');
   this.refreshUi();
