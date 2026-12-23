@@ -38,6 +38,16 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 - [ ] Unit class glyphs, HP bars, and Servant NP bars remain readable at normal browser zoom.
 - [ ] Class-colored cards and selected-card state remain legible on desktop and mobile widths.
 
+## Deck share codes
+
+- [ ] Export current 5+3 draft to an FGOA1 deck code.
+- [ ] Copy works; clipboard fallback selects the code for manual copy.
+- [ ] Import a valid code and verify it changes the draft only, not the active match.
+- [ ] Imported draft displays the exact same five troop and three Servant selections.
+- [ ] An invalid version, malformed payload, invalid ID, duplicate card, or incorrect deck count is rejected with a readable message.
+- [ ] Importing an Atlas deck without loading its matching NA / JP roster explains what must be loaded first.
+- [ ] After loading the correct Atlas roster, the same Atlas deck code imports and can be applied.
+
 ## B. Card and economy loop
 
 - [ ] A troop can be selected and deployed in the player's half.
