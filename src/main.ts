@@ -13,6 +13,7 @@ import { deserializeMatchSnapshot, serializeMatchSnapshot } from './game/snapsho
 import { SlidingWindowRateLimiter } from './game/rate-limit';
 import { MonotonicSequenceGuard } from './game/sequence-guard';
 import { parseMatchSeed } from './game/match-seed';
+import { buildMatchReport } from './game/match-report';
 import { fetchAtlasServantDetails, fetchAtlasServants, type AtlasRegion, type AtlasServant } from './data/atlasAcademy';
 
 const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
@@ -65,6 +66,7 @@ class Arena extends Phaser.Scene{
   document.getElementById('join-room')!.addEventListener('click',()=>this.joinRoom());
   document.getElementById('leave-room')!.addEventListener('click',()=>this.leaveRoom());
   document.getElementById('copy-room')!.addEventListener('click',()=>void this.copyRoomCode());
+  document.getElementById('copy-report')!.addEventListener('click',()=>void this.copyMatchReport());
   document.getElementById('random-seed')!.addEventListener('click',()=>{(document.getElementById('match-seed') as HTMLInputElement).value='';this.resetMatch();this.selected=null;this.refreshUi();});
   document.getElementById('training')!.addEventListener('click',()=>{if(this.networkRole!=='offline'){this.setOnlineStatus('Training mode is unavailable during a friend match.');return;}this.simulation.training=!this.simulation.training;document.getElementById('training')!.textContent=`Training: ${this.simulation.training?'ON':'OFF'}`;});
   this.input.on('pointerdown',(p:Phaser.Input.Pointer)=>this.onArenaClick(p.x,p.y));
@@ -248,6 +250,26 @@ class Arena extends Phaser.Scene{
   if(!code){this.setOnlineStatus('Create a room before copying its code.');return;}
   try{await navigator.clipboard.writeText(code);this.setOnlineStatus('Room code copied.');}
   catch{this.setOnlineStatus('Clipboard unavailable; select and copy the room code manually.');}
+ }
+ async copyMatchReport(){
+  const report=buildMatchReport(this.match,{
+   mode:this.networkRole==='offline'?'AI':'Friend',
+   localSide:this.localSide,
+   aiDifficulty:this.aiDifficulty,
+   aiPersonality:this.aiPersonality,
+   aiDeckMode:this.aiDeckMode,
+  });
+  const output=document.getElementById('report-output') as HTMLTextAreaElement;
+  const status=document.getElementById('report-status')!;
+  try{
+   if(!navigator.clipboard?.writeText)throw new Error('Clipboard API unavailable');
+   await navigator.clipboard.writeText(report);
+   output.hidden=true;output.value='';
+   status.textContent='Match report copied. Include the seed when sharing a balance issue.';
+  }catch{
+   output.value=report;output.hidden=false;output.focus();output.select();
+   status.textContent='Clipboard unavailable. The report is shown below; select and copy it manually.';
+  }
  }
  leaveRoom(){
   if(this.connection?.open)this.connection.send({type:'leave',protocolVersion:PEER_PROTOCOL_VERSION} satisfies PeerMessage);
