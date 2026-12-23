@@ -5,6 +5,7 @@ import { createDrawQueue, DEFAULT_DECK, type DeckConfig, validateDeck } from './
 import { applyShieldDamage, isCoreUnlocked } from './game/combat';
 import { aiDecisionInterval, chooseThreatLane, scoreAiCard, type AiDifficulty } from './game/ai';
 import { resolveTimeoutWinner } from './game/match';
+import { regenerateMana } from './game/economy';
 
 
 type Side = 0|1;
@@ -108,7 +109,7 @@ class Arena extends Phaser.Scene{
  step(dt:number){
   const m=this.match;m.time+=dt;
   if(m.time>=180&&m.phase==='battle'){m.phase='overtime';m.events.unshift('Overtime! Mana regeneration doubled.');}
-  for(const p of m.players)p.mana=Math.min(10,p.mana+(m.phase==='overtime'?1:.5)*dt);if(this.training)m.players[0].mana=10;
+  for(const p of m.players)p.mana=regenerateMana(p.mana,dt,m.phase==='overtime');if(this.training)m.players[0].mana=10;
   if(m.time>=240&&m.time-dt<240&&m.phase==='overtime'){
    const c0=m.towers.find(t=>t.id==='0-core')!,c1=m.towers.find(t=>t.id==='1-core')!;
    const result=resolveTimeoutWinner({
