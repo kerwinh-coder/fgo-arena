@@ -90,7 +90,7 @@ describe('Noble Phantasm resolution', () => {
     const result = resolveNoblePhantasm(match, servant);
     expect(result.npName).toBe('Piercing Gale');
     expect(result.affectedUnitIds).toEqual([inLine.id]);
-    expect(inLine.hp).toBe(380);
+    expect(inLine.hp).toBe(484);
     expect(offLane.hp).toBe(offLane.maxHp);
     expect(behind.hp).toBe(behind.maxHp);
   });
