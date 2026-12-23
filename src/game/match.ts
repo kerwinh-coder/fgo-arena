@@ -14,3 +14,13 @@ export function resolveTimeoutWinner(snapshot: TimeoutSnapshot): Side | 'tied' {
   }
   return 'tied';
 }
+
+/** Resolve immediate Core destruction, including a simultaneous-destruction draw. */
+export function resolveCoreWinner(match: Match): Side | 'draw' | null {
+  const playerCoreDestroyed = match.towers.find((tower) => tower.id === '0-core')!.hp <= 0;
+  const aiCoreDestroyed = match.towers.find((tower) => tower.id === '1-core')!.hp <= 0;
+  if (playerCoreDestroyed && aiCoreDestroyed) return 'draw';
+  if (playerCoreDestroyed) return 1;
+  if (aiCoreDestroyed) return 0;
+  return null;
+}
