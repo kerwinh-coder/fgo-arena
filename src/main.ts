@@ -10,7 +10,7 @@ import type { NoblePhantasmActivation, NoblePhantasmEffect } from './game/noble-
 import type { BattleCommand } from './game/commands';
 import { PEER_PROTOCOL_VERSION, decodePeerMessage, type PeerMessage } from './game/networkProtocol';
 import { deserializeMatchSnapshot, serializeMatchSnapshot } from './game/snapshot';
-import { fetchAtlasServants, type AtlasRegion, type AtlasServant } from './data/atlasAcademy';
+import { fetchAtlasServantDetails, fetchAtlasServants, type AtlasRegion, type AtlasServant } from './data/atlasAcademy';
 
 const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
 
@@ -261,7 +261,7 @@ class Arena extends Phaser.Scene{
   status.textContent=`Troops ${troopCount}/5 · Servants ${servantCount}/3`;
   status.classList.toggle('ready',troopCount===5&&servantCount===3);
  }
- applyDeck(){
+ async applyDeck(){
   if(this.networkRole!=='offline'){this.setOnlineStatus('Leave the friend match before changing decks.');return;}
   const troops=Array.from(document.querySelectorAll<HTMLInputElement>('#troop-options input:checked')).map(input=>input.value) as DeckConfig['troops'];
   const selectedServants=Array.from(document.querySelectorAll<HTMLInputElement>('#servant-options input:checked')).map(input=>input.value) as DeckConfig['servants'];
@@ -269,10 +269,27 @@ class Arena extends Phaser.Scene{
   const validation=validateDeck(candidate);
   const feedback=document.getElementById('deck-feedback')!;
   if(!validation.valid){feedback.textContent=validation.errors.join(' ');feedback.classList.add('error');return;}
+  const applyButton=document.getElementById('apply-deck') as HTMLButtonElement;
+  const deckInputs=document.querySelectorAll<HTMLInputElement>('#troop-options input,#servant-options input');
+  applyButton.disabled=true;deckInputs.forEach(input=>input.disabled=true);
+  feedback.textContent='Loading canonical NP names for selected Atlas Servants…';feedback.classList.remove('error');
   this.playerDeck={troops:[...candidate.troops],servants:[...candidate.servants]};
   this.draftTroops=[...candidate.troops];this.draftServants=[...candidate.servants];
+  const selectedAtlas=this.atlasDeckOptions.filter(option=>candidate.servants.includes(option.id));
+  const detailResults=await Promise.allSettled(selectedAtlas.map(async option=>{
+   const details=await fetchAtlasServantDetails(option.region,option.servant.id);
+   option.servant.npName=details.npName??undefined;
+   option.servant.npDescription=details.npDescription??undefined;
+   registerExternalServants([option.servant],option.region);
+  }));
+  const failures=detailResults.filter(result=>result.status==='rejected').length;
+  this.renderDeckBuilder();
   this.resetMatch(this.playerDeck);this.selected=null;
-  feedback.textContent='Deck applied. New match started.';feedback.classList.remove('error');
+  feedback.textContent=failures>0
+   ?`Deck applied. ${failures} NP detail request(s) failed; class-template names remain as fallback.`
+   :'Deck applied. Selected Atlas Servant NP names loaded.';
+  feedback.classList.remove('error');
+  applyButton.disabled=false;deckInputs.forEach(input=>input.disabled=false);
   this.refreshUi();
  }
  onArenaClick(x:number,y:number){
