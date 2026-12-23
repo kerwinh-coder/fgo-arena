@@ -70,6 +70,10 @@ export function registerExternalServants(
   }
 }
 
+export function isKnownServantCardId(id: string): boolean {
+  return servants.some((card) => card.id === id) || externalServantCards.has(id);
+}
+
 export function byId(id: string): CardDef {
   const card = allCards.find((candidate) => candidate.id === id) ?? externalServantCards.get(id);
   if (!card) throw new Error(`Unknown card id: ${id}`);
