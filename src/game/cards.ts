@@ -70,6 +70,11 @@ export function registerExternalServants(
   }
 }
 
+export function getServantIdentityKey(id: string): string {
+  const external = externalServantCards.get(id);
+  return external?.sourceId === undefined ? id : `atlas-${external.sourceId}`;
+}
+
 export function isKnownServantCardId(id: string): boolean {
   return servants.some((card) => card.id === id) || externalServantCards.has(id);
 }
