@@ -286,9 +286,12 @@ class Arena extends Phaser.Scene{
  showNpCutin(activation:NoblePhantasmActivation){
   const root=document.getElementById('np-cutin');
   if(!root)return;
-  root.innerHTML=`<div class="np-banner ${activation.owner===0?'from-right':'from-left'}"><small>${activation.owner===0?'PLAYER':'OPPONENT'} · NOBLE PHANTASM</small><strong>${activation.servantName}</strong><span>${activation.servantClass}</span></div>`;
-  const banner=root.firstElementChild as HTMLElement|null;
-  banner?.addEventListener('animationend',()=>banner.remove(),{once:true});
+  const banner=document.createElement('div');banner.className=`np-banner ${activation.owner===0?'from-right':'from-left'}`;
+  const label=document.createElement('small');label.textContent=`${activation.owner===0?'PLAYER':'OPPONENT'} · NOBLE PHANTASM`;
+  const name=document.createElement('strong');name.textContent=activation.servantName;
+  const cls=document.createElement('span');cls.textContent=activation.servantClass;
+  banner.append(label,name,cls);root.replaceChildren(banner);
+  banner.addEventListener('animationend',()=>banner.remove(),{once:true});
  }
  consumePresentationEvents(){
   for(const activation of this.simulation.takeNoblePhantasmEvents()){
@@ -314,14 +317,19 @@ class Arena extends Phaser.Scene{
 
  refreshUi(){
   if(!this.ui)return;const p=this.match.players[this.localSide],opponent=this.match.players[1-this.localSide];
-  this.ui.innerHTML=p.hand.map(id=>{const c=byId(id);return `<button class="card ${this.selected===id?'selected':''}" data-id="${id}" ${p.mana<c.cost?'disabled':''}><b>${c.name}</b><small>${c.cost} Mana · ${c.cls}</small></button>`;}).join('');
-  this.ui.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const id=(b as HTMLButtonElement).dataset.id||null;this.selected=this.selected===id?null:id;this.refreshUi();}));
+  this.ui.replaceChildren();
+  for(const id of p.hand){
+   const card=byId(id);const button=document.createElement('button');button.className=`card ${this.selected===id?'selected':''}`;button.dataset.id=id;button.disabled=p.mana<card.cost;
+   const name=document.createElement('b');name.textContent=card.name;
+   const detail=document.createElement('small');detail.textContent=`${card.cost} Mana · ${card.cls}`;
+   button.append(name,detail);button.addEventListener('click',()=>{this.selected=this.selected===id?null:id;this.refreshUi();});this.ui.append(button);
+  }
   const opponentLabel=this.networkRole==='offline'?'AI':'OPPONENT';
   const status=document.getElementById('status')!;status.textContent=`${this.networkRole==='offline'?'AI MATCH':this.networkRole.toUpperCase()} · ${this.match.phase.toUpperCase()} · ${Math.floor(this.match.time)}s · Mana ${p.mana.toFixed(1)} · ${opponentLabel} ${opponent.mana.toFixed(1)}`;
   const won=this.match.winner===this.localSide;
   const zone=this.localSide===0?'lower':'upper';
   document.getElementById('hint')!.textContent=this.match.phase==='ended'?(this.match.winner===null?'Draw — restart to play again.':won?'Victory — restart for another match.':'Defeat — restart and try a new deck.'):(this.networkRole==='host'&&!this.remoteDeck?'Waiting for a friend to join the room.':this.selected?'Selected '+byId(this.selected).name+' — click a lane in your '+zone+' half.':'Select a card, then click your half of a lane to deploy. Click a glowing Servant when its NP is ready.');
-  document.getElementById('log')!.innerHTML=this.match.events.map(e=>`<li>${e}</li>`).join('');
+  const log=document.getElementById('log')!;const logItems=document.createDocumentFragment();for(const event of this.match.events){const item=document.createElement('li');item.textContent=event;logItems.append(item);}log.replaceChildren(logItems);
  }
  draw(){
   const g=this.graphics;g.clear();g.fillStyle(0x111d31,1);g.fillRect(0,0,800,700);g.fillStyle(0x263b4d,1);g.fillRect(70,35,660,630);g.fillStyle(0x35506a,1);g.fillRect(70,340,660,20);g.lineStyle(2,0x66809d,.6);g.lineBetween(400,35,400,665);
