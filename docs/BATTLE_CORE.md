@@ -127,7 +127,7 @@ The following framework-independent TypeScript modules exist under `src/game/` a
 
 `BattleSimulation` now owns the mutable match state and fixed-step orchestration. The Phaser `Arena` scene handles player input, rendering, UI, and NP presentation events. The simulation can disable its AI opponent while still accepting commands for either side, which is the execution mode needed for a future PvP host.
 
-This is a network-ready foundation, not a multiplayer implementation. There is no room service, network transport, authoritative server process, command sequencing / deduplication, reconnection, or anti-cheat yet. The current snapshot is a versioned JSON transport format; server-side validation and command acknowledgements remain future work.
+An experimental friend-match transport now uses PeerJS / WebRTC. The host browser runs the authoritative simulation with AI disabled; the guest sends validated commands and receives versioned snapshots. PeerJS Cloud brokers signaling while gameplay data travels over the peer data channel. This is not production multiplayer: there is no dedicated server, command sequence / deduplication, reconnection, rate limiting, server-side Atlas identity verification, or anti-cheat. Direct WebRTC connectivity may fail under some NAT / firewall conditions.
 ## 10. Future online authority
 
 The server owns the canonical battle state and validates commands. Clients send commands and render snapshots/events. Do not trust client-reported damage, HP, Mana, target selection, or match result. Local AI mode runs the same core in the browser.
