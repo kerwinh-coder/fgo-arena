@@ -62,9 +62,9 @@ Control and Assassin personalities remain future work.
 ## 6. Difficulty
 
 Implemented prototype settings:
-- Easy: 1.5 s decision cadence and conservative NP use (requires at least two nearby enemies).
-- Normal: 0.75 s cadence, class-aware card scoring, ranged-role bonus, and NP use against at least one nearby enemy or a valid tower.
-- Hard: 0.4 s decision cadence, stronger threat scoring / lane choice, overcommitment penalty, and the same opportunity-based NP threshold as Normal.
+- Easy: 1.5 s decision cadence; damage NP requires two nearby enemies, healing NP requires two injured allies, and shield NP requires pressure plus two allies.
+- Normal: 0.75 s cadence, class-aware card scoring, ranged-role bonus, and archetype-aware NP use (one injured ally for healing, pressure plus two allies for shield, one enemy or valid tower for damage).
+- Hard: 0.4 s decision cadence, stronger threat scoring / lane choice, overcommitment penalty, and the same archetype-aware NP thresholds as Normal.
 
 These are heuristic tiers, not a finished expert AI. All levels use identical unit stats and Mana regeneration. Higher difficulty must not read hidden player commands or future draws.
 
