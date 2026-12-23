@@ -49,6 +49,129 @@ class Arena extends Phaser.Scene{
   this.input.on('pointerdown',(p:Phaser.Input.Pointer)=>this.onArenaClick(p.x,p.y));
   this.refreshUi();
  }
+ setOnlineStatus(message:string){
+  const status=document.getElementById('online-status');if(status)status.textContent=message;
+ }
+ setOnlineUi(active:boolean){
+  (document.getElementById('host-room') as HTMLButtonElement).disabled=active;
+  (document.getElementById('join-room') as HTMLButtonElement).disabled=active;
+  (document.getElementById('leave-room') as HTMLButtonElement).disabled=!active;
+  (document.getElementById('apply-deck') as HTMLButtonElement).disabled=active;
+  (document.getElementById('load-atlas') as HTMLButtonElement).disabled=active;
+  (document.getElementById('ai-difficulty') as HTMLSelectElement).disabled=active;
+  (document.getElementById('training') as HTMLButtonElement).disabled=active;
+ }
+ hostRoom(){
+  if(this.peer)return;
+  this.networkRole='host';this.localSide=0;this.remoteDeck=null;this.setOnlineUi(true);
+  (document.getElementById('room-code') as HTMLInputElement).value='';
+  this.setOnlineStatus('Connecting to the PeerJS signaling service…');
+  const peer=new Peer();this.peer=peer;
+  peer.on('open',(id)=>{(document.getElementById('room-code') as HTMLInputElement).value=id;this.setOnlineStatus('Room ready. Share the room code and wait for one friend.');});
+  peer.on('connection',(connection)=>{if(this.connection?.open){connection.close();return;}this.attachPeerConnection(connection,'host');});
+  peer.on('error',(error)=>this.setOnlineStatus(`Peer connection error: ${error.message}`));
+ }
+ joinRoom(){
+  if(this.peer)return;
+  const roomId=(document.getElementById('join-code') as HTMLInputElement).value.trim();
+  if(!roomId){this.setOnlineStatus('Enter your friend’s room code first.');return;}
+  this.networkRole='guest';this.localSide=1;this.setOnlineUi(true);
+  this.setOnlineStatus('Connecting to the PeerJS signaling service…');
+  const peer=new Peer();this.peer=peer;
+  peer.on('open',()=>{const connection=peer.connect(roomId,{reliable:true});this.attachPeerConnection(connection,'guest');});
+  peer.on('error',(error)=>this.setOnlineStatus(`Peer connection error: ${error.message}`));
+ }
+ attachPeerConnection(connection:DataConnection,role:'host'|'guest'){
+  this.connection=connection;
+  connection.on('open',()=>{
+   if(role==='guest'){
+    const ids=[...this.playerDeck.troops,...this.playerDeck.servants];
+    connection.send({type:'join',protocolVersion:PEER_PROTOCOL_VERSION,deck:this.playerDeck,cardCatalogue:getCardDefinitions(ids)} satisfies PeerMessage);
+    this.setOnlineStatus('Connected to host. Sending your deck…');
+   }else this.setOnlineStatus('Friend connected. Validating their deck…');
+  });
+  connection.on('data',(data)=>{
+   const message=decodePeerMessage(data);
+   if(!message){connection.send({type:'error',protocolVersion:PEER_PROTOCOL_VERSION,message:'Invalid room message.'} satisfies PeerMessage);return;}
+   if(role==='host')void this.handleHostMessage(message);
+   else this.handleGuestMessage(message);
+  });
+  connection.on('close',()=>{
+   this.connection=null;
+   if(role==='host'){this.remoteDeck=null;this.setOnlineStatus('Friend disconnected. Room remains open for another guest.');}
+   else this.setOnlineStatus('Connection lost. Leave the room to return to local play.');
+  });
+  connection.on('error',(error)=>this.setOnlineStatus(`Room connection error: ${error.message}`));
+ }
+ handleHostMessage(message:PeerMessage){
+  if(message.type==='join'){
+   if(this.networkRole!=='host'||this.remoteDeck){this.connection?.send({type:'error',protocolVersion:PEER_PROTOCOL_VERSION,message:'This room already has a player.'} satisfies PeerMessage);return;}
+   registerCardDefinitions(message.cardCatalogue);
+   const validation=validateDeck(message.deck);
+   if(!validation.valid){this.connection?.send({type:'error',protocolVersion:PEER_PROTOCOL_VERSION,message:validation.errors.join(' ')} satisfies PeerMessage);return;}
+   this.remoteDeck={troops:[...message.deck.troops],servants:[...message.deck.servants]};
+   this.startHostMatch();
+   this.connection?.send({type:'joined',protocolVersion:PEER_PROTOCOL_VERSION,snapshot:serializeMatchSnapshot(this.match)} satisfies PeerMessage);
+   this.setOnlineStatus('Friend joined. You are the host (bottom side); your friend is top side.');
+   return;
+  }
+  if(message.type==='command'){
+   if(message.command.owner!==1){this.connection?.send({type:'command-result',protocolVersion:PEER_PROTOCOL_VERSION,accepted:false,reason:'Guest commands must target the top side.'} satisfies PeerMessage);return;}
+   const result=this.simulation.executeCommand(message.command);
+   this.connection?.send({type:'command-result',protocolVersion:PEER_PROTOCOL_VERSION,accepted:result.accepted,reason:result.reason} satisfies PeerMessage);
+   if(result.accepted)this.sendNetworkSnapshot();
+   return;
+  }
+  if(message.type==='leave'){this.remoteDeck=null;this.setOnlineStatus('Friend left. Room remains open for another guest.');}
+ }
+ handleGuestMessage(message:PeerMessage){
+  if(message.type==='joined'||message.type==='snapshot'){
+   this.match=deserializeMatchSnapshot(message.snapshot);
+   this.simulation=new BattleSimulation(this.match,this.aiDifficulty);
+   this.simulation.aiEnabled=false;this.localSide=1;
+   if(message.type==='joined')this.setOnlineStatus('Match started. You are the top-side player.');
+   this.refreshUi();return;
+  }
+  if(message.type==='command-result'){
+   if(!message.accepted)this.setOnlineStatus(message.reason||'Host rejected the command.');
+   return;
+  }
+  if(message.type==='np-event'){
+   const activation=message.activation;this.showNpCutin(activation);
+   this.npEffects.push({x:activation.x,y:activation.y,age:0,owner:activation.owner});return;
+  }
+  if(message.type==='error')this.setOnlineStatus(message.message);
+ }
+ startHostMatch(){
+  if(!this.remoteDeck)return;
+  this.match=createInitialMatch(this.playerDeck,this.remoteDeck,Date.now()>>>0);
+  this.simulation=new BattleSimulation(this.match,this.aiDifficulty);
+  this.simulation.aiEnabled=false;this.simulation.training=false;
+  this.localSide=0;this.npEffects=[];this.acc=0;this.snapshotTimer=0;this.selected=null;
+  this.refreshUi();
+ }
+ sendNetworkSnapshot(){
+  if(this.networkRole!=='host'||!this.connection?.open)return;
+  this.connection.send({type:'snapshot',protocolVersion:PEER_PROTOCOL_VERSION,snapshot:serializeMatchSnapshot(this.match)} satisfies PeerMessage);
+ }
+ sendGuestCommand(command:BattleCommand){
+  if(this.networkRole!=='guest'||!this.connection?.open){this.setOnlineStatus('Not connected to a host.');return;}
+  this.connection.send({type:'command',protocolVersion:PEER_PROTOCOL_VERSION,command} satisfies PeerMessage);
+  this.selected=null;this.refreshUi();
+ }
+ async copyRoomCode(){
+  const code=(document.getElementById('room-code') as HTMLInputElement).value;
+  if(!code){this.setOnlineStatus('Create a room before copying its code.');return;}
+  try{await navigator.clipboard.writeText(code);this.setOnlineStatus('Room code copied.');}
+  catch{this.setOnlineStatus('Clipboard unavailable; select and copy the room code manually.');}
+ }
+ leaveRoom(){
+  if(this.connection?.open)this.connection.send({type:'leave',protocolVersion:PEER_PROTOCOL_VERSION} satisfies PeerMessage);
+  this.connection?.close();this.peer?.destroy();this.connection=null;this.peer=null;this.remoteDeck=null;
+  this.networkRole='offline';this.localSide=0;this.setOnlineUi(false);
+  (document.getElementById('room-code') as HTMLInputElement).value='';
+  this.resetMatch();this.selected=null;this.refreshUi();this.setOnlineStatus('Offline · play against local AI.');
+ }
  async loadAtlasRoster(){
   const button=document.getElementById('load-atlas') as HTMLButtonElement;
   const status=document.getElementById('atlas-status')!;
