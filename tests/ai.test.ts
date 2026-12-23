@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiDecisionInterval, chooseThreatLane, countNoblePhantasmOpportunities, scoreAiCard, shouldUseNoblePhantasm, type AiNpUnit, type AiNpTower } from '../src/game/ai';
+import { aiDecisionInterval, chooseThreatLane, countNoblePhantasmOpportunities, scoreAiCard, shouldUseNoblePhantasm, shouldUseServantSkill, type AiNpUnit, type AiNpTower } from '../src/game/ai';
 
 const lancer = { cost: 3, kind: 'troop' as const, role: 'anti-ranged', cls: 'Lancer' as const };
 const saber = { cost: 3, kind: 'troop' as const, role: 'balanced melee', cls: 'Saber' as const };
