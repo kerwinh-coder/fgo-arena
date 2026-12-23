@@ -25,6 +25,19 @@
             <div id="servant-options" class="deck-options"></div>
             <p id="deck-feedback" aria-live="polite">Choose exactly five classes and three Servants.</p>
             <button id="apply-deck" class="apply-deck">Apply deck & restart</button>
+            <section class="atlas-panel">
+              <h3>Atlas Academy roster</h3>
+              <p>Live Servant metadata reference. Battle stats still use the prototype class templates.</p>
+              <div class="atlas-controls">
+                <select id="atlas-region" aria-label="Atlas Academy region">
+                  <option value="NA">North America</option>
+                  <option value="JP">Japan</option>
+                </select>
+                <button id="load-atlas" type="button">Load roster</button>
+              </div>
+              <p id="atlas-status" aria-live="polite">Not loaded. Fetch on demand.</p>
+              <div id="atlas-roster" class="atlas-roster"></div>
+            </section>
           </details>
           <h2>Battle controls</h2>
           <label class="difficulty-control" for="ai-difficulty">AI difficulty
