@@ -15,6 +15,7 @@ import { MonotonicSequenceGuard } from './game/sequence-guard';
 import { parseMatchSeed } from './game/match-seed';
 import { buildMatchReport } from './game/match-report';
 import { encodeDeckCode, decodeDeckCode } from './game/deck-code';
+import { parseRoomInviteUrl, createRoomInviteUrl } from './game/room-invite';
 import { formatAiBenchmarkReport, runAiBenchmarkBatch } from './game/ai-benchmark';
 import { fetchAtlasServantDetails, fetchAtlasServants, type AtlasRegion, type AtlasServant } from './data/atlasAcademy';
 
@@ -79,10 +80,12 @@ class Arena extends Phaser.Scene{
   document.getElementById('random-seed')!.addEventListener('click',()=>{(document.getElementById('match-seed') as HTMLInputElement).value='';this.resetMatch();this.selected=null;this.refreshUi();});
   document.getElementById('training')!.addEventListener('click',()=>{if(this.networkRole!=='offline'){this.setOnlineStatus('Training mode is unavailable during a friend match.');return;}this.simulation.training=!this.simulation.training;document.getElementById('training')!.textContent=`Training: ${this.simulation.training?'ON':'OFF'}`;});
   this.input.on('pointerdown',(p:Phaser.Input.Pointer)=>this.onArenaClick(p.x,p.y));
-  const inviteRoom=new URLSearchParams(window.location.search).get('room');
-  if(inviteRoom&&inviteRoom.length>0&&inviteRoom.length<=100){
+  const inviteRoom=parseRoomInviteUrl(window.location.href);
+  if(inviteRoom){
    (document.getElementById('join-code') as HTMLInputElement).value=inviteRoom;
    this.setOnlineStatus('Friend invite detected. Press Join to connect.');
+  }else if(new URLSearchParams(window.location.search).has('room')){
+   this.setOnlineStatus('The invitation link is invalid or expired. Ask your friend for a new link.');
   }
   this.refreshUi();
  }
@@ -281,9 +284,13 @@ class Arena extends Phaser.Scene{
   const code=(document.getElementById('room-code') as HTMLInputElement).value.trim();
   const output=document.getElementById('invite-link') as HTMLInputElement;
   if(!code){this.setOnlineStatus('Create a room before copying its invite link.');return;}
-  const invite=new URL(window.location.href);
-  invite.searchParams.set('room',code);
-  output.value=invite.toString();
+  try{
+   output.value=createRoomInviteUrl(window.location.href,code);
+  }catch(error){
+   output.value='';
+   this.setOnlineStatus(error instanceof Error?error.message:'Could not create the invite link.');
+   return;
+  }
   try{
    if(!navigator.clipboard?.writeText)throw new Error('Clipboard API unavailable');
    await navigator.clipboard.writeText(output.value);
