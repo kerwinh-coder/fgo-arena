@@ -70,7 +70,7 @@ class Arena extends Phaser.Scene{
   this.selected=null;this.refreshUi();
  }
  refillHand(p:Player){while(p.hand.length<4&&p.queue.length>0)p.hand.push(p.queue.shift()!);}
- releaseNp(u:Unit){if(u.np<100||u.hp<=0)return;u.np=0;const enemies=this.match.units.filter(e=>e.owner!==u.owner&&Math.hypot(e.x-u.x,e.y-u.y)<=115);for(const e of enemies)e.hp-=350;for(const t of this.match.towers.filter(t=>t.owner!==u.owner&&Math.hypot(t.x-u.x,t.y-u.y)<=115))t.hp-=180;this.log(`${u.card.name} released Noble Phantasm!`);}
+ releaseNp(u:Unit){if(u.np<100||u.hp<=0)return;u.np=0;const enemies=this.match.units.filter(e=>e.owner!==u.owner&&Math.hypot(e.x-u.x,e.y-u.y)<=115);for(const e of enemies)e.hp-=Math.round(350*classMultiplier(u.card.cls,e.card.cls));for(const t of this.match.towers.filter(t=>t.owner!==u.owner&&Math.hypot(t.x-u.x,t.y-u.y)<=115))t.hp-=180;this.log(`${u.card.name} released Noble Phantasm!`);}
  spawn(owner:Side,card:CardDef,lane:0|1,x:number,y:number){
   this.match.units.push({id:this.match.nextId++,owner,card,lane,x,y,hp:card.hp,maxHp:card.hp,shield:0,attackCd:0,skillCd:card.kind==='servant'?7:0,np:0,damageBonus:0,targetId:null});
  }
@@ -96,7 +96,7 @@ class Arena extends Phaser.Scene{
    const target=this.findTarget(u);
    if(target){u.targetId=target.id;const d=Math.hypot(target.x-u.x,target.y-u.y);
     if(d<=u.card.range+(target.kind==='tower'?22:10)){
-     if(u.attackCd<=0){const dmg=Math.round((u.card.damage+u.damageBonus)*(target.kind==='unit'?classMultiplier(u.card.cls,target.unit.card.cls):1));this.damage(target,dmg);u.attackCd=u.card.interval;u.np=Math.min(100,u.np+(u.card.kind==='servant'?4:0));}
+     if(u.attackCd<=0){const dmg=Math.round((u.card.damage+u.damageBonus)*(target.kind==='unit'?classMultiplier(u.card.cls,target.unit.card.cls):1));this.damage(target,dmg);u.damageBonus=0;u.attackCd=u.card.interval;u.np=Math.min(100,u.np+(u.card.kind==='servant'?4:0));}
     }else this.move(u,target.x,target.y,dt);
    }else{u.targetId=null;const dir=u.owner===0?-1:1;u.y+=dir*u.card.speed*dt;}
    if(u.card.kind==='servant'&&u.hp>0&&u.skillCd<=0)this.useSkill(u);
@@ -121,9 +121,9 @@ class Arena extends Phaser.Scene{
  move(u:Unit,x:number,y:number,dt:number){const dx=x-u.x,dy=y-u.y,d=Math.hypot(dx,dy)||1;u.x+=dx/d*u.card.speed*dt;u.y+=dy/d*u.card.speed*dt;}
  damage(target:Target,amount:number){if(target.kind==='unit'){const u=target.unit as Unit;const absorbed=Math.min(u.shield,amount);u.shield-=absorbed;u.hp-=amount-absorbed;}else{const t=this.match.towers.find(t=>t.id===target.id);if(t)t.hp-=amount;}}
  useSkill(u:Unit){
-  if(u.card.skill==='shield'){u.shield+=500;u.skillCd=18;this.log('Vanguard used Aegis.');}
+  if(u.card.skill==='shield'){u.shield=Math.min(1000,u.shield+500);u.skillCd=18;this.log('Vanguard used Aegis.');}
   else if(u.card.skill==='heal'){const ally=this.match.units.filter(a=>a.owner===u.owner&&a.hp<a.maxHp).sort((a,b)=>(b.maxHp-b.hp)-(a.maxHp-a.hp))[0];if(ally){ally.hp=Math.min(ally.maxHp,ally.hp+250);u.skillCd=18;}}
-  else if(u.card.skill==='burst'){u.damageBonus+=35;u.skillCd=18;this.log('Marksman used Focus.');}
+  else if(u.card.skill==='burst'){u.damageBonus=35;u.skillCd=18;this.log('Marksman used Focus.');}
  }
  aiStep(dt:number){
   const p=this.match.players[1];const ready=this.match.units.find(u=>u.owner===1&&u.card.kind==='servant'&&u.np>=100);if(ready){const nearby=this.match.units.filter(u=>u.owner===0&&Math.hypot(u.x-ready.x,u.y-ready.y)<115);if(nearby.length>=1)this.releaseNp(ready);}if(!p.hand.length||p.mana<2)return;
