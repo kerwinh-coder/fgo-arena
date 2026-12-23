@@ -49,7 +49,7 @@ npm run preview
 - Phaser 3 + TypeScript browser prototype is in place.
 - Two-lane arena, towers, Mana, card cycling, troop movement, targeting, class modifiers, Servant skills, NP charge/release, Servant respawn, local AI, match timer, overtime, result and restart are implemented as the first playable loop.
 - GitHub Actions runs `npm run build` and `npm test` on pushes and pull requests.
-- Automated coverage includes class matchup, card catalogue integrity, deck validation/cycling, AI heuristics, initial match state, deployment validation, targeting/movement, tower behavior, Servant skills/respawns, damage/shields, Core unlock, overtime tiebreaks, and Mana regeneration. Last confirmed full run: 67 tests passed across 12 files, with build and deployment successful; later commits are awaiting CI.
+- Automated coverage includes class matchup, card catalogue integrity, deck validation/cycling, AI heuristics, initial match state, deployment validation, targeting/movement, tower behavior, Servant skills/respawns, damage/shields, Core unlock, overtime tiebreaks, and Mana regeneration, plus seeded replay determinism. Last confirmed full run: 67 tests passed across 12 files, with build and deployment successful; later commits are awaiting CI.
 
 This is an early playable prototype, not a balanced release. The AI opponent still uses a fixed default deck, the combat simulation is not yet independent from Phaser, and the game has not yet been validated through human playtests.
 
@@ -67,7 +67,7 @@ This is an early playable prototype, not a balanced release. The AI opponent sti
 ## Technology direction
 
 - Client/rendering: Phaser 3 + TypeScript
-- Battle rules: framework-independent `BattleSimulation` and pure TypeScript rule modules under `src/game/`; Phaser handles input, presentation, and rendering
+- Battle rules: framework-independent `BattleSimulation` and pure TypeScript rule modules under `src/game/`; each match records a seed and uses deterministic deck shuffling; Phaser handles input, presentation, and rendering
 - Local mode: browser-hosted AI, no server required
 - Online mode (later): authoritative server and room transport
 - Servant reference data: Atlas Academy DB, mapped into game-specific definitions
