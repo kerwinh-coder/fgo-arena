@@ -92,6 +92,7 @@ export class BattleSimulation {
     this.aiStep(deltaSeconds);
 
     for (const unit of [...match.units]) {
+      if (unit.hp <= 0) continue;
       unit.attackCd = Math.max(0, unit.attackCd - deltaSeconds);
       unit.skillCd = Math.max(0, unit.skillCd - deltaSeconds);
       if (unit.shieldTime > 0) {
@@ -180,7 +181,7 @@ export class BattleSimulation {
     if (this.aiTimer > 0) return;
     this.aiTimer = aiDecisionInterval(this.aiDifficulty);
 
-    const threats = this.match.units.filter((unit) => unit.owner === 0 && unit.y < 350);
+    const threats = this.match.units.filter((unit) => unit.owner === 0 && unit.hp > 0 && unit.y < 350);
     const candidates = player.hand
       .map((id) => byId(id))
       .filter((card) => player.mana >= card.cost && !(card.kind === 'servant' && player.servants[card.id] !== 0));
