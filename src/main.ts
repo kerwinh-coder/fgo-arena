@@ -4,7 +4,7 @@ import './style.css';
 type ClassName = 'Saber'|'Archer'|'Lancer'|'Rider'|'Caster'|'Assassin'|'Berserker';
 type Side = 0|1;
 type CardDef = {id:string;name:string;kind:'troop'|'servant';cls:ClassName;cost:number;hp:number;damage:number;interval:number;range:number;speed:number;color:number;role:string;skill?:'shield'|'heal'|'burst'};
-type Unit = {id:number;owner:Side;card:CardDef;lane:0|1;x:number;y:number;hp:number;maxHp:number;shield:number;attackCd:number;skillCd:number;np:number;damageBonus:number;targetId:string|null};
+type Unit = {id:number;owner:Side;card:CardDef;lane:0|1;x:number;y:number;hp:number;maxHp:number;shield:number;shieldTime:number;attackCd:number;skillCd:number;np:number;damageBonus:number;targetId:string|null};
 type Tower = {id:string;owner:Side;lane:0|1|'core';x:number;y:number;hp:number;maxHp:number;cd:number};
 type Player = {mana:number;hand:string[];queue:string[];servants:Record<string,number>};
 type Target = {kind:'unit';id:string;x:number;y:number;unit:Unit}|{kind:'tower';id:string;x:number;y:number};
@@ -72,7 +72,7 @@ class Arena extends Phaser.Scene{
  refillHand(p:Player){while(p.hand.length<4&&p.queue.length>0)p.hand.push(p.queue.shift()!);}
  releaseNp(u:Unit){if(u.np<100||u.hp<=0)return;u.np=0;const enemies=this.match.units.filter(e=>e.owner!==u.owner&&Math.hypot(e.x-u.x,e.y-u.y)<=115);for(const e of enemies)e.hp-=Math.round(350*classMultiplier(u.card.cls,e.card.cls));for(const t of this.match.towers.filter(t=>t.owner!==u.owner&&Math.hypot(t.x-u.x,t.y-u.y)<=115))t.hp-=180;this.log(`${u.card.name} released Noble Phantasm!`);}
  spawn(owner:Side,card:CardDef,lane:0|1,x:number,y:number){
-  this.match.units.push({id:this.match.nextId++,owner,card,lane,x,y,hp:card.hp,maxHp:card.hp,shield:0,attackCd:0,skillCd:card.kind==='servant'?7:0,np:0,damageBonus:0,targetId:null});
+  this.match.units.push({id:this.match.nextId++,owner,card,lane,x,y,hp:card.hp,maxHp:card.hp,shield:0,shieldTime:0,attackCd:0,skillCd:card.kind==='servant'?7:0,np:0,damageBonus:0,targetId:null});
  }
  update(_:number,delta:number){
   if(this.match.phase==='ended') {this.draw();return;}
@@ -92,7 +92,7 @@ class Arena extends Phaser.Scene{
   }
   this.aiStep(dt);
   for(const u of [...m.units]){
-   u.attackCd=Math.max(0,u.attackCd-dt);u.skillCd=Math.max(0,u.skillCd-dt);
+   u.attackCd=Math.max(0,u.attackCd-dt);u.skillCd=Math.max(0,u.skillCd-dt);if(u.shieldTime>0){u.shieldTime=Math.max(0,u.shieldTime-dt);if(u.shieldTime===0)u.shield=0;}
    const target=this.findTarget(u);
    if(target){u.targetId=target.id;const d=Math.hypot(target.x-u.x,target.y-u.y);
     if(d<=u.card.range+(target.kind==='tower'?22:10)){
@@ -121,7 +121,7 @@ class Arena extends Phaser.Scene{
  move(u:Unit,x:number,y:number,dt:number){const dx=x-u.x,dy=y-u.y,d=Math.hypot(dx,dy)||1;u.x+=dx/d*u.card.speed*dt;u.y+=dy/d*u.card.speed*dt;}
  damage(target:Target,amount:number){if(target.kind==='unit'){const u=target.unit as Unit;const absorbed=Math.min(u.shield,amount);u.shield-=absorbed;u.hp-=amount-absorbed;}else{const t=this.match.towers.find(t=>t.id===target.id);if(t)t.hp-=amount;}}
  useSkill(u:Unit){
-  if(u.card.skill==='shield'){u.shield=Math.min(1000,u.shield+500);u.skillCd=18;this.log('Vanguard used Aegis.');}
+  if(u.card.skill==='shield'){u.shield=500;u.shieldTime=4;u.skillCd=18;this.log('Vanguard used Aegis.');}
   else if(u.card.skill==='heal'){const ally=this.match.units.filter(a=>a.owner===u.owner&&a.hp<a.maxHp).sort((a,b)=>(b.maxHp-b.hp)-(a.maxHp-a.hp))[0];if(ally){ally.hp=Math.min(ally.maxHp,ally.hp+250);u.skillCd=18;}}
   else if(u.card.skill==='burst'){u.damageBonus=35;u.skillCd=18;this.log('Marksman used Focus.');}
  }
@@ -153,7 +153,7 @@ class Arena extends Phaser.Scene{
   const g=this.graphics;g.clear();g.fillStyle(0x111d31,1);g.fillRect(0,0,800,700);g.fillStyle(0x263b4d,1);g.fillRect(70,35,660,630);g.fillStyle(0x35506a,1);g.fillRect(70,340,660,20);g.lineStyle(2,0x66809d,.6);g.lineBetween(400,35,400,665);
   for(const x of [260,540]){g.fillStyle(0x3e5d71,.35);g.fillRect(x-82,35,164,630);}
   for(const t of this.match.towers){const col=t.owner===0?0x4f9fe8:0xd66d79;g.fillStyle(t.hp>0?col:0x333b49,1);g.fillRoundedRect(t.x-22,t.y-19,44,38,6);g.fillStyle(0x101827,1);g.fillRect(t.x-23,t.y-27,46,5);g.fillStyle(0x78d6a5,1);g.fillRect(t.x-23,t.y-27,46*clamp(t.hp/t.maxHp,0,1),5);g.fillStyle(0xffffff,1);g.fillCircle(t.x,t.y,4);}
-  for(const u of this.match.units){g.fillStyle(u.card.color,1);g.fillCircle(u.x,u.y,u.card.kind==='servant'?13:9);g.lineStyle(2,u.owner===0?0xffffff:0x1b2030,1);g.strokeCircle(u.x,u.y,u.card.kind==='servant'?13:9);g.fillStyle(0x111827,1);g.fillRect(u.x-15,u.y-21,30,3);g.fillStyle(0x65d69b,1);g.fillRect(u.x-15,u.y-21,30*clamp(u.hp/u.maxHp,0,1),3);if(u.np>=100)g.fillStyle(0xffd166,1),g.fillCircle(u.x+12,u.y-12,3);}
+  for(const u of this.match.units){g.fillStyle(u.card.color,1);g.fillCircle(u.x,u.y,u.card.kind==='servant'?13:9);g.lineStyle(2,u.owner===0?0xffffff:0x1b2030,1);g.strokeCircle(u.x,u.y,u.card.kind==='servant'?13:9);g.fillStyle(0x111827,1);g.fillRect(u.x-15,u.y-21,30,3);g.fillStyle(0x65d69b,1);g.fillRect(u.x-15,u.y-21,30*clamp(u.hp/u.maxHp,0,1),3);if(u.np>=100){g.fillStyle(0xffd166,1);g.fillCircle(u.x+12,u.y-12,4);g.lineStyle(2,0xfff0a8,1);g.strokeCircle(u.x,u.y,u.card.kind==='servant'?18:13);}}
   g.fillStyle(0xffffff,1);g.fillRect(80,346,640,2);
 
  }
