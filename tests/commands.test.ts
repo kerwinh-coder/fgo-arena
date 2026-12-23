@@ -96,3 +96,12 @@ describe('shared deployment command application', () => {
     expect(match).toEqual(before);
   });
 });
+
+it('rejects deployment commands after the match ends', () => {
+  const match = createInitialMatch(DEFAULT_DECK);
+  match.phase = 'ended';
+  const before = structuredClone(match);
+  const result = applyDeployment(match, 0, byId('saber'), 0, 260, 500);
+  expect(result).toEqual({ valid: false, reason: 'The match has ended.' });
+  expect(match).toEqual(before);
+});
