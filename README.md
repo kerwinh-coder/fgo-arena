@@ -60,7 +60,7 @@ npm run preview
 - Phaser 3 + TypeScript browser prototype is in place.
 - Two-lane arena, towers, Mana, card cycling, troop movement, targeting, class modifiers, Servant skills, NP charge/release, Servant respawn, local AI, match timer, overtime, result and restart are implemented as the first playable loop.
 - GitHub Actions runs `npm run build` and `npm test` on pushes and pull requests.
-- Automated coverage includes class matchup, card catalogue integrity, deck validation/cycling, Atlas card registration, AI heuristics, initial match state, deployment validation, targeting/movement, tower behavior, Servant skills/respawns, NP effects, damage/shields, Core unlock, overtime tiebreaks, Mana regeneration, seeded replay determinism, and long-run simulation stability. Latest confirmed run #273: 136 tests passed across 18 files; dependency audit, production build, and Pages deployment succeeded.
+- Automated coverage includes class matchup, card catalogue integrity, deck validation/cycling, Atlas card registration, AI heuristics, initial match state, deployment validation, targeting/movement, tower behavior, Servant skills/respawns, NP effects, damage/shields, Core unlock, overtime tiebreaks, Mana regeneration, seeded replay determinism, and long-run simulation stability. Latest confirmed run #284: 139 tests passed across 18 files; dependency audit, production build, and Pages deployment succeeded.
 
 This is an early playable prototype, not a balanced release. The AI opponent still uses a fixed default deck, the simulation is now framework-independent but still needs human playtesting and deeper balance validation, and the game has not yet been validated through human playtests.
 
@@ -68,11 +68,11 @@ This is an early playable prototype, not a balanced release. The AI opponent sti
 
 - Deck builder lets the player choose exactly 5 of 7 troop classes and 3 generic or loaded Atlas Servants. Atlas Servants inherit class-template combat stats; AI currently uses the default deck.
 - AI difficulty changes decision cadence and tactical scoring only; it does not modify combat stats or Mana.
-- AI has Easy / Normal / Hard heuristic tiers and difficulty-aware NP use; tactical personalities, prediction, and coordinated team tactics remain future work.
+- AI has Easy / Normal / Hard difficulty plus Balanced / Aggressive / Defensive personalities. Prediction, coordinated skill use, and adaptive deck selection remain future work.
 - Skills currently trigger automatically and use three reusable patterns (shield, one-hit burst, heal); Servant-specific skill kits and manual targeting are future work.
 - Noble Phantasm has opposing-side text cut-ins and impact rings; individual character art, audio, and bespoke animations are not implemented.
 - Atlas Academy Basic roster is connected on demand for NA/JP; loaded Servants can be searched and selected in the deck builder. Portraits/audio, character-specific kits, and source-stat conversion remain unimplemented.
-- GitHub Pages is active at https://kerwinh-coder.github.io/fgo-arena/; latest confirmed deployment is run #273.
+- GitHub Pages is active at https://kerwinh-coder.github.io/fgo-arena/; latest confirmed deployment is run #284.
 - Experimental friend matches use PeerJS Cloud signaling and a direct WebRTC data channel. The host browser is authoritative; there is no dedicated server, reconnect flow, command sequencing / deduplication, or anti-cheat. NAT / firewall conditions may prevent some peers from connecting.
 
 ## Technology direction
