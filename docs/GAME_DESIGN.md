@@ -108,13 +108,16 @@ All skills currently trigger automatically and have an 18-second cooldown.
 
 ### Noble Phantasms
 
-Support four gameplay categories:
-- Single-target damage.
-- Area damage.
-- Defensive / support effect.
-- Special control / utility.
+The seven generic Servant class templates now use distinct prototype NP archetypes:
+- Saber: defensive shield.
+- Archer: single-target strike.
+- Lancer: forward line attack.
+- Rider: lane charge.
+- Caster: area healing.
+- Assassin: low-HP execute.
+- Berserker: area damage.
 
-The current prototype uses a generic area-damage NP and a left/right cinematic cut-in. The cut-in is presentation only: simulation continues and match time is not paused. Distinct per-Servant NP effects are future work.
+Atlas Academy Servants inherit the matching class template's NP until character-specific effects are authored. A left/right cinematic cut-in displays the NP name; it is presentation only, so simulation and match time continue.
 
 ## 8. Modes
 
