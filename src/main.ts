@@ -3,6 +3,7 @@ import './style.css';
 import { classMultiplier, type ClassName } from './game/rules';
 import { createDrawQueue, DEFAULT_DECK, type DeckConfig, validateDeck } from './game/deck';
 import { applyShieldDamage, isCoreUnlocked } from './game/combat';
+import { aiDecisionInterval, chooseThreatLane, scoreAiCard, type AiDifficulty } from './game/ai';
 
 
 type Side = 0|1;
@@ -37,7 +38,7 @@ const byId=(id:string)=>allCards.find(c=>c.id===id)!;
 const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
 
 class Arena extends Phaser.Scene{
- match:Match; selected:string|null=null; training=false; acc=0; lastUi=0; graphics!:Phaser.GameObjects.Graphics; labels:Phaser.GameObjects.Text[]=[]; ui!:HTMLElement; aiDifficulty:'easy'|'normal'|'hard'='normal'; playerDeck:DeckConfig={troops:[...DEFAULT_DECK.troops],servants:[...DEFAULT_DECK.servants]};
+ match:Match; selected:string|null=null; training=false; acc=0; lastUi=0; graphics!:Phaser.GameObjects.Graphics; labels:Phaser.GameObjects.Text[]=[]; ui!:HTMLElement; aiDifficulty:AiDifficulty='normal'; playerDeck:DeckConfig={troops:[...DEFAULT_DECK.troops],servants:[...DEFAULT_DECK.servants]};
  constructor(){super('arena');this.match=this.newMatch();}
  newMatch(deck:DeckConfig=this.playerDeck):Match{
   const mkPlayer=():Player=>({mana:5,hand:[],queue:[],servants:Object.fromEntries(servants.map(card=>[card.id,0]))});
@@ -53,7 +54,7 @@ class Arena extends Phaser.Scene{
   this.graphics=this.add.graphics();this.ui=document.getElementById('hand')!;
   this.renderDeckBuilder();
   document.getElementById('apply-deck')!.addEventListener('click',()=>this.applyDeck());
-  document.getElementById('ai-difficulty')!.addEventListener('change',(event)=>{this.aiDifficulty=(event.target as HTMLSelectElement).value as 'easy'|'normal'|'hard';this.log(`AI difficulty: ${this.aiDifficulty}.`);});
+  document.getElementById('ai-difficulty')!.addEventListener('change',(event)=>{this.aiDifficulty=(event.target as HTMLSelectElement).value as AiDifficulty;this.log(`AI difficulty: ${this.aiDifficulty}.`);});
   document.getElementById('restart')!.addEventListener('click',()=>{this.match=this.newMatch();this.selected=null;this.refreshUi();});
   document.getElementById('training')!.addEventListener('click',()=>{this.training=!this.training;document.getElementById('training')!.textContent=`Training: ${this.training?'ON':'OFF'}`;});
   this.input.on('pointerdown',(p:Phaser.Input.Pointer)=>this.onArenaClick(p.x,p.y));
@@ -160,26 +161,9 @@ class Arena extends Phaser.Scene{
   this.log(`AI deployed ${card.name}.`);
  }
  aiTimer=1;
- aiInterval(){return this.aiDifficulty==='easy'?1.5:this.aiDifficulty==='hard'?.4:.75;}
- chooseThreatLane(threats:Unit[]):0|1{
-  const pressure=[0,1].map(lane=>threats.filter(u=>u.lane===lane).reduce((sum,u)=>sum+u.hp/u.maxHp+(u.card.kind==='servant'?1.5:0),0));
-  return pressure[0]>=pressure[1]?0:1;
- }
- aiScore(c:CardDef,threats:Unit[]){
-  let score=100/c.cost;
-  const counters=threats.filter(t=>classMultiplier(c.cls,t.card.cls)>1).length;
-  if(this.aiDifficulty==='easy'){
-   if(counters>0)score+=18;
-   if(c.kind==='servant')score-=8;
-   return score;
-  }
-  if(counters>0)score+=this.aiDifficulty==='hard'?42*counters:55;
-  if(c.kind==='servant')score+=this.aiDifficulty==='hard'?12:8;
-  if(c.role==='ranged'&&threats.length)score+=this.aiDifficulty==='hard'?18:10;
-  if(this.aiDifficulty==='hard'&&threats.length===0&&this.match.players[1].mana<c.cost+2)score-=35;
-  if(this.aiDifficulty==='hard'&&c.cls==='Berserker'&&threats.length===0)score-=10;
-  return score;
- }
+ aiInterval(){return aiDecisionInterval(this.aiDifficulty);}
+ chooseThreatLane(threats:Unit[]):0|1{return chooseThreatLane(threats);}
+ aiScore(c:CardDef,threats:Unit[]){return scoreAiCard(c,threats,this.match.players[1].mana,this.aiDifficulty);}
  end(winner:Side|null){if(this.match.phase==='ended')return;this.match.phase='ended';this.match.winner=winner;this.log(winner===null?'Draw.':winner===0?'You win!':'AI wins!');}
  log(message:string){this.match.events.unshift(message);this.match.events=this.match.events.slice(0,8);this.refreshUi();}
  refreshUi(){
