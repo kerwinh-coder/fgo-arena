@@ -286,12 +286,14 @@ class Arena extends Phaser.Scene{
   }
   const lane=(x<400?0:1) as 0|1;
   const card=byId(this.selected);
+  const insideDeploymentZone=this.localSide===0?(y>=350&&y<=700):(y>=0&&y<=350);
+  if(!insideDeploymentZone){this.log(this.localSide===0?'Deploy only on your lower half.':'Deploy only on your upper half.');return;}
   const spawnY=this.localSide===0?clamp(y,380,660):clamp(y,40,320);
   if(this.networkRole==='guest'){
-   this.sendGuestCommand({type:'deploy',owner:1,cardId:card.id,lane,x:clamp(x,140,660),y:spawnY,validationY:y});
+   this.sendGuestCommand({type:'deploy',owner:1,cardId:card.id,lane,x:clamp(x,140,660),y:spawnY});
    return;
   }
-  const validation=this.simulation.deploy(this.localSide,card,lane,clamp(x,140,660),spawnY,y);
+  const validation=this.simulation.deploy(this.localSide,card,lane,clamp(x,140,660),spawnY);
   if(!validation.valid){this.log(validation.reason||'Invalid deployment.');return;}
   this.selected=null;this.refreshUi();
  }
