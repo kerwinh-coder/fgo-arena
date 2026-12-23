@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchAtlasServants, normalizeAtlasServant } from '../src/data/atlasAcademy';
+import { fetchAtlasServantDetails, fetchAtlasServants, normalizeAtlasServant } from '../src/data/atlasAcademy';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -47,6 +47,36 @@ describe('Atlas Academy Servant adapter', () => {
     expect(urls.every((url) => url.searchParams.get('lang') === 'en')).toBe(true);
     expect(urls.every((url) => url.searchParams.getAll('type').join(',') === 'normal,heroine')).toBe(true);
     expect(result.map((servant) => servant.name)).toEqual(['Archer Example', 'Saber Example']);
+  });
+
+  it('loads canonical NP and skill display metadata for a selected Servant', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      noblePhantasms: [{ name: 'Excalibur', detail: 'A holy sword releases a beam.' }],
+      skills: [{ name: 'Mana Burst' }, { name: 'Charisma' }],
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const details = await fetchAtlasServantDetails('JP', 100);
+    const url = new URL(fetchMock.mock.calls[0][0] as string);
+    expect(url.pathname).toBe('/nice/JP/servant/100');
+    expect(url.searchParams.get('lang')).toBe('en');
+    expect(details).toEqual({
+      npName: 'Excalibur',
+      npDescription: 'A holy sword releases a beam.',
+      skillNames: ['Mana Burst', 'Charisma'],
+    });
+  });
+
+  it('falls back cleanly when Atlas has no NP display metadata', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      noblePhantasms: [],
+      skills: [],
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } })));
+    await expect(fetchAtlasServantDetails('NA', 101)).resolves.toEqual({
+      npName: null,
+      npDescription: null,
+      skillNames: [],
+    });
   });
 
   it('surfaces HTTP errors rather than silently returning an empty roster', async () => {
