@@ -10,6 +10,7 @@ export type AiBenchmarkProfile = {
 
 export type AiDuelResult = {
   seed: number;
+  decks: [DeckConfig, DeckConfig];
   phase: 'battle' | 'overtime' | 'ended';
   winner: Side | null;
   durationSeconds: number;
@@ -48,6 +49,8 @@ export type AiBenchmarkReport = {
   averageDeployments: number;
   averageNpActivations: number;
   totalLaneTowersDestroyed: [number, number];
+  averageRemainingLaneTowerHp: [number, number];
+  averageCoreHp: [number, number];
 };
 
 /** Run one seeded self-play match without Phaser or browser rendering. */
@@ -83,6 +86,10 @@ export function runAiDuel(
 
   return {
     seed,
+    decks: [
+      { troops: [...decks[0].troops], servants: [...decks[0].servants] },
+      { troops: [...decks[1].troops], servants: [...decks[1].servants] },
+    ],
     phase: match.phase,
     winner: match.winner,
     durationSeconds: Number(match.time.toFixed(2)),
@@ -137,6 +144,12 @@ export async function runAiBenchmarkBatch(options: AiBenchmarkOptions): Promise<
     totalLaneTowersDestroyed: [0, 1].map((owner) =>
       results.reduce((sum, result) => sum + result.destroyedLaneTowers[owner as Side], 0),
     ) as [number, number],
+    averageRemainingLaneTowerHp: [0, 1].map((owner) =>
+      Number(average((result) => result.remainingLaneTowerHp[owner as Side]).toFixed(1)),
+    ) as [number, number],
+    averageCoreHp: [0, 1].map((owner) =>
+      Number(average((result) => result.coreHp[owner as Side]).toFixed(1)),
+    ) as [number, number],
   };
 }
 
@@ -160,10 +173,12 @@ export function formatAiBenchmarkReport(report: AiBenchmarkReport): string {
     `- Average deployments: ${report.averageDeployments}`,
     `- Average NP activations: ${report.averageNpActivations}`,
     `- Lane Towers destroyed: A ${report.totalLaneTowersDestroyed[0]} · B ${report.totalLaneTowersDestroyed[1]}`,
+    `- Average remaining Lane Tower HP: A ${report.averageRemainingLaneTowerHp[0]} · B ${report.averageRemainingLaneTowerHp[1]}`,
+    `- Average Core HP: A ${report.averageCoreHp[0]} · B ${report.averageCoreHp[1]}`,
     '',
     '## Per-match results',
-    '| Seed | Winner | Phase | Duration | Deployments | NP | A Towers | B Towers |',
-    '|---:|---|---|---:|---:|---:|---:|---:|',
+    '| Seed | Winner | Phase | Duration | Deployments | NP | A Towers | B Towers | A Core | B Core |',
+    '|---:|---|---|---:|---:|---:|---:|---:|---:|---:|',
     ...report.results.map((result) => [
       result.seed,
       result.phase === 'ended' ? result.winner === null ? 'Draw' : result.winner === 0 ? 'A' : 'B' : 'Unfinished',
@@ -173,7 +188,14 @@ export function formatAiBenchmarkReport(report: AiBenchmarkReport): string {
       result.npActivations,
       result.destroyedLaneTowers[0],
       result.destroyedLaneTowers[1],
+      result.coreHp[0],
+      result.coreHp[1],
     ].join(' | ').replace(/^/, '| ').concat(' |')),
+    '',
+    '## Decks by seed',
+    ...report.results.map((result) =>
+      `- ${result.seed}: A troops [${result.decks[0].troops.join(', ')}], Servants [${result.decks[0].servants.join(', ')}]; B troops [${result.decks[1].troops.join(', ')}], Servants [${result.decks[1].servants.join(', ')}]`,
+    ),
     '',
   ];
   return lines.join('\n');
