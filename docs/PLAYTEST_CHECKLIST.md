@@ -84,7 +84,7 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 - [ ] Mana regeneration doubles in overtime.
 - [ ] At 240 seconds tower count is compared.
 - [ ] If tower count is tied, remaining Core HP is compared.
-- [ ] If both are tied, sudden death continues.
+- [ ] If both are tied, sudden death continues until a newly destroyed tower decides the result; simultaneous tower destruction on both sides is a draw.
 - [ ] Restart creates a fresh match with reset Mana, towers, units, queue, and timers.
 
 ## F. Experimental friend-match checks

@@ -21,6 +21,7 @@ export class BattleSimulation {
   aiEnabled = true;
   private aiTimer = 1;
   private pendingNoblePhantasms: NoblePhantasmActivation[] = [];
+  private suddenDeathTowerHp: Map<string, number> | null = null;
 
   constructor(match: Match, aiDifficulty: AiDifficulty = 'normal') {
     this.match = match;
@@ -99,6 +100,7 @@ export class BattleSimulation {
         coreHp: [playerCore.hp, aiCore.hp],
       });
       if (timeoutResult !== 'tied') this.end(timeoutResult);
+      else this.suddenDeathTowerHp = new Map(match.towers.map((tower) => [tower.id, tower.hp]));
     }
     if (match.phase === 'ended') return;
 
@@ -158,6 +160,19 @@ export class BattleSimulation {
       this.end(coreOutcome === 'draw' ? null : coreOutcome);
       return;
     }
+
+    if (this.suddenDeathTowerHp) {
+      const newlyDestroyed = match.towers.filter(
+        (tower) => tower.hp <= 0 && (this.suddenDeathTowerHp?.get(tower.id) ?? tower.hp) > 0,
+      );
+      if (newlyDestroyed.length > 0) {
+        const destroyedOwners = new Set(newlyDestroyed.map((tower) => tower.owner));
+        if (destroyedOwners.size > 1) this.end(null);
+        else this.end(destroyedOwners.has(0) ? 1 : 0);
+        return;
+      }
+    }
+
     if (this.aiEnabled) this.aiStep(deltaSeconds);
   }
 

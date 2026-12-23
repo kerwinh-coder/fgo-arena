@@ -167,6 +167,39 @@ describe('framework-independent BattleSimulation', () => {
     expect(simulation.takeNoblePhantasmEvents()).toEqual([]);
   });
 
+  it('ends sudden death when one additional tower is destroyed', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    match.time = 239.95;
+    match.phase = 'overtime';
+    const simulation = new BattleSimulation(match);
+    simulation.aiEnabled = false;
+
+    simulation.step(0.05);
+    expect(match.phase).toBe('overtime');
+
+    match.towers.find((tower) => tower.id === '1-lane-0')!.hp = 0;
+    simulation.step(0.05);
+
+    expect(match.phase).toBe('ended');
+    expect(match.winner).toBe(0);
+  });
+
+  it('draws if both sides lose a tower in the same sudden-death tick', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    match.time = 239.95;
+    match.phase = 'overtime';
+    const simulation = new BattleSimulation(match);
+    simulation.aiEnabled = false;
+
+    simulation.step(0.05);
+    match.towers.find((tower) => tower.id === '0-lane-0')!.hp = 0;
+    match.towers.find((tower) => tower.id === '1-lane-0')!.hp = 0;
+    simulation.step(0.05);
+
+    expect(match.phase).toBe('ended');
+    expect(match.winner).toBeNull();
+  });
+
   it('does not advance after the match has ended', () => {
     const match = createInitialMatch(DEFAULT_DECK);
     match.phase = 'ended';
