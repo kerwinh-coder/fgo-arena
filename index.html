@@ -32,6 +32,17 @@
             <p id="deck-feedback" aria-live="polite">Choose exactly five classes and three Servants.</p>
             <p id="deck-status" class="deck-status">Choose five troops and three Servants.</p>
             <button id="apply-deck" class="apply-deck">Apply deck & restart</button>
+            <section class="deck-code-tools" aria-label="Deck share code">
+              <h3>Share / import deck</h3>
+              <p>Copy this code to share your exact 5-troop / 3-Servant selection. Load the matching Atlas region first when importing Atlas Servants.</p>
+              <input id="deck-code" type="text" autocomplete="off" spellcheck="false" placeholder="FGOA1: …" aria-label="Deck share code">
+              <div class="deck-code-actions">
+                <button id="export-deck-code" type="button">Export current draft</button>
+                <button id="copy-deck-code" type="button">Copy code</button>
+                <button id="import-deck-code" type="button">Import code</button>
+              </div>
+              <p id="deck-code-status" aria-live="polite">Importing a code only changes the draft; click Apply deck when ready.</p>
+            </section>
             <section class="atlas-panel">
               <h3>Atlas Academy roster</h3>
               <p>Live Servant metadata reference. Battle stats still use the prototype class templates.</p>
