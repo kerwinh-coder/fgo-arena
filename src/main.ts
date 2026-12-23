@@ -94,8 +94,15 @@ class Arena extends Phaser.Scene{
   peer.on('error',(error)=>this.setOnlineStatus(`Peer connection error: ${error.message}`));
  }
  attachPeerConnection(connection:DataConnection,role:'host'|'guest'){
+  const previousConnection=this.connection;
   this.connection=connection;
+  if(previousConnection&&previousConnection!==connection){
+   this.remoteDeck=null;this.networkReady=false;
+   this.inboundMessageLimiter.reset();this.inboundCommandLimiter.reset();
+   previousConnection.close();
+  }
   connection.on('open',()=>{
+   if(this.connection!==connection)return;
    if(role==='guest'){
     const ids=[...this.playerDeck.troops,...this.playerDeck.servants];
     connection.send({type:'join',protocolVersion:PEER_PROTOCOL_VERSION,deck:this.playerDeck,cardCatalogue:getCardDefinitions(ids)} satisfies PeerMessage);
@@ -103,6 +110,7 @@ class Arena extends Phaser.Scene{
    }else this.setOnlineStatus('Friend connected. Validating their deck…');
   });
   connection.on('data',(data)=>{
+   if(this.connection!==connection)return;
    if(role==='host'&&!this.inboundMessageLimiter.tryAcquire(performance.now())){
     this.setOnlineStatus('Friend exceeded the room message rate limit. Connection closed.');
     connection.close();this.remoteDeck=null;this.networkReady=false;this.inboundMessageLimiter.reset();this.inboundCommandLimiter.reset();return;
@@ -113,13 +121,14 @@ class Arena extends Phaser.Scene{
    else this.handleGuestMessage(message);
   });
   connection.on('close',()=>{
-   if(this.connection===connection)this.connection=null;
+   if(this.connection!==connection)return;
+   this.connection=null;
    if(this.networkRole==='offline')return;
    this.networkReady=false;
    if(role==='host'){this.remoteDeck=null;this.inboundMessageLimiter.reset();this.inboundCommandLimiter.reset();this.setOnlineStatus('Friend disconnected. Room remains open for another guest.');}
    else this.setOnlineStatus('Connection lost. Leave the room to return to local play.');
   });
-  connection.on('error',(error)=>this.setOnlineStatus(`Room connection error: ${error.message}`));
+  connection.on('error',(error)=>{if(this.connection===connection)this.setOnlineStatus(`Room connection error: ${error.message}`);});
  }
  handleHostMessage(message:PeerMessage){
   if(this.networkRole!=='host')return;
