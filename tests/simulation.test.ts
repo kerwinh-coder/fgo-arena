@@ -86,3 +86,29 @@ describe('framework-independent BattleSimulation', () => {
     expect(match.time).toBe(0);
   });
 });
+
+it('rejects Noble Phantasm commands after the match ends', () => {
+  const match = createInitialMatch(DEFAULT_DECK);
+  match.phase = 'ended';
+  const simulation = new BattleSimulation(match);
+  const servant = {
+    id: 55,
+    owner: 0 as const,
+    card: byId('vanguard'),
+    lane: 0 as const,
+    x: 260,
+    y: 500,
+    hp: 2200,
+    maxHp: 2200,
+    shield: 0,
+    shieldTime: 0,
+    attackCd: 0,
+    skillCd: 0,
+    np: 100,
+    damageBonus: 0,
+    targetId: null,
+  };
+  match.units.push(servant);
+  expect(simulation.releaseNoblePhantasm(servant.id)).toBe(false);
+  expect(servant.np).toBe(100);
+});
