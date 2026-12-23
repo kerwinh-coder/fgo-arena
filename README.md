@@ -6,7 +6,7 @@ A browser-based real-time lane strategy game inspired by Fate/Grand Order's Serv
 
 Build one complete match loop before expanding the roster:
 
-1. Build a deck of 3 Servants and 5 basic classes (choose from all 7 classes and 7 generic Servant templates).
+1. Build a deck of 3 Servants (generic templates or loaded Atlas Academy Servants) and 5 basic troops selected from the 7 classes.
 2. Enter a two-lane arena with 3 towers per side.
 3. Generate Mana over time and deploy cards from a rotating 4-card hand.
 4. Units navigate, acquire targets, attack, take class modifiers, and die.
@@ -14,7 +14,7 @@ Build one complete match loop before expanding the roster:
 6. Win by destroying the enemy Core Tower, or by tower count / Core HP at time limit.
 7. Play against a local AI without a network connection; restart and play again.
 
-The pure rules modules are being extracted incrementally so the same battle rules can later power local AI matches and an authoritative online server.
+A framework-independent `BattleSimulation` now runs the fixed-step battle loop; Phaser is the input and presentation layer. The same simulation is the basis for future authoritative online matches.
 
 ## Documents
 
@@ -49,25 +49,25 @@ npm run preview
 - Phaser 3 + TypeScript browser prototype is in place.
 - Two-lane arena, towers, Mana, card cycling, troop movement, targeting, class modifiers, Servant skills, NP charge/release, Servant respawn, local AI, match timer, overtime, result and restart are implemented as the first playable loop.
 - GitHub Actions runs `npm run build` and `npm test` on pushes and pull requests.
-- Automated coverage includes class matchup, card catalogue integrity, deck validation/cycling, AI heuristics, initial match state, deployment validation, targeting/movement, tower behavior, Servant skills/respawns, damage/shields, Core unlock, overtime tiebreaks, and Mana regeneration, plus seeded replay determinism. Last confirmed full run: 67 tests passed across 12 files, with build and deployment successful; later commits are awaiting CI.
+- Automated coverage includes class matchup, card catalogue integrity, deck validation/cycling, Atlas card registration, AI heuristics, initial match state, deployment validation, targeting/movement, tower behavior, Servant skills/respawns, NP effects, damage/shields, Core unlock, overtime tiebreaks, Mana regeneration, seeded replay determinism, and long-run simulation stability. Latest confirmed run #204: 120 tests passed across 16 files; dependency audit, production build, and Pages deployment succeeded.
 
 This is an early playable prototype, not a balanced release. The AI opponent still uses a fixed default deck, the simulation is now framework-independent but still needs human playtesting and deeper balance validation, and the game has not yet been validated through human playtests.
 
 ## Known gaps
 
-- Deck builder lets the player choose exactly 5 of 7 troop classes and 3 of 7 generic Servant templates. AI currently uses the default deck.
+- Deck builder lets the player choose exactly 5 of 7 troop classes and 3 generic or loaded Atlas Servants. Atlas Servants inherit class-template combat stats; AI currently uses the default deck.
 - AI difficulty changes decision cadence and tactical scoring only; it does not modify combat stats or Mana.
-- AI now has Easy / Normal / Hard heuristic tiers; no tactical personalities, prediction, or coordinated NP/Skill policy yet.
+- AI has Easy / Normal / Hard heuristic tiers and difficulty-aware NP use; tactical personalities, prediction, and coordinated team tactics remain future work.
 - Skills currently trigger automatically and use three reusable patterns (shield, one-hit burst, heal); Servant-specific skill kits and manual targeting are future work.
 - Noble Phantasm has opposing-side text cut-ins and impact rings; individual character art, audio, and bespoke animations are not implemented.
-- Atlas Academy Basic roster is connected on demand for NA/JP; loaded Servants can be selected in the deck builder and inherit balanced class-template combat values. Portraits/audio and source-stat conversion remain unimplemented.
-- GitHub Pages is active at https://kerwinh-coder.github.io/fgo-arena/. The last confirmed deployment succeeded; commits after that run are awaiting the next successful Actions deployment.
+- Atlas Academy Basic roster is connected on demand for NA/JP; loaded Servants can be searched and selected in the deck builder. Portraits/audio, character-specific kits, and source-stat conversion remain unimplemented.
+- GitHub Pages is active at https://kerwinh-coder.github.io/fgo-arena/; latest confirmed deployment is run #204.
 - Online multiplayer is not implemented.
 
 ## Technology direction
 
 - Client/rendering: Phaser 3 + TypeScript
-- Battle rules: framework-independent `BattleSimulation` and pure TypeScript rule modules under `src/game/`; each match records a seed and uses deterministic deck shuffling; Phaser handles input, presentation, and rendering
+- Battle rules: framework-independent `BattleSimulation` and pure TypeScript modules under `src/game/`; each match records a seed and uses deterministic deck shuffling; Phaser handles input, presentation, and rendering
 - Local mode: browser-hosted AI, no server required
 - Online mode (later): authoritative server and room transport
 - Servant reference data: Atlas Academy DB, mapped into game-specific definitions
