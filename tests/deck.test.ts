@@ -122,3 +122,14 @@ describe('Atlas Servant deck entries', () => {
     expect(() => createDrawQueue(deck)).toThrow();
   });
 });
+
+it('rejects the same Atlas source Servant selected from two regions', () => {
+  const record = { id: 9020, name: 'Same Servant', className: 'Saber' as const, rarity: 5 };
+  registerExternalServants([record], 'NA');
+  registerExternalServants([record], 'JP');
+  const deck: DeckConfig = {
+    troops: [...DEFAULT_DECK.troops],
+    servants: ['atlas-NA-9020', 'atlas-JP-9020', 'support'],
+  };
+  expect(validateDeck(deck).valid).toBe(false);
+});
