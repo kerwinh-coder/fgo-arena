@@ -26,6 +26,9 @@ export class BattleSimulation {
   aiProfiles: Partial<Record<Side, { difficulty: AiDifficulty; personality: AiPersonality }>> = {};
   private readonly aiTimers: [number, number] = [1, 1];
   private pendingNoblePhantasms: NoblePhantasmActivation[] = [];
+  /** Opt-in diagnostics so normal matches do not retain benchmark-only events. */
+  collectServantSkillEvents = false;
+  private pendingServantSkillOwners: Side[] = [];
   private suddenDeathTowerHp: Map<string, number> | null = null;
   private readonly npGauge = new NoblePhantasmGaugeTracker();
 
@@ -65,6 +68,9 @@ export class BattleSimulation {
       this.pendingNoblePhantasms.push(result.activation);
       this.log(`${result.activation.servantName} released Noble Phantasm!`);
     } else if (result.skillMessage) {
+      if (this.collectServantSkillEvents && command.type === 'activate-skill') {
+        this.pendingServantSkillOwners.push(command.owner);
+      }
       this.log(result.skillMessage);
     }
     return result;
@@ -90,6 +96,12 @@ export class BattleSimulation {
   takeNoblePhantasmEvents(): NoblePhantasmActivation[] {
     const events = this.pendingNoblePhantasms;
     this.pendingNoblePhantasms = [];
+    return events;
+  }
+
+  takeServantSkillEvents(): Side[] {
+    const events = this.pendingServantSkillOwners;
+    this.pendingServantSkillOwners = [];
     return events;
   }
 
@@ -185,7 +197,10 @@ export class BattleSimulation {
           damageBonus: unit.damageBonus,
         })) {
           const message = activateServantSkill(match, unit);
-          if (message) this.log(message);
+          if (message) {
+            if (this.collectServantSkillEvents) this.pendingServantSkillOwners.push(unit.owner);
+            this.log(message);
+          }
         }
       }
     }

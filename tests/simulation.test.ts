@@ -61,6 +61,8 @@ describe('framework-independent BattleSimulation', () => {
     match.players[1].hand = [];
     match.units.push(playerServant, aiServant);
     const simulation = new BattleSimulation(match);
+    expect(simulation.collectServantSkillEvents).toBe(false);
+    simulation.collectServantSkillEvents = true;
     simulation.step(0.05);
     expect(playerServant.shield).toBe(0);
     expect(playerServant.skillCd).toBe(0);
@@ -75,6 +77,20 @@ describe('framework-independent BattleSimulation', () => {
     expect(aiServant.shield).toBe(500);
     expect(aiServant.shieldTime).toBe(4);
     expect(aiServant.skillCd).toBe(18);
+    expect(simulation.takeServantSkillEvents()).toEqual([1]);
+    expect(simulation.takeServantSkillEvents()).toEqual([]);
+  });
+
+  it('records manual Servant skill activation for the acting side when metrics are enabled', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    const servant = makeBattleUnit(810, 0, 'vanguard', 260, 500, { skillCd: 0 });
+    match.units.push(servant);
+    const simulation = new BattleSimulation(match);
+    simulation.collectServantSkillEvents = true;
+    const result = simulation.executeCommand({ type: 'activate-skill', owner: 0, unitId: servant.id });
+    expect(result.accepted).toBe(true);
+    expect(simulation.takeServantSkillEvents()).toEqual([0]);
+    expect(simulation.takeServantSkillEvents()).toEqual([]);
   });
 
   it('routes deployment through the shared command system', () => {

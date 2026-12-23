@@ -16,6 +16,7 @@ export type AiDuelResult = {
   durationSeconds: number;
   deployments: number;
   npActivations: number;
+  skillActivations: [number, number];
   destroyedLaneTowers: [number, number];
   remainingLaneTowerHp: [number, number];
   coreHp: [number, number];
@@ -48,6 +49,7 @@ export type AiBenchmarkReport = {
   averageDurationSeconds: number;
   averageDeployments: number;
   averageNpActivations: number;
+  totalServantSkillActivations: [number, number];
   totalLaneTowersDestroyed: [number, number];
   averageRemainingLaneTowerHp: [number, number];
   averageCoreHp: [number, number];
@@ -71,12 +73,15 @@ export function runAiDuel(
   const simulation = new BattleSimulation(match, profiles[1].difficulty);
   simulation.aiControlledSides = [0, 1];
   simulation.aiProfiles = { 0: profiles[0], 1: profiles[1] };
+  simulation.collectServantSkillEvents = true;
 
   let npActivations = 0;
+  const skillActivations: [number, number] = [0, 0];
   const steps = Math.ceil(maxSeconds / 0.05);
   for (let tick = 0; tick < steps && match.phase !== 'ended'; tick += 1) {
     simulation.step(0.05);
     npActivations += simulation.takeNoblePhantasmEvents().length;
+    for (const owner of simulation.takeServantSkillEvents()) skillActivations[owner] += 1;
   }
 
   const laneTowersFor = (owner: Side) =>
@@ -95,6 +100,7 @@ export function runAiDuel(
     durationSeconds: Number(match.time.toFixed(2)),
     deployments: match.nextId - 1,
     npActivations,
+    skillActivations,
     destroyedLaneTowers: [0, 1].map((owner) =>
       laneTowersFor(owner as Side).filter((tower) => tower.hp <= 0).length,
     ) as [number, number],
@@ -141,6 +147,9 @@ export async function runAiBenchmarkBatch(options: AiBenchmarkOptions): Promise<
     averageDurationSeconds: Number(average((result) => result.durationSeconds).toFixed(2)),
     averageDeployments: Number(average((result) => result.deployments).toFixed(2)),
     averageNpActivations: Number(average((result) => result.npActivations).toFixed(2)),
+    totalServantSkillActivations: [0, 1].map((owner) =>
+      results.reduce((sum, result) => sum + result.skillActivations[owner as Side], 0),
+    ) as [number, number],
     totalLaneTowersDestroyed: [0, 1].map((owner) =>
       results.reduce((sum, result) => sum + result.destroyedLaneTowers[owner as Side], 0),
     ) as [number, number],
@@ -172,13 +181,14 @@ export function formatAiBenchmarkReport(report: AiBenchmarkReport): string {
     `- Average duration: ${formatDuration(report.averageDurationSeconds)}`,
     `- Average deployments: ${report.averageDeployments}`,
     `- Average NP activations: ${report.averageNpActivations}`,
+    `- Servant skills activated: A ${report.totalServantSkillActivations[0]} · B ${report.totalServantSkillActivations[1]}`,
     `- Lane Towers destroyed: A ${report.totalLaneTowersDestroyed[0]} · B ${report.totalLaneTowersDestroyed[1]}`,
     `- Average remaining Lane Tower HP: A ${report.averageRemainingLaneTowerHp[0]} · B ${report.averageRemainingLaneTowerHp[1]}`,
     `- Average Core HP: A ${report.averageCoreHp[0]} · B ${report.averageCoreHp[1]}`,
     '',
     '## Per-match results',
-    '| Seed | Winner | Phase | Duration | Deployments | NP | A Towers | B Towers | A Core | B Core |',
-    '|---:|---|---|---:|---:|---:|---:|---:|---:|---:|',
+    '| Seed | Winner | Phase | Duration | Deployments | NP | A Skills | B Skills | A Towers | B Towers | A Core | B Core |',
+    '|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
     ...report.results.map((result) => [
       result.seed,
       result.phase === 'ended' ? result.winner === null ? 'Draw' : result.winner === 0 ? 'A' : 'B' : 'Unfinished',
@@ -186,6 +196,8 @@ export function formatAiBenchmarkReport(report: AiBenchmarkReport): string {
       formatDuration(result.durationSeconds),
       result.deployments,
       result.npActivations,
+      result.skillActivations[0],
+      result.skillActivations[1],
       result.destroyedLaneTowers[0],
       result.destroyedLaneTowers[1],
       result.coreHp[0],

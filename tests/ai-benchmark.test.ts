@@ -21,6 +21,8 @@ describe('deterministic AI balance benchmark', () => {
     expect(summary.durationSeconds).toBeGreaterThan(0);
     expect(summary.durationSeconds).toBeLessThanOrEqual(360);
     expect(summary.destroyedLaneTowers).toHaveLength(2);
+    expect(summary.skillActivations).toHaveLength(2);
+    expect(summary.skillActivations.every(Number.isSafeInteger)).toBe(true);
     expect(summary.decks[0].troops).toHaveLength(5);
     expect(summary.decks[1].servants).toHaveLength(3);
     expect(summary.remainingLaneTowerHp.every(Number.isFinite)).toBe(true);
@@ -53,12 +55,15 @@ describe('deterministic AI balance benchmark', () => {
     expect(report.averageRemainingLaneTowerHp.every(Number.isFinite)).toBe(true);
     expect(report.averageCoreHp.every(Number.isFinite)).toBe(true);
     expect(report.totalLaneTowersDestroyed).toHaveLength(2);
+    expect(report.totalServantSkillActivations).toHaveLength(2);
+    expect(report.totalServantSkillActivations.every(Number.isSafeInteger)).toBe(true);
 
     const formatted = formatAiBenchmarkReport(report);
     expect(formatted).toContain('# FGO Arena AI Balance Benchmark');
     expect(formatted).toContain('easy / aggressive');
     expect(formatted).toContain('hard / defensive');
-    expect(formatted).toContain('| Seed | Winner | Phase | Duration | Deployments | NP | A Towers | B Towers | A Core | B Core |');
+    expect(formatted).toContain('- Servant skills activated: A ');
+    expect(formatted).toContain('| Seed | Winner | Phase | Duration | Deployments | NP | A Skills | B Skills | A Towers | B Towers | A Core | B Core |');
     expect(formatted).toContain('## Decks by seed');
     expect(formatted).toContain('A troops [saber, archer, lancer, caster, berserker]');
   });
