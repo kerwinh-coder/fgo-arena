@@ -24,8 +24,11 @@ describe('versioned match snapshots', () => {
       servants: ['atlas-NA-9030', 'marksman', 'support'],
     };
     const match = createInitialMatch(deck);
-    match.players[0].hand = ['atlas-NA-9030'];
-    match.players[0].queue = match.players[0].queue.filter((id) => id !== 'atlas-NA-9030');
+    match.players[0].hand = ['atlas-NA-9030', 'saber', 'archer', 'lancer'];
+    match.players[0].queue = [
+      'caster',
+      ...match.players[0].queue.filter((id) => id !== 'atlas-NA-9030'),
+    ];
     const simulation = new BattleSimulation(match);
     simulation.deploy(0, byId('atlas-NA-9030'), 0, 260, 500);
     const restored = deserializeMatchSnapshot(serializeMatchSnapshot(match));
