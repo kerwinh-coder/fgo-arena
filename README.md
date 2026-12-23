@@ -16,6 +16,17 @@ Build one complete match loop before expanding the roster:
 
 A framework-independent `BattleSimulation` runs the fixed-step battle loop; Phaser is the input and presentation layer. PeerJS / WebRTC friend rooms use one host browser as the authoritative simulation, while guests send validated commands and receive versioned snapshots.
 
+## Experimental friend match
+
+1. Open the deployed game in two browsers or devices.
+2. Each player chooses a deck first. Load the Atlas Academy roster before selecting Atlas Servants.
+3. One player opens **Friend match**, clicks **Host room**, then shares the room code.
+4. The other player enters that code and clicks **Join**.
+5. The host plays from the bottom half; the guest plays from the top half. The host browser runs the canonical simulation and sends snapshots to the guest.
+6. Either player can leave; the host can restart the match.
+
+This uses PeerJS Cloud for signaling and a direct WebRTC data channel for match messages. It is an experimental casual-play feature, not a secure competitive service. A restrictive NAT / firewall can prevent peers from connecting, and there is no dedicated server, reconnection, or anti-cheat yet.
+
 ## Documents
 
 - [Game design](docs/GAME_DESIGN.md)
