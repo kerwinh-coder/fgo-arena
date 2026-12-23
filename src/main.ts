@@ -13,6 +13,7 @@ import { findTarget as selectTarget } from './game/targeting';
 import { moveUnit } from './game/movement';
 import { selectTowerTarget, towerAttackDamage } from './game/towers';
 import { activateServantSkill } from './game/skills';
+import { advanceServantRespawns, resolveUnitDeaths } from './game/respawn';
 
 
 const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
@@ -106,8 +107,8 @@ class Arena extends Phaser.Scene{
    if(u.card.kind==='servant'&&u.hp>0&&u.skillCd<=0){const skillMessage=activateServantSkill(m,u);if(skillMessage)this.log(skillMessage);}
   }
   for(const t of m.towers){if(t.hp<=0)continue;t.cd=Math.max(0,t.cd-dt);const enemy=selectTowerTarget(t,m.units);if(enemy&&t.cd<=0){this.damageUnit(enemy,towerAttackDamage(t));t.cd=1;}}
-  m.units=m.units.filter(u=>{if(u.hp>0)return true;if(u.card.kind==='servant'){m.players[u.owner].servants[u.card.id]=30;m.events.unshift(`${u.card.name} defeated; respawn in 30s.`);}return false;});
-  for(const p of m.players)for(const [id,t] of Object.entries(p.servants)){if(t>0){const next=Math.max(0,t-dt);p.servants[id]=next;if(next===0){p.queue=returnServantCard(p.queue,id);this.refillHand(p);m.events.unshift(`${byId(id).name} is ready to redeploy.`);}}}
+  for(const message of resolveUnitDeaths(m))this.log(message);
+  for(const message of advanceServantRespawns(m,dt))this.log(message);
   for(const owner of [0,1] as Side[]){const core=m.towers.find(t=>t.id===`${owner}-core`)!;if(core.hp<=0)this.end((1-owner) as Side);}
  }
  damageUnit(unit:Unit,amount:number){const result=applyShieldDamage(unit,amount);unit.hp=result.hp;unit.shield=result.shield;}
