@@ -425,8 +425,14 @@ class Arena extends Phaser.Scene{
   this.updateDeckStatus();
  }
  captureDeckDraft(){
-  this.draftTroops=Array.from(document.querySelectorAll<HTMLInputElement>('#troop-options input:checked')).map(input=>input.value);
-  this.draftServants=Array.from(document.querySelectorAll<HTMLInputElement>('#servant-options input:checked')).map(input=>input.value);
+  const troops=Array.from(document.querySelectorAll<HTMLInputElement>('#troop-options input:checked')).map(input=>input.value);
+  const servants=Array.from(document.querySelectorAll<HTMLInputElement>('#servant-options input:checked')).map(input=>input.value);
+  const changed=JSON.stringify(troops)!==JSON.stringify(this.draftTroops)||JSON.stringify(servants)!==JSON.stringify(this.draftServants);
+  if(changed){
+   const codeInput=document.getElementById('deck-code') as HTMLInputElement|null;
+   if(codeInput)codeInput.value='';
+  }
+  this.draftTroops=troops;this.draftServants=servants;
  }
  updateDeckStatus(){
   const troopCount=document.querySelectorAll('#troop-options input:checked').length;
@@ -463,7 +469,7 @@ class Arena extends Phaser.Scene{
  async copyDeckCode(){
   const input=document.getElementById('deck-code') as HTMLInputElement;
   const feedback=document.getElementById('deck-code-status')!;
-  if(!this.exportDeckCode())return;
+  if(!input.value.trim()&&!this.exportDeckCode())return;
   try{
    if(!navigator.clipboard?.writeText)throw new Error('Clipboard API unavailable');
    await navigator.clipboard.writeText(input.value);
