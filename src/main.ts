@@ -20,7 +20,7 @@ class Arena extends Phaser.Scene{
  npEffects:{x:number;y:number;age:number;owner:Side}[]=[];
  atlasServants:AtlasServant[]=[]; atlasDeckOptions:{id:string;servant:AtlasServant;region:AtlasRegion}[]=[]; atlasAbort:AbortController|null=null;
  aiDifficulty:AiDifficulty='normal';
- networkRole:'offline'|'host'|'guest'='offline';localSide:Side=0;peer:Peer|null=null;connection:DataConnection|null=null;remoteDeck:DeckConfig|null=null;snapshotTimer=0;finalSnapshotSent=false;
+ networkRole:'offline'|'host'|'guest'='offline';networkReady=false;localSide:Side=0;peer:Peer|null=null;connection:DataConnection|null=null;remoteDeck:DeckConfig|null=null;snapshotTimer=0;finalSnapshotSent=false;
  playerDeck:DeckConfig={troops:[...DEFAULT_DECK.troops],servants:[...DEFAULT_DECK.servants]};
  draftTroops:string[]=[...DEFAULT_DECK.troops];draftServants:string[]=[...DEFAULT_DECK.servants];
  constructor(){super('arena');this.match=this.newMatch();this.simulation=new BattleSimulation(this.match,this.aiDifficulty);}
@@ -65,7 +65,7 @@ class Arena extends Phaser.Scene{
  }
  hostRoom(){
   if(this.peer)return;
-  this.networkRole='host';this.localSide=0;this.remoteDeck=null;this.selected=null;this.setOnlineUi(true);
+  this.networkRole='host';this.networkReady=false;this.localSide=0;this.remoteDeck=null;this.selected=null;this.setOnlineUi(true);
   (document.getElementById('room-code') as HTMLInputElement).value='';
   this.setOnlineStatus('Connecting to the PeerJS signaling service…');
   const peer=new Peer();this.peer=peer;
@@ -77,7 +77,7 @@ class Arena extends Phaser.Scene{
   if(this.peer)return;
   const roomId=(document.getElementById('join-code') as HTMLInputElement).value.trim();
   if(!roomId){this.setOnlineStatus('Enter your friend’s room code first.');return;}
-  this.networkRole='guest';this.localSide=1;this.selected=null;this.setOnlineUi(true);
+  this.networkRole='guest';this.networkReady=false;this.localSide=1;this.selected=null;this.setOnlineUi(true);
   this.setOnlineStatus('Connecting to the PeerJS signaling service…');
   const peer=new Peer();this.peer=peer;
   peer.on('open',()=>{const connection=peer.connect(roomId,{reliable:true});this.attachPeerConnection(connection,'guest');});
@@ -101,6 +101,7 @@ class Arena extends Phaser.Scene{
   connection.on('close',()=>{
    if(this.connection===connection)this.connection=null;
    if(this.networkRole==='offline')return;
+   this.networkReady=false;
    if(role==='host'){this.remoteDeck=null;this.setOnlineStatus('Friend disconnected. Room remains open for another guest.');}
    else this.setOnlineStatus('Connection lost. Leave the room to return to local play.');
   });
@@ -114,6 +115,7 @@ class Arena extends Phaser.Scene{
    const validation=validateDeck(message.deck);
    if(!validation.valid){this.connection?.send({type:'error',protocolVersion:PEER_PROTOCOL_VERSION,message:validation.errors.join(' ')} satisfies PeerMessage);return;}
    this.remoteDeck={troops:[...message.deck.troops],servants:[...message.deck.servants]};
+   this.networkReady=true;
    this.startHostMatch();
    this.connection?.send({type:'joined',protocolVersion:PEER_PROTOCOL_VERSION,snapshot:serializeMatchSnapshot(this.match)} satisfies PeerMessage);
    this.setOnlineStatus('Friend joined. You are the host (bottom side); your friend is top side.');
@@ -127,7 +129,7 @@ class Arena extends Phaser.Scene{
    if(result.accepted)this.sendNetworkSnapshot();
    return;
   }
-  if(message.type==='leave'){this.remoteDeck=null;this.setOnlineStatus('Friend left. Room remains open for another guest.');}
+  if(message.type==='leave'){this.remoteDeck=null;this.networkReady=false;this.setOnlineStatus('Friend left. Room remains open for another guest.');}
  }
  handleGuestMessage(message:PeerMessage){
   if(this.networkRole!=='guest')return;
@@ -135,7 +137,7 @@ class Arena extends Phaser.Scene{
    this.match=deserializeMatchSnapshot(message.snapshot);
    this.simulation=new BattleSimulation(this.match,this.aiDifficulty);
    this.simulation.aiEnabled=false;this.localSide=1;this.selected=null;
-   if(message.type==='joined')this.setOnlineStatus('Match started. You are the top-side player.');
+   if(message.type==='joined'){this.networkReady=true;this.setOnlineStatus('Match started. You are the top-side player.');}
    this.refreshUi();return;
   }
   if(message.type==='command-result'){
@@ -161,7 +163,7 @@ class Arena extends Phaser.Scene{
   this.connection.send({type:'snapshot',protocolVersion:PEER_PROTOCOL_VERSION,snapshot:serializeMatchSnapshot(this.match)} satisfies PeerMessage);
  }
  sendGuestCommand(command:BattleCommand){
-  if(this.networkRole!=='guest'||!this.connection?.open){this.setOnlineStatus('Not connected to a host.');return;}
+  if(this.networkRole!=='guest'||!this.networkReady||!this.connection?.open){this.setOnlineStatus('Not connected to a host.');return;}
   this.connection.send({type:'command',protocolVersion:PEER_PROTOCOL_VERSION,command} satisfies PeerMessage);
   this.selected=null;this.refreshUi();
  }
@@ -174,7 +176,7 @@ class Arena extends Phaser.Scene{
  leaveRoom(){
   if(this.connection?.open)this.connection.send({type:'leave',protocolVersion:PEER_PROTOCOL_VERSION} satisfies PeerMessage);
   this.connection?.close();this.peer?.destroy();this.connection=null;this.peer=null;this.remoteDeck=null;
-  this.networkRole='offline';this.localSide=0;this.setOnlineUi(false);
+  this.networkRole='offline';this.networkReady=false;this.localSide=0;this.setOnlineUi(false);
   (document.getElementById('room-code') as HTMLInputElement).value='';
   this.resetMatch();this.selected=null;this.refreshUi();this.setOnlineStatus('Offline · play against local AI.');
  }
@@ -267,6 +269,7 @@ class Arena extends Phaser.Scene{
  onArenaClick(x:number,y:number){
   if(this.match.phase==='ended')return;
   if(this.networkRole==='host'&&!this.remoteDeck){this.setOnlineStatus('Waiting for a friend to join your room.');return;}
+  if(this.networkRole==='guest'&&!this.networkReady){this.setOnlineStatus('Waiting for the host to accept your deck.');return;}
   if(this.networkRole==='guest'&&!this.connection?.open){this.setOnlineStatus('Not connected to the host.');return;}
   if(!this.selected){
    const ready=this.match.units.find(u=>u.owner===this.localSide&&u.card.kind==='servant'&&u.np>=100&&Math.hypot(u.x-x,u.y-y)<28);
