@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_DECK } from '../src/game/deck';
+import { DEFAULT_DECK, type DeckConfig } from '../src/game/deck';
+import { registerExternalServants } from '../src/game/cards';
 import { createInitialMatch, createPlayerState, createTowerState } from '../src/game/state';
 
 describe('initial battle state', () => {
@@ -50,4 +51,17 @@ it('records the seed and creates reproducible player and AI queues', () => {
   expect(first.players[0].hand).toEqual(second.players[0].hand);
   expect(first.players[1].hand).toEqual(second.players[1].hand);
   expect(first.players[0].hand).not.toEqual(first.players[1].hand);
+});
+
+it('tracks availability for selected Atlas Servants by their region-specific IDs', () => {
+  registerExternalServants([
+    { id: 9010, name: 'Atlas Support', className: 'Caster', rarity: 4 },
+  ], 'JP');
+  const deck: DeckConfig = {
+    troops: [...DEFAULT_DECK.troops],
+    servants: ['atlas-JP-9010', 'vanguard', 'marksman'],
+  };
+  const match = createInitialMatch(deck);
+  expect(match.players[0].servants['atlas-JP-9010']).toBe(0);
+  expect(Object.keys(match.players[0].servants)).toHaveLength(3);
 });
