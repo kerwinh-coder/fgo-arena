@@ -6,7 +6,7 @@ import { DEFAULT_DECK, type DeckConfig, validateDeck } from './game/deck';
 import { createInitialMatch, type Match, type Side, type Target, type Unit } from './game/state';
 import { applyDeployment } from './game/commands';
 import { applyShieldDamage, calculateDamage, isCoreUnlocked } from './game/combat';
-import { aiDecisionInterval, chooseThreatLane, scoreAiCard, type AiDifficulty } from './game/ai';
+import { aiDecisionInterval, chooseThreatLane, scoreAiCard, shouldUseNoblePhantasm, type AiDifficulty } from './game/ai';
 import { resolveTimeoutWinner } from './game/match';
 import { regenerateMana } from './game/economy';
 import { findTarget as selectTarget } from './game/targeting';
@@ -109,7 +109,15 @@ class Arena extends Phaser.Scene{
  damage(target:Target,amount:number){if(target.kind==='unit')this.damageUnit(target.unit,amount);else{const t=this.match.towers.find(t=>t.id===target.id);if(t)t.hp-=amount;}}
 
  aiStep(dt:number){
-  const p=this.match.players[1];const ready=this.match.units.find(u=>u.owner===1&&u.card.kind==='servant'&&u.np>=100);if(ready){const nearby=this.match.units.filter(u=>u.owner===0&&Math.hypot(u.x-ready.x,u.y-ready.y)<115);if(nearby.length>=1)this.releaseNp(ready);}if(!p.hand.length||p.mana<2)return;
+  const p=this.match.players[1];
+  const ready=this.match.units.filter(u=>u.owner===1&&u.card.kind==='servant'&&u.np>=100);
+  for(const servant of ready){
+   const nearbyEnemies=this.match.units.filter(u=>u.owner===0&&u.hp>0&&Math.hypot(u.x-servant.x,u.y-servant.y)<=115).length;
+   const coreUnlocked=isCoreUnlocked(this.match.towers.filter(t=>t.owner===0&&t.lane!=='core').map(t=>t.hp));
+   const nearbyTowers=this.match.towers.filter(t=>t.owner===0&&t.hp>0&&(t.lane!=='core'||coreUnlocked)&&Math.hypot(t.x-servant.x,t.y-servant.y)<=115).length;
+   if(shouldUseNoblePhantasm(this.aiDifficulty,nearbyEnemies,nearbyTowers))this.releaseNp(servant);
+  }
+  if(!p.hand.length||p.mana<2)return;
   this.aiTimer-=dt;if(this.aiTimer>0)return;this.aiTimer=this.aiInterval();
   const threats=this.match.units.filter(u=>u.owner===0&&u.y<350);
   let candidates=p.hand.map(id=>byId(id)).filter(c=>p.mana>=c.cost&&!(c.kind==='servant'&&p.servants[c.id]!==0));
