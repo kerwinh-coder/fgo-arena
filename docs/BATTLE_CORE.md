@@ -21,7 +21,7 @@ Suggested layers:
 - Rendering may run at any frame rate; it interpolates between simulation snapshots.
 - All timers, movement, cooldowns, Mana, NP gauge, and match clock use simulation time.
 - Do not use wall-clock time inside pure battle rules.
-- Use seeded random number generation for shuffle and AI tie-breaks.
+- Use the match seed for deterministic deck shuffling; current AI tie-breaking is deterministic and does not use random values.
 - Given the same initial state and ordered command stream, the battle core should produce the same state sequence.
 
 ## 3. State model
@@ -105,25 +105,29 @@ Minimum automated tests:
 
 ## 9. Current extraction status
 
-The following pure TypeScript modules now exist under `src/game/` and do not import Phaser or the DOM:
+The following framework-independent TypeScript modules exist under `src/game/` and do not import Phaser or the DOM:
 
 - `rules.ts`: class matchup multipliers.
-- `cards.ts`: troop and generic Servant definitions.
+- `cards.ts`: seven troop definitions, seven generic Servant templates, and runtime Atlas Servant card registration.
+- `state.ts`: serializable match, player, unit, and tower state.
 - `commands.ts`: shared serializable `BattleCommand` envelope for deployments and NP activations; validation and state application have no side effects on rejection.
-- `snapshot.ts`: versioned match snapshot serialization, embedded card catalogue (including loaded Atlas Servants), and structural validation for future network transport.
+- `simulation.ts`: fixed-step battle loop, AI orchestration, attacks, resources, respawns, and match outcomes.
+- `snapshot.ts`: versioned match snapshots, embedded card catalogue (including loaded Atlas Servants), and structural validation.
 - `targeting.ts`: deterministic same-lane enemy / tower target selection.
-- `movement.ts`: normalized unit movement math.
+- `movement.ts`: unit movement math.
 - `towers.ts`: tower attack range, damage, and nearest-target selection.
 - `skills.ts`: automatic Servant shield, heal, and burst skill effects.
-- `respawn.ts`: unit death cleanup, Servant cooldowns, and one-time card return.
-- `deck.ts`: deck validation, initial queue creation, hand refill, troop cycling, and Servant return.
+- `noble-phantasm.ts`: shared class-scaled NP damage and Core protection.
+- `respawn.ts`: unit death cleanup, Servant cooldowns, and card return.
+- `deck.ts`: deck validation, seeded queue creation, hand refill, troop cycling, and Servant return.
 - `economy.ts`: Mana regeneration.
 - `combat.ts`: shield absorption and Core unlock rule.
-- `match.ts`: overtime tower-count / Core-HP comparison.
-- `ai.ts`: AI decision cadence, threat-lane choice, and card scoring.
+- `match.ts`: immediate Core winner and overtime tiebreak rules.
+- `ai.ts`: AI decision cadence, threat-lane choice, card scoring, and NP policy.
 
-The Phaser `Arena` scene still owns the mutable match state and orchestrates movement, target acquisition, attacks, tower fire, skills, NP, respawn timers, and match phase transitions. This is a partial extraction, not yet the framework-independent battle simulation described above. The next architectural milestone is to move state and fixed-step systems into a pure `BattleSimulation` class and make Phaser send commands / render snapshots.
+`BattleSimulation` now owns the mutable match state and fixed-step orchestration. The Phaser `Arena` scene handles player input, rendering, UI, and NP presentation events. The simulation can disable its AI opponent while still accepting commands for either side, which is the execution mode needed for a future PvP host.
 
+This is a network-ready foundation, not a multiplayer implementation. There is no room service, network transport, authoritative server process, command sequencing / deduplication, reconnection, or anti-cheat yet. The current snapshot is a versioned JSON transport format; server-side validation and command acknowledgements remain future work.
 ## 10. Future online authority
 
 The server owns the canonical battle state and validates commands. Clients send commands and render snapshots/events. Do not trust client-reported damage, HP, Mana, target selection, or match result. Local AI mode runs the same core in the browser.
