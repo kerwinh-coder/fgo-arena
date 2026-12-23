@@ -43,8 +43,8 @@ The prototype now has an on-demand read-only adapter in `src/data/atlasAcademy.t
 - Endpoint: `https://api.atlasacademy.io/basic/{NA|JP}/svt/search`.
 - Requests the seven basic classes through four small `className` batches to avoid oversized responses; JP requests English names with `lang=en`.
 - Normalizes `id`, `collectionNo`, `name`, `className`, `rarity`, and `type` into a small internal record.
-- The deck-builder panel can load and display a metadata roster; it does not download portraits, audio, or other copyrighted game assets.
-- The roster is currently reference-only. The active deck still uses generic game-balanced Servant templates; source Servant selection and source-to-game-stat mapping are not yet connected.
+- The deck-builder panel can load and display the metadata roster and add selected entries to the playable deck; it does not download portraits, audio, or other copyrighted game assets.
+- Loaded Atlas Servants can now be selected as the three Servant cards in the deck builder. Each selected record becomes a runtime card named after the source Servant and inherits combat values / skill pattern from the generic template matching its class. Rarity is display metadata only; source ATK/HP are not copied into PvP balance.
 
 Official endpoint reference: https://atlasacademy.readme.io/reference/find_svt_basic__region__svt_search_get
 
