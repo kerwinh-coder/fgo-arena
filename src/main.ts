@@ -9,6 +9,8 @@ import { applyShieldDamage, isCoreUnlocked } from './game/combat';
 import { aiDecisionInterval, chooseThreatLane, scoreAiCard, type AiDifficulty } from './game/ai';
 import { resolveTimeoutWinner } from './game/match';
 import { regenerateMana } from './game/economy';
+import { findTarget as selectTarget } from './game/targeting';
+import { moveUnit } from './game/movement';
 
 
 const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
@@ -93,11 +95,11 @@ class Arena extends Phaser.Scene{
   this.aiStep(dt);
   for(const u of [...m.units]){
    u.attackCd=Math.max(0,u.attackCd-dt);u.skillCd=Math.max(0,u.skillCd-dt);if(u.shieldTime>0){u.shieldTime=Math.max(0,u.shieldTime-dt);if(u.shieldTime===0)u.shield=0;}
-   const target=this.findTarget(u);
+   const target=selectTarget(this.match,u);
    if(target){u.targetId=target.id;const d=Math.hypot(target.x-u.x,target.y-u.y);
     if(d<=u.card.range+(target.kind==='tower'?22:10)){
      if(u.attackCd<=0){const dmg=Math.round((u.card.damage+u.damageBonus)*(target.kind==='unit'?classMultiplier(u.card.cls,target.unit.card.cls):1));this.damage(target,dmg);u.damageBonus=0;u.attackCd=u.card.interval;u.np=Math.min(100,u.np+(u.card.kind==='servant'?4:0));}
-    }else this.move(u,target.x,target.y,dt);
+    }else moveUnit(u,target.x,target.y,dt);
    }else{u.targetId=null;const dir=u.owner===0?-1:1;u.y+=dir*u.card.speed*dt;}
    if(u.card.kind==='servant'&&u.hp>0&&u.skillCd<=0)this.useSkill(u);
   }
@@ -106,18 +108,6 @@ class Arena extends Phaser.Scene{
   for(const p of m.players)for(const [id,t] of Object.entries(p.servants)){if(t>0){const next=Math.max(0,t-dt);p.servants[id]=next;if(next===0){p.queue=returnServantCard(p.queue,id);this.refillHand(p);m.events.unshift(`${byId(id).name} is ready to redeploy.`);}}}
   for(const owner of [0,1] as Side[]){const core=m.towers.find(t=>t.id===`${owner}-core`)!;if(core.hp<=0)this.end((1-owner) as Side);}
  }
- findTarget(u:Unit):Target|null{
-  const enemies=this.match.units.filter(e=>e.owner!==u.owner&&e.hp>0&&e.lane===u.lane);
-  const nearby=enemies.filter(e=>Math.hypot(e.x-u.x,e.y-u.y)<u.card.range+110).sort((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y));
-  if(nearby.length)return{id:String(nearby[0].id),x:nearby[0].x,y:nearby[0].y,kind:'unit',unit:nearby[0]};
-  const enemyTower=this.match.towers.filter(t=>t.owner!==u.owner&&t.lane===u.lane&&t.hp>0).sort((a,b)=>Math.abs(a.y-u.y)-Math.abs(b.y-u.y))[0];
-  if(enemyTower)return{id:enemyTower.id,x:enemyTower.x,y:enemyTower.y,kind:'tower'};
-  const core=this.match.towers.find(t=>t.owner!==u.owner&&t.lane==='core'&&t.hp>0)!;
-  const unlocked=isCoreUnlocked(this.match.towers.filter(t=>t.owner!==u.owner&&t.lane!=='core').map(t=>t.hp));
-  if(unlocked)return{id:core.id,x:core.x,y:core.y,kind:'tower'};
-  return null;
- }
- move(u:Unit,x:number,y:number,dt:number){const dx=x-u.x,dy=y-u.y,d=Math.hypot(dx,dy)||1;u.x+=dx/d*u.card.speed*dt;u.y+=dy/d*u.card.speed*dt;}
  damageUnit(unit:Unit,amount:number){const result=applyShieldDamage(unit,amount);unit.hp=result.hp;unit.shield=result.shield;}
  damage(target:Target,amount:number){if(target.kind==='unit')this.damageUnit(target.unit,amount);else{const t=this.match.towers.find(t=>t.id===target.id);if(t)t.hp-=amount;}}
  useSkill(u:Unit){
