@@ -26,6 +26,8 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 - [ ] Default, Mirror my deck, and Random legal deck modes initialize the AI with the expected 5 troops / 3 Servants.
 - [ ] Random AI deck mode is reproducible for a given match seed and avoids duplicate Atlas identities.
 
+- [ ] Applying a deck loads canonical NP names / descriptions for selected Atlas Servants; combat effect remains the matching class template.
+
 ## Visual readability
 
 - [ ] Both lanes, river, and bridges are visually distinct.
