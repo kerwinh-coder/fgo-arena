@@ -99,13 +99,15 @@ class Arena extends Phaser.Scene{
    else this.handleGuestMessage(message);
   });
   connection.on('close',()=>{
-   this.connection=null;
+   if(this.connection===connection)this.connection=null;
+   if(this.networkRole==='offline')return;
    if(role==='host'){this.remoteDeck=null;this.setOnlineStatus('Friend disconnected. Room remains open for another guest.');}
    else this.setOnlineStatus('Connection lost. Leave the room to return to local play.');
   });
   connection.on('error',(error)=>this.setOnlineStatus(`Room connection error: ${error.message}`));
  }
  handleHostMessage(message:PeerMessage){
+  if(this.networkRole!=='host')return;
   if(message.type==='join'){
    if(this.networkRole!=='host'||this.remoteDeck){this.connection?.send({type:'error',protocolVersion:PEER_PROTOCOL_VERSION,message:'This room already has a player.'} satisfies PeerMessage);return;}
    registerCardDefinitions(message.cardCatalogue);
@@ -118,6 +120,7 @@ class Arena extends Phaser.Scene{
    return;
   }
   if(message.type==='command'){
+   if(!this.remoteDeck)return;
    if(message.command.owner!==1){this.connection?.send({type:'command-result',protocolVersion:PEER_PROTOCOL_VERSION,accepted:false,reason:'Guest commands must target the top side.'} satisfies PeerMessage);return;}
    const result=this.simulation.executeCommand(message.command);
    this.connection?.send({type:'command-result',protocolVersion:PEER_PROTOCOL_VERSION,accepted:result.accepted,reason:result.reason} satisfies PeerMessage);
@@ -127,6 +130,7 @@ class Arena extends Phaser.Scene{
   if(message.type==='leave'){this.remoteDeck=null;this.setOnlineStatus('Friend left. Room remains open for another guest.');}
  }
  handleGuestMessage(message:PeerMessage){
+  if(this.networkRole!=='guest')return;
   if(message.type==='joined'||message.type==='snapshot'){
    this.match=deserializeMatchSnapshot(message.snapshot);
    this.simulation=new BattleSimulation(this.match,this.aiDifficulty);
