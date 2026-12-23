@@ -64,7 +64,7 @@ export async function fetchAtlasServantDetails(
   servantId: number,
   signal?: AbortSignal,
 ): Promise<AtlasServantDetails> {
-  const url = new URL(`https://api.atlasacademy.io/nice/${region}/servant/${servantId}`);
+  const url = new URL(`https://api.atlasacademy.io/nice/${region}/svt/${servantId}`);
   url.searchParams.set('lang', 'en');
   const response = await fetch(url, {
     method: 'GET',
