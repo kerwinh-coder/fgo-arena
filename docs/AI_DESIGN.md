@@ -93,7 +93,7 @@ Current implementation evaluates every ready AI Servant against the actual resol
 - Area: enemies and valid towers within 115 px. Easy requires at least two enemy units for multi-target damage NPs.
 - Healing: allies within 145 px with missing HP. Easy requires two injured allies; Normal / Hard require one.
 - Shield: only allies whose shield or shield duration can improve are counted; requires enemy pressure and at least two eligible allies, including the Servant.
-- Protected Core towers are excluded until a Lane Tower has fallen. All effects use the same resolver and values as player activation.
+- Protected Core towers are excluded until a Lane Tower has fallen. All effects use the same resolver and values as player activation. Both the resolver and AI use the shared pure hit-geometry functions in `src/game/np-geometry.ts`, so their target boundaries cannot drift independently.
 
 Skills currently trigger automatically from the shared simulation; the AI does not yet choose skill timing or coordinate support effects. Advanced target-value scoring remains future work.
 

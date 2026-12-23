@@ -1,4 +1,5 @@
 import type { ClassName } from './rules';
+import type { NoblePhantasmType } from './np-geometry';
 
 export type CardDef = {
   id: string;
@@ -14,7 +15,7 @@ export type CardDef = {
   color: number;
   role: string;
   skill?: 'shield' | 'heal' | 'burst';
-  npType?: 'single' | 'line' | 'heal' | 'shield' | 'area' | 'charge' | 'execute';
+  npType?: NoblePhantasmType;
   npName?: string;
   npDescription?: string;
   sourceId?: number;

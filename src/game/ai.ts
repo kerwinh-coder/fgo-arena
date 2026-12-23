@@ -1,4 +1,10 @@
 import { classMultiplier, type ClassName } from './rules';
+import {
+  isNoblePhantasmTowerInRange,
+  isNoblePhantasmUnitInRange,
+  type NoblePhantasmType,
+  type NpSource,
+} from './np-geometry';
 
 export type AiDifficulty = 'easy' | 'normal' | 'hard';
 export type AiPersonality = 'balanced' | 'aggressive' | 'defensive';
@@ -70,66 +76,85 @@ export function scoreAiCard(
   return score;
 }
 
-export type AiNoblePhantasmType = 'single' | 'line' | 'heal' | 'shield' | 'area' | 'charge' | 'execute';
-export type AiNpSource = { owner: 0 | 1; lane: 0 | 1; x: number; y: number; npType?: AiNoblePhantasmType };
-export type AiNpUnit = { owner: 0 | 1; lane: 0 | 1; x: number; y: number; hp: number; maxHp: number; shield: number; shieldTime: number };
-export type AiNpTower = { owner: 0 | 1; lane: 0 | 1 | 'core'; x: number; y: number; hp: number };
+export type AiNoblePhantasmType = NoblePhantasmType;
+export type AiNpSource = NpSource & { npType?: AiNoblePhantasmType };
+export type AiNpUnit = {
+  owner: 0 | 1;
+  lane: 0 | 1;
+  x: number;
+  y: number;
+  hp: number;
+  maxHp: number;
+  shield: number;
+  shieldTime: number;
+};
+export type AiNpTower = {
+  owner: 0 | 1;
+  lane: 0 | 1 | 'core';
+  x: number;
+  y: number;
+  hp: number;
+};
 export type AiNoblePhantasmOpportunities = {
-  nearbyEnemyCount: number; nearbyTowerCount: number; nearbyAllyCount: number; injuredAllyCount: number;
+  nearbyEnemyCount: number;
+  nearbyTowerCount: number;
+  nearbyAllyCount: number;
+  injuredAllyCount: number;
 };
 
-/** Count only targets the shared NP resolver can actually affect. */
+/** Count only targets the shared Noble Phantasm resolver can actually affect. */
 export function countNoblePhantasmOpportunities(
-  servant: AiNpSource, units: AiNpUnit[], towers: AiNpTower[],
+  servant: AiNpSource,
+  units: AiNpUnit[],
+  towers: AiNpTower[],
 ): AiNoblePhantasmOpportunities {
   const npType = servant.npType ?? 'area';
   const enemyOwner = (1 - servant.owner) as 0 | 1;
   const enemies = units.filter((unit) => unit.owner === enemyOwner && unit.hp > 0);
-  const allies = units.filter((unit) => unit.owner === servant.owner && unit.hp > 0 &&
-    Math.hypot(unit.x - servant.x, unit.y - servant.y) <= 145);
+  const allies = units.filter(
+    (unit) => unit.owner === servant.owner && unit.hp > 0 &&
+      isNoblePhantasmUnitInRange(servant, npType === 'shield' ? 'shield' : 'heal', unit),
+  );
   const injuredAllyCount = allies.filter((unit) => unit.hp < unit.maxHp).length;
-  const shieldableAllyCount = allies.filter((unit) => unit.shield < 650 || unit.shieldTime < 5).length;
+  const shieldableAllyCount = allies.filter(
+    (unit) => unit.shield < 650 || unit.shieldTime < 5,
+  ).length;
   const nearbyEnemyPressure = enemies.filter(
-    (unit) => Math.hypot(unit.x - servant.x, unit.y - servant.y) <= 165,
+    (unit) => isNoblePhantasmUnitInRange(servant, 'single', unit),
   ).length;
   const coreUnlocked = towers.some(
     (tower) => tower.owner === enemyOwner && tower.lane !== 'core' && tower.hp <= 0,
   );
-  const validTowers = towers.filter((tower) => tower.owner === enemyOwner && tower.hp > 0 &&
-    (tower.lane !== 'core' || coreUnlocked));
-  const distance = (target: { x: number; y: number }) => Math.hypot(target.x - servant.x, target.y - servant.y);
-  const forward = (target: { y: number }) => (target.y - servant.y) * (servant.owner === 0 ? -1 : 1);
+  const validTowers = towers.filter(
+    (tower) => tower.owner === enemyOwner && tower.hp > 0 &&
+      (tower.lane !== 'core' || coreUnlocked),
+  );
   const empty = (values: Partial<AiNoblePhantasmOpportunities> = {}) => ({
-    nearbyEnemyCount: 0, nearbyTowerCount: 0, nearbyAllyCount: 0, injuredAllyCount: 0, ...values,
+    nearbyEnemyCount: 0,
+    nearbyTowerCount: 0,
+    nearbyAllyCount: 0,
+    injuredAllyCount: 0,
+    ...values,
   });
 
   if (npType === 'heal') return empty({ injuredAllyCount });
-  if (npType === 'shield') return empty({ nearbyEnemyCount: nearbyEnemyPressure, nearbyAllyCount: shieldableAllyCount });
+  if (npType === 'shield') {
+    return empty({ nearbyEnemyCount: nearbyEnemyPressure, nearbyAllyCount: shieldableAllyCount });
+  }
+
+  const validEnemies = enemies.filter((unit) => isNoblePhantasmUnitInRange(servant, npType, unit));
   if (npType === 'single' || npType === 'execute') {
-    const targets = enemies.filter((unit) => distance(unit) <= 165);
-    if (targets.length) return empty({ nearbyEnemyCount: targets.length });
-    return empty({ nearbyTowerCount: validTowers.filter((tower) => distance(tower) <= 165).length });
+    if (validEnemies.length > 0) return empty({ nearbyEnemyCount: validEnemies.length });
+    const towerCount = validTowers.filter(
+      (tower) => isNoblePhantasmTowerInRange(servant, npType, tower),
+    ).length;
+    return empty({ nearbyTowerCount: towerCount });
   }
-  if (npType === 'line' || npType === 'charge') {
-    const isCharge = npType === 'charge';
-    const maxForward = isCharge ? 260 : 220;
-    const maxTowerForward = isCharge ? 280 : 240;
-    const halfWidth = isCharge ? 82 : 58;
-    const inCorridor = (target: { lane: 0 | 1; x: number; y: number }, limit: number) => {
-      const distanceForward = forward(target);
-      return target.lane === servant.lane && distanceForward >= -12 &&
-        distanceForward <= limit && Math.abs(target.x - servant.x) <= halfWidth;
-    };
-    const targets = enemies.filter((unit) => inCorridor(unit, maxForward));
-    const towerTargets = validTowers.filter((tower) => {
-      const distanceForward = forward(tower);
-      return tower.lane === servant.lane && distanceForward >= -12 && distanceForward <= maxTowerForward;
-    });
-    return empty({ nearbyEnemyCount: targets.length, nearbyTowerCount: towerTargets.length });
-  }
-  const targets = enemies.filter((unit) => distance(unit) <= 115);
-  const towerTargets = validTowers.filter((tower) => distance(tower) <= 115);
-  return empty({ nearbyEnemyCount: targets.length, nearbyTowerCount: towerTargets.length });
+
+  const towerCount = validTowers.filter(
+    (tower) => isNoblePhantasmTowerInRange(servant, npType, tower),
+  ).length;
+  return empty({ nearbyEnemyCount: validEnemies.length, nearbyTowerCount: towerCount });
 }
 
 export function shouldUseNoblePhantasm(
