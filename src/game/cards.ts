@@ -70,6 +70,19 @@ export function registerExternalServants(
   }
 }
 
+export function registerCardDefinitions(definitions: CardDef[]): void {
+  for (const card of definitions) {
+    if (
+      card.kind === 'servant' &&
+      card.sourceId !== undefined &&
+      card.sourceRegion !== undefined &&
+      card.id === `atlas-${card.sourceRegion}-${card.sourceId}`
+    ) {
+      externalServantCards.set(card.id, card);
+    }
+  }
+}
+
 export function getServantIdentityKey(id: string): string {
   const external = externalServantCards.get(id);
   return external?.sourceId === undefined ? id : `atlas-${external.sourceId}`;
