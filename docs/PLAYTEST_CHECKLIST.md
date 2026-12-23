@@ -74,7 +74,19 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 - [ ] If both are tied, sudden death continues.
 - [ ] Restart creates a fresh match with reset Mana, towers, units, queue, and timers.
 
-## F. Balance observation sheet
+## F. Experimental friend-match checks
+
+- [ ] Host can create a room and copy the generated room code.
+- [ ] A guest can join with a valid 5-troop / 3-Servant deck.
+- [ ] The host starts the match with the AI disabled and controls the lower side.
+- [ ] The guest controls the upper side and both command paths use the same battle validator.
+- [ ] A guest command with the wrong owner, an unknown card, insufficient Mana, or an out-of-zone spawn is rejected without changing state.
+- [ ] Disconnecting the guest leaves the host room open; leaving returns each client to offline play.
+- [ ] NP cut-ins and match snapshots remain synchronized during a match.
+
+This is a casual experimental PeerJS / WebRTC room, not a secure competitive service. Manual browser-to-browser testing is still required.
+
+## G. Balance observation sheet
 
 For each match, record:
 - Player / AI deck and AI behavior.
@@ -90,7 +102,7 @@ For each match, record:
 
 Do not change several unrelated values after one match. Identify the dominant problem, change one variable group, then replay the same matchup and a counter-matchup.
 
-## G. First balance questions
+## H. First balance questions
 
 1. Do 3-cost troops provide enough value compared with 4- and 5-cost cards?
 2. Does Archer/Caster range create safe tower damage without making melee irrelevant?
@@ -107,5 +119,5 @@ Do not change several unrelated values after one match. Identify the dominant pr
 - Skills trigger automatically; manual skill targeting is not implemented.
 - Atlas Academy metadata is loaded on demand; portraits, audio, source ATK/HP conversion, and character-specific NP/skill kits are not implemented.
 - Atlas Servants currently inherit balanced class-template stats and one of three generic skill patterns.
-- Online multiplayer is not implemented; the extracted BattleSimulation is the foundation for a later authoritative server.
+- Friend matches are experimental PeerJS / WebRTC with a host-authoritative browser simulation; there is no dedicated server, reconnect, rate limiting, or anti-cheat.
 - GitHub Pages deployment is active at https://kerwinh-coder.github.io/fgo-arena/.
