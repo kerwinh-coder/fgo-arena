@@ -60,7 +60,7 @@ npm run preview
 - Phaser 3 + TypeScript browser prototype is in place, with a visual pass for lane depth, bridges, tower states, unit class glyphs, HP / NP bars, and class-colored hand cards.
 - Two-lane arena, towers, Mana, card cycling, troop movement, targeting, class modifiers, Servant skills, seven class-template NP archetypes, NP charge/release, Servant respawn, local AI, match timer, overtime, result and restart are implemented as the first playable loop.
 - GitHub Actions runs `npm run build` and `npm test` on pushes and pull requests.
-- Automated coverage includes class matchup, card catalogue integrity, deck validation/cycling, Atlas card registration, AI heuristics, initial match state, deployment validation, targeting/movement, tower behavior, Servant skills/respawns, NP effects, damage/shields, Core unlock, overtime tiebreaks, Mana regeneration, seeded replay determinism, and long-run simulation stability. Latest confirmed run #311: 146 tests passed across 18 files; dependency audit, production build, and Pages deployment succeeded.
+- Automated coverage includes class matchup, card catalogue integrity, deck validation/cycling, Atlas card registration, AI heuristics, initial match state, deployment validation, targeting/movement, tower behavior, Servant skills/respawns, NP effects, damage/shields, Core unlock, overtime tiebreaks, Mana regeneration, seeded replay determinism, and long-run simulation stability. Latest confirmed run #327: 151 tests passed across 18 files; dependency audit, production build, and Pages deployment succeeded.
 
 This is an early playable prototype, not a balanced release. The AI opponent still uses a fixed default deck, the simulation is now framework-independent but still needs human playtesting and deeper balance validation, and the game has not yet been validated through human playtests.
 
@@ -72,7 +72,7 @@ This is an early playable prototype, not a balanced release. The AI opponent sti
 - Skills currently trigger automatically and use three reusable patterns (shield, one-hit burst, heal); Servant-specific skill kits and manual targeting are future work.
 - Noble Phantasms have seven class-template effects plus opposing-side text cut-ins and effect-colored impact rings; individual character mechanics, art, audio, and bespoke animations are not implemented.
 - Atlas Academy Basic roster is connected on demand for NA/JP; loaded Servants can be searched and selected in the deck builder. Portraits/audio, character-specific kits, and source-stat conversion remain unimplemented.
-- GitHub Pages is active at https://kerwinh-coder.github.io/fgo-arena/; latest confirmed deployment is run #311.
+- GitHub Pages is active at https://kerwinh-coder.github.io/fgo-arena/; latest confirmed deployment is run #327.
 - Experimental friend matches use PeerJS Cloud signaling and a direct WebRTC data channel. The host browser is authoritative; there is no dedicated server, reconnect flow, command sequencing / deduplication, or anti-cheat. NAT / firewall conditions may prevent some peers from connecting.
 
 ## Technology direction
