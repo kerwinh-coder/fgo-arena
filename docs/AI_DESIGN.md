@@ -111,4 +111,4 @@ Run the AI against:
 - Random legal decks.
 - Scripted edge cases: no playable cards, full Mana, Servant dead / respawning, tower nearly destroyed, simultaneous tower destruction.
 
-Track win rate, average match time, invalid command count, unused Mana, card usage, NP usage, and tower damage. The deterministic AI-vs-AI test harness in `tests/ai-benchmark.test.ts` checks repeatability and per-side deployments; it is not yet a large-sample balance report or a substitute for human playtests. AI must never submit invalid actions repeatedly or freeze the match.
+Track win rate, average match time, invalid command count, unused Mana, card usage, NP usage, and tower damage. The deterministic AI-vs-AI test harness in `tests/ai-benchmark.test.ts` checks repeatability and per-side deployments; it is not yet a large-sample balance report or a substitute for human playtests. Run the focused benchmark with `npm test -- tests/ai-benchmark.test.ts`. AI must never submit invalid actions repeatedly or freeze the match.
