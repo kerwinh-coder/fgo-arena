@@ -54,25 +54,32 @@ export async function fetchAtlasServants(
   region: AtlasRegion = 'NA',
   signal?: AbortSignal,
 ): Promise<AtlasServant[]> {
-  const url = new URL(`https://api.atlasacademy.io/basic/${region}/svt/search`);
-  for (const className of ATLAS_CLASS_NAMES) url.searchParams.append('className', className);
-  if (region === 'JP') url.searchParams.set('lang', 'en');
+  const records: unknown[] = [];
+  // Keep responses small; Atlas Academy can reject overly broad searches.
+  for (let index = 0; index < ATLAS_CLASS_NAMES.length; index += 2) {
+    const url = new URL(`https://api.atlasacademy.io/basic/${region}/svt/search`);
+    for (const className of ATLAS_CLASS_NAMES.slice(index, index + 2)) {
+      url.searchParams.append('className', className);
+    }
+    if (region === 'JP') url.searchParams.set('lang', 'en');
 
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: { Accept: 'application/json' },
-    signal,
-  });
-  if (!response.ok) {
-    throw new Error(`Atlas Academy returned HTTP ${response.status}.`);
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal,
+    });
+    if (!response.ok) {
+      throw new Error(`Atlas Academy returned HTTP ${response.status} while loading ${region} roster.`);
+    }
+
+    const payload: unknown = await response.json();
+    if (!Array.isArray(payload)) {
+      throw new Error('Atlas Academy returned an unexpected roster format.');
+    }
+    records.push(...payload);
   }
 
-  const payload: unknown = await response.json();
-  if (!Array.isArray(payload)) {
-    throw new Error('Atlas Academy returned an unexpected roster format.');
-  }
-
-  const servants = payload
+  const servants = records
     .map(normalizeAtlasServant)
     .filter((servant): servant is AtlasServant => servant !== null);
 
