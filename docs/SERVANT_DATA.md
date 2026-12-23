@@ -44,20 +44,20 @@ The prototype now has an on-demand read-only adapter in `src/data/atlasAcademy.t
 - Requests the seven basic classes through four small `className` batches to avoid oversized responses; JP requests English names with `lang=en`.
 - Normalizes `id`, `collectionNo`, `name`, `className`, `rarity`, and `type` into a small internal record.
 - The deck-builder panel can load and display the metadata roster and add selected entries to the playable deck; it does not download portraits, audio, or other copyrighted game assets.
-- Loaded Atlas Servants can now be selected as the three Servant cards in the deck builder. Each selected record becomes a runtime card named after the source Servant and inherits combat values / skill pattern from the generic template matching its class. Rarity is display metadata only; source ATK/HP are not copied into PvP balance.
+- Loaded Atlas Servants can now be selected as the three Servant cards in the deck builder. Each selected record becomes a runtime card named after the source Servant and inherits combat values, skill pattern, and NP archetype from the generic template matching its class. Rarity is display metadata only; source ATK/HP are not copied into PvP balance. The current adapter does not yet import source skill / NP descriptions.
 
 Official endpoint reference: https://atlasacademy.readme.io/reference/find_svt_basic__region__svt_search_get
 
 ## 5. Initial prototype roster
 
 Do not wait for the full DB import. The playable deck builder currently offers seven generic test templates, one per basic class:
-- Vanguard (Saber): frontline / shield.
-- Marksman (Archer): ranged damage / one-hit burst.
-- Support (Caster): heal / ally support.
-- Dragoon (Lancer): duelist / one-hit burst.
-- Courier (Rider): raider / shield.
-- Shade (Assassin): assassin / one-hit burst.
-- Mad Knight (Berserker): bruiser / shield.
+- Vanguard (Saber): frontline / shield skill / defensive NP.
+- Marksman (Archer): ranged damage / one-hit burst skill / single-target NP.
+- Dragoon (Lancer): duelist / one-hit burst skill / line NP.
+- Courier (Rider): raider / shield skill / charge NP.
+- Support (Caster): healer / heal skill / area-heal NP.
+- Shade (Assassin): assassin / one-hit burst skill / execute NP.
+- Mad Knight (Berserker): bruiser / shield skill / area-damage NP.
 
 Later, select real Servants to cover distinct tactical roles and map their source metadata to these templates.
 
