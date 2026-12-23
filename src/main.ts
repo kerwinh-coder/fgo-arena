@@ -158,7 +158,7 @@ class Arena extends Phaser.Scene{
  damage(target:Target,amount:number){if(target.kind==='unit')this.damageUnit(target.unit,amount);else{const t=this.match.towers.find(t=>t.id===target.id);if(t)t.hp-=amount;}}
  useSkill(u:Unit){
   if(u.card.skill==='shield'){u.shield=500;u.shieldTime=4;u.skillCd=18;this.log(`${u.card.name} used Aegis.`);}
-  else if(u.card.skill==='heal'){const ally=this.match.units.filter(a=>a.owner===u.owner&&a.hp<a.maxHp).sort((a,b)=>(b.maxHp-b.hp)-(a.maxHp-a.hp))[0];if(ally){ally.hp=Math.min(ally.maxHp,ally.hp+250);u.skillCd=18;}}
+  else if(u.card.skill==='heal'){const ally=this.match.units.filter(a=>a.owner===u.owner&&a.hp<a.maxHp).sort((a,b)=>(b.maxHp-b.hp)-(a.maxHp-a.hp))[0];if(ally){ally.hp=Math.min(ally.maxHp,ally.hp+350);u.skillCd=18;}}
   else if(u.card.skill==='burst'){u.damageBonus=35;u.skillCd=18;this.log(`${u.card.name} used Focus.`);}
  }
  aiStep(dt:number){
