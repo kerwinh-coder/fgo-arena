@@ -20,10 +20,11 @@ A framework-independent `BattleSimulation` runs the fixed-step battle loop; Phas
 
 1. Open the deployed game in two browsers or devices.
 2. Each player chooses a deck first. Load the Atlas Academy roster before selecting Atlas Servants.
-3. One player opens **Friend match**, clicks **Host room**, then shares the room code.
-4. The other player enters that code and clicks **Join**.
-5. The host plays from the bottom half; the guest plays from the top half. The host browser runs the canonical simulation and sends snapshots to the guest.
-6. Either player can leave; the host can restart the match.
+3. One player opens **Friend match** and clicks **Host room**.
+4. The host can share either the room code or **Copy invite link**. Opening an invite link fills the guest's room-code field; it never connects automatically.
+5. The guest checks their deck, then clicks **Join**.
+6. The host plays from the bottom half; the guest plays from the top half. The host browser runs the canonical simulation and sends snapshots to the guest.
+7. Either player can leave; the host can restart the match.
 
 This uses PeerJS Cloud for signaling and a direct WebRTC data channel for match messages. It is an experimental casual-play feature, not a secure competitive service. The host limits each peer to 60 inbound messages and 12 battle commands per second, rejects duplicate / stale command sequence numbers, and validates bounded snapshots before restoring them with local card templates. A restrictive NAT / firewall can prevent peers from connecting; there is no dedicated server, reconnect flow, or competitive anti-cheat.
 
@@ -37,7 +38,7 @@ The **Share / import deck** tools create a versioned `FGOA1:` code from the curr
 
 ## AI Balance Lab
 
-Open **AI Balance Lab** in the battle controls and run 1–20 seeded AI-vs-AI matches. Side A uses Normal / Aggressive; Side B uses the selected AI difficulty and personality. Deck creation follows your current deck and AI deck mode. The benchmark runs in a separate simulation, reports progress, per-match outcomes, per-side skill usage, and tower / Core health, and can export a Markdown summary without changing the live match. Re-run the same base seed to reproduce the same batch. This is a local heuristic comparison tool, not a statistically complete balance certification.
+Open **AI Balance Lab** in the battle controls and run 1–20 seeded AI-vs-AI matches. Side A uses Normal / Aggressive; Side B uses the selected AI difficulty and personality. Deck creation follows your current deck and AI deck mode. The benchmark runs in a separate simulation, uses the current deck-builder draft and selected AI deck mode, reports progress, per-match deck compositions, outcomes, per-side skill usage, and tower / Core health, and can export a Markdown summary without changing the live match. Re-run the same base seed to reproduce the same batch. This is a local heuristic comparison tool, not a statistically complete balance certification.
 
 ## Documents
 
