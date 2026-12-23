@@ -1,9 +1,10 @@
-import type { CardDef } from './cards';
+import { byId, registerCardDefinitions, type CardDef } from './cards';
 import type { Match, Player, Side, Tower, Unit } from './state';
 import type { ClassName } from './rules';
 
 export type MatchSnapshotEnvelope = {
   schemaVersion: 1;
+  cardCatalogue: CardDef[];
   match: Match;
 };
 
@@ -50,7 +51,7 @@ function isPlayer(value: unknown): value is Player {
 }
 
 export function validateMatchSnapshot(value: unknown): value is MatchSnapshotEnvelope {
-  if (!isRecord(value) || value.schemaVersion !== 1 || !isRecord(value.match)) return false;
+  if (!isRecord(value) || value.schemaVersion !== 1 || !Array.isArray(value.cardCatalogue) || !value.cardCatalogue.every(isCard) || !isRecord(value.match)) return false;
   const match = value.match;
   return isNumber(match.seed) &&
     isNumber(match.time) &&
@@ -64,7 +65,15 @@ export function validateMatchSnapshot(value: unknown): value is MatchSnapshotEnv
 }
 
 export function serializeMatchSnapshot(match: Match): string {
-  const envelope: MatchSnapshotEnvelope = { schemaVersion: 1, match };
+  const cardIds = new Set<string>();
+  for (const player of match.players) {
+    player.hand.forEach((id) => cardIds.add(id));
+    player.queue.forEach((id) => cardIds.add(id));
+    Object.keys(player.servants).forEach((id) => cardIds.add(id));
+  }
+  match.units.forEach((unit) => cardIds.add(unit.card.id));
+  const cardCatalogue = Array.from(cardIds, (id) => byId(id));
+  const envelope: MatchSnapshotEnvelope = { schemaVersion: 1, cardCatalogue, match };
   return JSON.stringify(envelope);
 }
 
@@ -78,5 +87,6 @@ export function deserializeMatchSnapshot(serialized: string): Match {
   if (!validateMatchSnapshot(parsed)) {
     throw new Error('Unsupported or malformed match snapshot.');
   }
+  registerCardDefinitions(parsed.cardCatalogue);
   return parsed.match;
 }
