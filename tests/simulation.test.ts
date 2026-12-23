@@ -112,3 +112,13 @@ it('rejects Noble Phantasm commands after the match ends', () => {
   expect(simulation.releaseNoblePhantasm(servant.id)).toBe(false);
   expect(servant.np).toBe(100);
 });
+
+it('ends immediately if a Core is already destroyed before the next tick', () => {
+  const match = createInitialMatch(DEFAULT_DECK);
+  match.towers.find((tower) => tower.id === '1-core')!.hp = 0;
+  const simulation = new BattleSimulation(match);
+  simulation.step(0.05);
+  expect(match.phase).toBe('ended');
+  expect(match.winner).toBe(0);
+  expect(match.time).toBe(0);
+});
