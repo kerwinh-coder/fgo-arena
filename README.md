@@ -55,8 +55,9 @@ This is a first implementation, not a balanced release. The current deck is fixe
 
 ## Known gaps
 
-- Deck builder now lets the player choose exactly 5 of 7 troop classes and 3 of 7 generic Servant templates. AI currently uses the default deck.
-- No selectable AI difficulty or tactical personality yet.
+- Deck builder lets the player choose exactly 5 of 7 troop classes and 3 of 7 generic Servant templates. AI currently uses the default deck.
+- AI difficulty changes decision cadence and tactical scoring only; it does not modify combat stats or Mana.
+- AI now has Easy / Normal / Hard heuristic tiers; no tactical personalities, prediction, or coordinated NP/Skill policy yet.
 - Skills currently trigger automatically; Vanguard shield lasts 4 seconds, Marksman empowers its next hit, and Support heals the most injured ally.
 - Noble Phantasm cut-in presentation is not implemented.
 - Atlas Academy data mapping is documented but not yet connected.
