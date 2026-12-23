@@ -1,5 +1,5 @@
 import { byId, type CardDef } from './cards';
-import { applyBattleCommand, type CommandValidation } from './commands';
+import { applyBattleCommand, type BattleCommand, type BattleCommandResult, type CommandValidation } from './commands';
 import { applyShieldDamage, calculateDamage, isCoreUnlocked } from './combat';
 import { aiDecisionInterval, chooseThreatLane, scoreAiCard, shouldUseNoblePhantasm, type AiDifficulty } from './ai';
 import { resolveCoreWinner, resolveTimeoutWinner } from './match';
@@ -31,8 +31,21 @@ export class BattleSimulation {
     this.match.events = this.match.events.slice(0, 8);
   }
 
+  executeCommand(command: BattleCommand): BattleCommandResult {
+    const result = applyBattleCommand(this.match, command);
+    if (!result.accepted) return result;
+    if (command.type === 'deploy') {
+      const card = byId(command.cardId);
+      this.log(`${command.owner === 0 ? 'You' : 'Opponent'} deployed ${card.name} on ${command.lane === 0 ? 'left' : 'right'} lane.`);
+    } else if (result.activation) {
+      this.pendingNoblePhantasms.push(result.activation);
+      this.log(`${result.activation.servantName} released Noble Phantasm!`);
+    }
+    return result;
+  }
+
   deploy(owner: Side, card: CardDef, lane: 0 | 1, x: number, y: number, validationY = y): CommandValidation {
-    const result = applyBattleCommand(this.match, {
+    const result = this.executeCommand({
       type: 'deploy',
       owner,
       cardId: card.id,
@@ -41,18 +54,12 @@ export class BattleSimulation {
       y,
       validationY,
     });
-    if (result.accepted) {
-      this.log(`${owner === 0 ? 'You' : 'AI'} deployed ${card.name} on ${lane === 0 ? 'left' : 'right'} lane.`);
-    }
     return { valid: result.accepted, reason: result.reason };
   }
 
   releaseNoblePhantasm(owner: Side, unitId: number): boolean {
-    const result = applyBattleCommand(this.match, { type: 'release-np', owner, unitId });
-    if (!result.accepted || !result.activation) return false;
-    this.pendingNoblePhantasms.push(result.activation);
-    this.log(`${result.activation.servantName} released Noble Phantasm!`);
-    return true;
+    const result = this.executeCommand({ type: 'release-np', owner, unitId });
+    return result.accepted && result.activation !== undefined;
   }
 
   takeNoblePhantasmEvents(): NoblePhantasmActivation[] {
