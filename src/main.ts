@@ -7,7 +7,7 @@ import { createInitialMatch, type Match, type Side, type Target, type Unit } fro
 import { applyDeployment } from './game/commands';
 import { applyShieldDamage, calculateDamage, isCoreUnlocked } from './game/combat';
 import { aiDecisionInterval, chooseThreatLane, scoreAiCard, shouldUseNoblePhantasm, type AiDifficulty } from './game/ai';
-import { resolveTimeoutWinner } from './game/match';
+import { resolveCoreWinner, resolveTimeoutWinner } from './game/match';
 import { regenerateMana } from './game/economy';
 import { findTarget as selectTarget } from './game/targeting';
 import { moveUnit } from './game/movement';
@@ -104,7 +104,7 @@ class Arena extends Phaser.Scene{
   }
   for(const t of m.towers){if(t.hp<=0)continue;t.cd=Math.max(0,t.cd-dt);const enemy=selectTowerTarget(t,m.units);if(enemy&&t.cd<=0){this.damageUnit(enemy,towerAttackDamage(t));t.cd=1;}}
   for(const message of processRespawnTick(m,dt))this.log(message);
-  for(const owner of [0,1] as Side[]){const core=m.towers.find(t=>t.id===`${owner}-core`)!;if(core.hp<=0)this.end((1-owner) as Side);}
+  const coreOutcome=resolveCoreWinner(m);if(coreOutcome!==null)this.end(coreOutcome==='draw'?null:coreOutcome);
  }
  damageUnit(unit:Unit,amount:number){const result=applyShieldDamage(unit,amount);unit.hp=result.hp;unit.shield=result.shield;}
  damage(target:Target,amount:number){if(target.kind==='unit')this.damageUnit(target.unit,amount);else{const t=this.match.towers.find(t=>t.id===target.id);if(t)t.hp-=amount;}}
