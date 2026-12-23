@@ -271,7 +271,8 @@ class Arena extends Phaser.Scene{
   if(!validation.valid){feedback.textContent=validation.errors.join(' ');feedback.classList.add('error');return;}
   const applyButton=document.getElementById('apply-deck') as HTMLButtonElement;
   const deckInputs=document.querySelectorAll<HTMLInputElement>('#troop-options input,#servant-options input');
-  applyButton.disabled=true;deckInputs.forEach(input=>input.disabled=true);
+  const roomButtons=[document.getElementById('host-room'),document.getElementById('join-room')] as HTMLButtonElement[];
+  applyButton.disabled=true;deckInputs.forEach(input=>input.disabled=true);roomButtons.forEach(button=>button.disabled=true);
   feedback.textContent='Loading canonical NP names for selected Atlas Servants…';feedback.classList.remove('error');
   this.playerDeck={troops:[...candidate.troops],servants:[...candidate.servants]};
   this.draftTroops=[...candidate.troops];this.draftServants=[...candidate.servants];
@@ -289,7 +290,8 @@ class Arena extends Phaser.Scene{
    ?`Deck applied. ${failures} NP detail request(s) failed; class-template names remain as fallback.`
    :'Deck applied. Selected Atlas Servant NP names loaded.';
   feedback.classList.remove('error');
-  applyButton.disabled=false;deckInputs.forEach(input=>input.disabled=false);
+  const roomActive=this.networkRole!=='offline';
+  applyButton.disabled=roomActive;deckInputs.forEach(input=>input.disabled=roomActive);roomButtons.forEach(button=>button.disabled=roomActive);
   this.refreshUi();
  }
  onArenaClick(x:number,y:number){
