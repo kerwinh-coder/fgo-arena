@@ -17,11 +17,20 @@ const classes: ClassName[] = ['Saber', 'Archer', 'Lancer', 'Rider', 'Caster', 'A
 
 function isCard(value: unknown): value is CardDef {
   if (!isRecord(value)) return false;
+  const sourceIdValid = value.sourceId === undefined || isNumber(value.sourceId);
+  const sourceRegionValid = value.sourceRegion === undefined || value.sourceRegion === 'NA' || value.sourceRegion === 'JP';
+  const rarityValid = value.rarity === undefined || value.rarity === null || isNumber(value.rarity);
+  const sourceIdentityValid = value.sourceId === undefined
+    ? value.sourceRegion === undefined
+    : sourceRegionValid && value.id === `atlas-${value.sourceRegion}-${value.sourceId}`;
+  const skillValid = value.skill === undefined || value.skill === 'shield' || value.skill === 'heal' || value.skill === 'burst';
   return typeof value.id === 'string' &&
     typeof value.name === 'string' &&
+    typeof value.role === 'string' &&
     (value.kind === 'troop' || value.kind === 'servant') &&
     classes.includes(value.cls as ClassName) &&
-    ['cost', 'hp', 'damage', 'interval', 'range', 'speed', 'color'].every((key) => isNumber(value[key]));
+    ['cost', 'hp', 'damage', 'interval', 'range', 'speed', 'color'].every((key) => isNumber(value[key])) &&
+    sourceIdValid && sourceRegionValid && rarityValid && sourceIdentityValid && skillValid;
 }
 
 function isUnit(value: unknown): value is Unit {
@@ -53,15 +62,29 @@ function isPlayer(value: unknown): value is Player {
 export function validateMatchSnapshot(value: unknown): value is MatchSnapshotEnvelope {
   if (!isRecord(value) || value.schemaVersion !== 1 || !Array.isArray(value.cardCatalogue) || !value.cardCatalogue.every(isCard) || !isRecord(value.match)) return false;
   const match = value.match;
-  return isNumber(match.seed) &&
-    isNumber(match.time) &&
-    (match.phase === 'battle' || match.phase === 'overtime' || match.phase === 'ended') &&
-    (match.winner === null || isSide(match.winner)) &&
-    Array.isArray(match.units) && match.units.every(isUnit) &&
-    Array.isArray(match.towers) && match.towers.every(isTower) &&
-    Array.isArray(match.players) && match.players.length === 2 && match.players.every(isPlayer) &&
-    isNumber(match.nextId) &&
-    Array.isArray(match.events) && match.events.every((event) => typeof event === 'string');
+  if (
+    !isNumber(match.seed) ||
+    !isNumber(match.time) ||
+    (match.phase !== 'battle' && match.phase !== 'overtime' && match.phase !== 'ended') ||
+    (match.winner !== null && !isSide(match.winner)) ||
+    !Array.isArray(match.units) || !match.units.every(isUnit) ||
+    !Array.isArray(match.towers) || !match.towers.every(isTower) ||
+    !Array.isArray(match.players) || match.players.length !== 2 || !match.players.every(isPlayer) ||
+    !isNumber(match.nextId) ||
+    !Array.isArray(match.events) || !match.events.every((event) => typeof event === 'string')
+  ) return false;
+
+  const catalogue = value.cardCatalogue as CardDef[];
+  const catalogueIds = new Set(catalogue.map((card) => card.id));
+  if (catalogueIds.size !== catalogue.length) return false;
+  const requiredIds = new Set<string>();
+  for (const player of match.players as Player[]) {
+    player.hand.forEach((id) => requiredIds.add(id));
+    player.queue.forEach((id) => requiredIds.add(id));
+    Object.keys(player.servants).forEach((id) => requiredIds.add(id));
+  }
+  (match.units as Unit[]).forEach((unit) => requiredIds.add(unit.card.id));
+  return Array.from(requiredIds).every((id) => catalogueIds.has(id));
 }
 
 export function serializeMatchSnapshot(match: Match): string {
