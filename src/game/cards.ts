@@ -16,6 +16,7 @@ export type CardDef = {
   skill?: 'shield' | 'heal' | 'burst';
   npType?: 'single' | 'line' | 'heal' | 'shield' | 'area' | 'charge' | 'execute';
   npName?: string;
+  npDescription?: string;
   sourceId?: number;
   sourceRegion?: 'NA' | 'JP';
   rarity?: number | null;
