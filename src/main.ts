@@ -32,6 +32,7 @@ class Arena extends Phaser.Scene{
   this.renderDeckBuilder();
   document.getElementById('apply-deck')!.addEventListener('click',()=>this.applyDeck());
   document.getElementById('load-atlas')!.addEventListener('click',()=>void this.loadAtlasRoster());
+  document.getElementById('atlas-filter')!.addEventListener('input',()=>{this.renderAtlasRoster();this.renderDeckBuilder();});
   document.getElementById('ai-difficulty')!.addEventListener('change',(event)=>{this.aiDifficulty=(event.target as HTMLSelectElement).value as AiDifficulty;this.simulation.aiDifficulty=this.aiDifficulty;this.log(`AI difficulty: ${this.aiDifficulty}.`);});
   document.getElementById('restart')!.addEventListener('click',()=>{this.resetMatch();this.selected=null;this.refreshUi();});
   document.getElementById('training')!.addEventListener('click',()=>{this.simulation.training=!this.simulation.training;document.getElementById('training')!.textContent=`Training: ${this.simulation.training?'ON':'OFF'}`;});
@@ -63,7 +64,9 @@ class Arena extends Phaser.Scene{
  renderAtlasRoster(){
   const root=document.getElementById('atlas-roster')!;
   const fragment=document.createDocumentFragment();
-  for(const servant of this.atlasServants.slice(0,80)){
+  const filter=(document.getElementById('atlas-filter') as HTMLInputElement)?.value.trim().toLowerCase()||'';
+  const visible=this.atlasServants.filter(servant=>!filter||`${servant.name} ${servant.className} ${servant.id}`.toLowerCase().includes(filter));
+  for(const servant of visible.slice(0,80)){
    const row=document.createElement('div');row.className='atlas-row';
    const name=document.createElement('strong');name.textContent=servant.name;
    const meta=document.createElement('small');meta.textContent=`${servant.className} · ★${servant.rarity??'?'} · ID ${servant.id}`;
@@ -82,10 +85,11 @@ class Arena extends Phaser.Scene{
    label.append(input,name);troopRoot.append(label);
   }
   servantRoot.replaceChildren();
+  const filter=(document.getElementById('atlas-filter') as HTMLInputElement)?.value.trim().toLowerCase()||'';
   const options=[
    ...servants.map(card=>({id:card.id,name:card.name,cls:card.cls,detail:'Prototype template'})),
    ...this.atlasDeckOptions.map(option=>({id:option.id,name:option.servant.name,cls:option.servant.className,detail:`${option.region} · ★${option.servant.rarity??'?'} · ID ${option.servant.id}`})),
-  ];
+  ].filter(option=>!filter||`${option.name} ${option.cls} ${option.detail}`.toLowerCase().includes(filter));
   for(const option of options){
    const label=document.createElement('label');label.className='deck-option';
    const input=document.createElement('input');input.type='checkbox';input.value=option.id;input.checked=this.playerDeck.servants.includes(option.id);
