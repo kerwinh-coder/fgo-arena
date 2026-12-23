@@ -1,7 +1,7 @@
 import { byId, type CardDef } from './cards';
 import { applyBattleCommand, type BattleCommand, type BattleCommandResult, type CommandValidation } from './commands';
 import { applyShieldDamage, calculateDamage, isCoreUnlocked } from './combat';
-import { aiDecisionInterval, chooseThreatLane, scoreAiCard, shouldUseNoblePhantasm, type AiDifficulty, type AiPersonality } from './ai';
+import { aiDecisionInterval, chooseThreatLane, countNoblePhantasmOpportunities, scoreAiCard, shouldUseNoblePhantasm, type AiDifficulty, type AiPersonality } from './ai';
 import { resolveCoreWinner, resolveTimeoutWinner } from './match';
 import { regenerateMana } from './economy';
 import { findTarget } from './targeting';
@@ -168,32 +168,21 @@ export class BattleSimulation {
     );
 
     for (const servant of readyServants) {
-      const nearbyEnemies = this.match.units.filter(
-        (unit) =>
-          unit.owner === 0 &&
-          unit.hp > 0 &&
-          Math.hypot(unit.x - servant.x, unit.y - servant.y) <= 165,
-      ).length;
-      const nearbyAllies = this.match.units.filter(
-        (unit) =>
-          unit.owner === 1 &&
-          unit.hp > 0 &&
-          Math.hypot(unit.x - servant.x, unit.y - servant.y) <= 145,
+      const opportunities = countNoblePhantasmOpportunities(
+        { owner: servant.owner, lane: servant.lane, x: servant.x, y: servant.y, npType: servant.card.npType },
+        this.match.units,
+        this.match.towers,
       );
-      const injuredAllies = nearbyAllies.filter((unit) => unit.hp < unit.maxHp * 0.8).length;
-      const coreUnlocked = isCoreUnlocked(
-        this.match.towers
-          .filter((tower) => tower.owner === 0 && tower.lane !== 'core')
-          .map((tower) => tower.hp),
-      );
-      const nearbyTowers = this.match.towers.filter(
-        (tower) =>
-          tower.owner === 0 &&
-          tower.hp > 0 &&
-          (tower.lane !== 'core' || coreUnlocked) &&
-          Math.hypot(tower.x - servant.x, tower.y - servant.y) <= 165,
-      ).length;
-      if (shouldUseNoblePhantasm(this.aiDifficulty, nearbyEnemies, nearbyTowers, servant.card.npType, nearbyAllies.length, injuredAllies)) {
+      if (
+        shouldUseNoblePhantasm(
+          this.aiDifficulty,
+          opportunities.nearbyEnemyCount,
+          opportunities.nearbyTowerCount,
+          servant.card.npType,
+          opportunities.nearbyAllyCount,
+          opportunities.injuredAllyCount,
+        )
+      ) {
         this.releaseNoblePhantasm(1, servant.id);
       }
     }

@@ -62,8 +62,8 @@ Control and Assassin personalities remain future work.
 ## 6. Difficulty
 
 Implemented prototype settings:
-- Easy: 1.5 s decision cadence; damage NP requires two nearby enemies, healing NP requires two injured allies, and shield NP requires pressure plus two allies.
-- Normal: 0.75 s cadence, class-aware card scoring, ranged-role bonus, and archetype-aware NP use (one injured ally for healing, pressure plus two allies for shield, one enemy or valid tower for damage).
+- Easy: 1.5 s decision cadence; multi-target damage NP requires two targets in its true hit geometry, single-target / execute NP requires one valid target, healing NP requires two injured allies, and shield NP requires pressure plus two eligible allies.
+- Normal: 0.75 s cadence, class-aware card scoring, ranged-role bonus, and archetype-aware NP use (one injured ally for healing, pressure plus two eligible allies for shield, or one target / valid tower inside the specific NP geometry for damage).
 - Hard: 0.4 s decision cadence, stronger threat scoring / lane choice, overcommitment penalty, and the same archetype-aware NP thresholds as Normal.
 
 These are heuristic tiers, not a finished expert AI. All levels use identical unit stats and Mana regeneration. Higher difficulty must not read hidden player commands or future draws.
@@ -86,11 +86,14 @@ The AI should not always make the same first move:
 
 ## 9. NP and Skill policy
 
-Current implementation evaluates every ready AI Servant according to its NP archetype:
-- Damage NPs: Easy requires at least two nearby enemies; Normal / Hard can activate against one nearby enemy or a valid tower.
-- Healing NPs: Easy requires at least two injured allies in the support radius; Normal / Hard can heal one injured ally.
-- Shield NPs: require enemy pressure and at least two nearby allies, including the Servant.
-- All effects use the same resolver and values as player activation.
+Current implementation evaluates every ready AI Servant against the actual resolver geometry:
+- Single-target / execute: nearest enemy within 165 px, otherwise a valid tower within 165 px. Easy can use one valid target.
+- Line: same-lane enemies in a 58 px-wide corridor up to 220 px forward; lane towers up to 240 px forward.
+- Charge: same-lane enemies in an 82 px-wide corridor up to 260 px forward; lane towers up to 280 px forward.
+- Area: enemies and valid towers within 115 px. Easy requires at least two enemy units for multi-target damage NPs.
+- Healing: allies within 145 px with missing HP. Easy requires two injured allies; Normal / Hard require one.
+- Shield: only allies whose shield or shield duration can improve are counted; requires enemy pressure and at least two eligible allies, including the Servant.
+- Protected Core towers are excluded until a Lane Tower has fallen. All effects use the same resolver and values as player activation.
 
 Skills currently trigger automatically from the shared simulation; the AI does not yet choose skill timing or coordinate support effects. Advanced target-value scoring remains future work.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiDecisionInterval, chooseThreatLane, scoreAiCard, shouldUseNoblePhantasm } from '../src/game/ai';
+import { aiDecisionInterval, chooseThreatLane, countNoblePhantasmOpportunities, scoreAiCard, shouldUseNoblePhantasm, type AiNpUnit, type AiNpTower } from '../src/game/ai';
 
 const lancer = { cost: 3, kind: 'troop' as const, role: 'anti-ranged', cls: 'Lancer' as const };
 const saber = { cost: 3, kind: 'troop' as const, role: 'balanced melee', cls: 'Saber' as const };
@@ -65,6 +65,61 @@ describe('AI difficulty', () => {
   });
 });
 
+describe('AI Noble Phantasm opportunity geometry', () => {
+  const makeUnit = (owner: 0 | 1, lane: 0 | 1, x: number, y: number, overrides: Partial<AiNpUnit> = {}): AiNpUnit => ({
+    owner, lane, x, y, hp: 900, maxHp: 900, shield: 0, shieldTime: 0, ...overrides,
+  });
+
+  it('requires a same-lane forward corridor for a line NP', () => {
+    const servant = { owner: 1 as const, lane: 0 as const, x: 260, y: 200, npType: 'line' as const };
+    const units = [
+      makeUnit(0, 0, 310, 300),
+      makeUnit(0, 0, 330, 250),
+      makeUnit(0, 1, 260, 250),
+      makeUnit(0, 0, 260, 180),
+    ];
+    const result = countNoblePhantasmOpportunities(servant, units, []);
+    expect(result.nearbyEnemyCount).toBe(1);
+    expect(shouldUseNoblePhantasm('normal', result.nearbyEnemyCount, result.nearbyTowerCount, 'line')).toBe(true);
+  });
+
+  it('does not count nearby units outside a line or charge corridor', () => {
+    const line = { owner: 1 as const, lane: 0 as const, x: 260, y: 200, npType: 'line' as const };
+    const charge = { ...line, npType: 'charge' as const };
+    const offAxis = makeUnit(0, 0, 345, 250);
+    expect(countNoblePhantasmOpportunities(line, [offAxis], []).nearbyEnemyCount).toBe(0);
+    expect(countNoblePhantasmOpportunities(charge, [offAxis], []).nearbyEnemyCount).toBe(0);
+  });
+
+  it('excludes a protected Core until a Lane Tower has fallen', () => {
+    const servant = { owner: 1 as const, lane: 0 as const, x: 260, y: 200, npType: 'area' as const };
+    const towers: AiNpTower[] = [
+      { owner: 0, lane: 'core', x: 260, y: 250, hp: 4500 },
+      { owner: 0, lane: 0, x: 260, y: 570, hp: 3000 },
+      { owner: 0, lane: 1, x: 540, y: 570, hp: 3000 },
+    ];
+    expect(countNoblePhantasmOpportunities(servant, [], towers).nearbyTowerCount).toBe(0);
+    towers[2].hp = 0;
+    expect(countNoblePhantasmOpportunities(servant, [], towers).nearbyTowerCount).toBe(1);
+  });
+
+  it('counts only allies that can benefit from a shield refresh', () => {
+    const servant = { owner: 1 as const, lane: 0 as const, x: 260, y: 200, npType: 'shield' as const };
+    const units = [
+      makeUnit(1, 0, 260, 200),
+      makeUnit(1, 0, 260, 210, { shield: 650, shieldTime: 5 }),
+      makeUnit(0, 0, 260, 250),
+    ];
+    const first = countNoblePhantasmOpportunities(servant, units, []);
+    expect(first.nearbyAllyCount).toBe(1);
+    expect(shouldUseNoblePhantasm('normal', first.nearbyEnemyCount, 0, 'shield', first.nearbyAllyCount)).toBe(false);
+    units[1].shieldTime = 2;
+    const refreshed = countNoblePhantasmOpportunities(servant, units, []);
+    expect(refreshed.nearbyAllyCount).toBe(2);
+    expect(shouldUseNoblePhantasm('normal', refreshed.nearbyEnemyCount, 0, 'shield', refreshed.nearbyAllyCount)).toBe(true);
+  });
+});
+
 describe('AI Noble Phantasm policy', () => {
   it('requires a multi-target opportunity on Easy', () => {
     expect(shouldUseNoblePhantasm('easy', 1, 0)).toBe(false);
@@ -77,6 +132,11 @@ describe('AI Noble Phantasm policy', () => {
     expect(shouldUseNoblePhantasm('normal', 0, 1)).toBe(true);
     expect(shouldUseNoblePhantasm('hard', 1, 0)).toBe(true);
     expect(shouldUseNoblePhantasm('hard', 0, 1)).toBe(true);
+  });
+
+  it('allows a single-target NP on Easy when one valid target is available', () => {
+    expect(shouldUseNoblePhantasm('easy', 1, 0, 'single')).toBe(true);
+    expect(shouldUseNoblePhantasm('easy', 0, 1, 'execute')).toBe(true);
   });
 
   it('waits for injured allies before using a healing NP', () => {

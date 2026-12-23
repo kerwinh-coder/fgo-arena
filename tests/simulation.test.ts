@@ -74,6 +74,25 @@ describe('framework-independent BattleSimulation', () => {
     expect(firstAiDeployment('aggressive')).toBe('rider');
   });
 
+  it('does not spend a line NP on a nearby enemy outside the forward corridor', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    const simulation = new BattleSimulation(match);
+    const dragoon = {
+      id: 69, owner: 1 as const, card: byId('dragoon'), lane: 0 as const,
+      x: 260, y: 200, hp: 1950, maxHp: 1950, shield: 0, shieldTime: 0,
+      attackCd: 0, skillCd: 10, np: 100, damageBonus: 0, targetId: null,
+    };
+    const offCorridor = {
+      id: 68, owner: 0 as const, card: byId('saber'), lane: 0 as const,
+      x: 340, y: 260, hp: 900, maxHp: 900, shield: 0, shieldTime: 0,
+      attackCd: 10, skillCd: 0, np: 0, damageBonus: 0, targetId: null,
+    };
+    match.units.push(dragoon, offCorridor);
+    simulation.step(0.05);
+    expect(dragoon.np).toBe(100);
+    expect(simulation.takeNoblePhantasmEvents()).toHaveLength(0);
+  });
+
   it('AI uses a healing NP when an ally is injured', () => {
     const match = createInitialMatch(DEFAULT_DECK);
     const simulation = new BattleSimulation(match);
