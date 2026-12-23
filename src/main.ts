@@ -65,7 +65,7 @@ class Arena extends Phaser.Scene{
  }
  hostRoom(){
   if(this.peer)return;
-  this.networkRole='host';this.localSide=0;this.remoteDeck=null;this.setOnlineUi(true);
+  this.networkRole='host';this.localSide=0;this.remoteDeck=null;this.selected=null;this.setOnlineUi(true);
   (document.getElementById('room-code') as HTMLInputElement).value='';
   this.setOnlineStatus('Connecting to the PeerJS signaling service…');
   const peer=new Peer();this.peer=peer;
@@ -77,7 +77,7 @@ class Arena extends Phaser.Scene{
   if(this.peer)return;
   const roomId=(document.getElementById('join-code') as HTMLInputElement).value.trim();
   if(!roomId){this.setOnlineStatus('Enter your friend’s room code first.');return;}
-  this.networkRole='guest';this.localSide=1;this.setOnlineUi(true);
+  this.networkRole='guest';this.localSide=1;this.selected=null;this.setOnlineUi(true);
   this.setOnlineStatus('Connecting to the PeerJS signaling service…');
   const peer=new Peer();this.peer=peer;
   peer.on('open',()=>{const connection=peer.connect(roomId,{reliable:true});this.attachPeerConnection(connection,'guest');});
@@ -134,7 +134,7 @@ class Arena extends Phaser.Scene{
   if(message.type==='joined'||message.type==='snapshot'){
    this.match=deserializeMatchSnapshot(message.snapshot);
    this.simulation=new BattleSimulation(this.match,this.aiDifficulty);
-   this.simulation.aiEnabled=false;this.localSide=1;
+   this.simulation.aiEnabled=false;this.localSide=1;this.selected=null;
    if(message.type==='joined')this.setOnlineStatus('Match started. You are the top-side player.');
    this.refreshUi();return;
   }
