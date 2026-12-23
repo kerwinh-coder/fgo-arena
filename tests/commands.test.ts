@@ -113,3 +113,18 @@ it('validates the original pointer position before any presentation clamping', (
   expect(result).toEqual({ valid: false, reason: 'Deploy only on your lower half.' });
   expect(match).toEqual(before);
 });
+
+it('rejects invalid lane coordinates without changing match state', () => {
+  const match = createInitialMatch(DEFAULT_DECK);
+  const before = structuredClone(match);
+  const result = applyDeployment(match, 0, byId('saber'), 0, 540, 500);
+  expect(result).toEqual({ valid: false, reason: 'Invalid lane coordinates.' });
+  expect(match).toEqual(before);
+});
+
+it('rejects non-finite and out-of-arena deployment coordinates', () => {
+  const player = createPlayerState(DEFAULT_DECK);
+  expect(validateDeployment(player, byId('saber'), Number.NaN).valid).toBe(false);
+  expect(validateDeployment(player, byId('saber'), 701).valid).toBe(false);
+  expect(validateDeployment(player, byId('saber'), -1, 1).valid).toBe(false);
+});
