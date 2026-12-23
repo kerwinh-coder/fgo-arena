@@ -1,5 +1,5 @@
 import type { BattleCommand } from './commands';
-import type { CardDef } from './cards';
+import { allCards, type CardDef } from './cards';
 import type { DeckConfig } from './deck';
 import type { NoblePhantasmActivation } from './noble-phantasm';
 
@@ -21,31 +21,51 @@ const isSide = (value: unknown): value is 0 | 1 => value === 0 || value === 1;
 const classes = ['Saber', 'Archer', 'Lancer', 'Rider', 'Caster', 'Assassin', 'Berserker'];
 const npTypes = ['single', 'line', 'heal', 'shield', 'area', 'charge', 'execute'];
 
+const builtinCardFields: (keyof CardDef)[] = [
+  'name', 'kind', 'cls', 'cost', 'hp', 'damage', 'interval', 'range',
+  'speed', 'color', 'role', 'skill', 'npType', 'npName', 'npDescription',
+];
+
 const isCard = (value: unknown): value is CardDef => {
   if (!isRecord(value)) return false;
-  const hasSourceId = value.sourceId !== undefined;
-  const hasSourceRegion = value.sourceRegion !== undefined;
-  const sourceIdentityValid = hasSourceId
-    ? value.kind === 'servant' &&
-      Number.isSafeInteger(value.sourceId) &&
-      (value.sourceId as number) > 0 &&
-      (value.sourceRegion === 'NA' || value.sourceRegion === 'JP') &&
-      value.id === `atlas-${value.sourceRegion}-${value.sourceId}`
-    : !hasSourceRegion;
-  const rarityValid = value.rarity === undefined || value.rarity === null ||
-    (typeof value.rarity === 'number' && Number.isFinite(value.rarity) && value.rarity >= 0 && value.rarity <= 5);
-  const npTypeValid = value.npType === undefined || npTypes.includes(String(value.npType));
-  const npNameValid = value.npName === undefined || (typeof value.npName === 'string' && value.npName.length <= 100);
-  const npDescriptionValid = value.npDescription === undefined ||
-    (typeof value.npDescription === 'string' && value.npDescription.length <= 240);
-  return typeof value.id === 'string' && value.id.length > 0 && value.id.length <= 100 &&
+  const commonFieldsValid =
+    typeof value.id === 'string' && value.id.length > 0 && value.id.length <= 100 &&
     typeof value.name === 'string' && value.name.length > 0 && value.name.length <= 80 &&
+    typeof value.role === 'string' && value.role.length > 0 && value.role.length <= 80 &&
     (value.kind === 'troop' || value.kind === 'servant') &&
     classes.includes(String(value.cls)) &&
-    [value.cost, value.hp, value.damage].every((number) =>
-      typeof number === 'number' && Number.isFinite(number) && number > 0 && number <= 10_000) &&
-    sourceIdentityValid && rarityValid && npTypeValid && npNameValid && npDescriptionValid;
+    isFinitePositive(value.cost, 100) &&
+    isFinitePositive(value.hp, 100_000) &&
+    isFinitePositive(value.damage, 100_000) &&
+    isFinitePositive(value.interval, 120) &&
+    isFinitePositive(value.range, 2_000) &&
+    isFinitePositive(value.speed, 2_000) &&
+    typeof value.color === 'number' && Number.isInteger(value.color) &&
+      value.color >= 0 && value.color <= 0xffffff &&
+    (value.skill === undefined || value.skill === 'shield' || value.skill === 'heal' || value.skill === 'burst') &&
+    (value.npType === undefined || npTypes.includes(String(value.npType))) &&
+    (value.npName === undefined || (typeof value.npName === 'string' && value.npName.length <= 100)) &&
+    (value.npDescription === undefined || (typeof value.npDescription === 'string' && value.npDescription.length <= 240));
+  if (!commonFieldsValid) return false;
+
+  const hasSourceId = value.sourceId !== undefined;
+  const hasSourceRegion = value.sourceRegion !== undefined;
+  if (!hasSourceId && !hasSourceRegion) {
+    const local = allCards.find((card) => card.id === value.id);
+    return local !== undefined && builtinCardFields.every((field) => value[field] === local[field]);
+  }
+
+  return value.kind === 'servant' &&
+    Number.isSafeInteger(value.sourceId) && (value.sourceId as number) > 0 &&
+    (value.sourceRegion === 'NA' || value.sourceRegion === 'JP') &&
+    value.id === `atlas-${value.sourceRegion}-${value.sourceId}` &&
+    (value.rarity === undefined || value.rarity === null ||
+      (typeof value.rarity === 'number' && Number.isFinite(value.rarity) && value.rarity >= 0 && value.rarity <= 5));
 };
+
+function isFinitePositive(value: unknown, max: number): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= max;
+}
 
 function isBattleCommand(value: unknown): value is BattleCommand {
   if (!isRecord(value) || !isSide(value.owner)) return false;
@@ -73,10 +93,27 @@ export function decodePeerMessage(value: unknown): PeerMessage | null {
         !Array.isArray(value.deck.servants) || value.deck.servants.length !== 3 ||
         !value.deck.servants.every((id) => typeof id === 'string' && id.length > 0 && id.length <= 100) ||
         new Set([...value.deck.troops, ...value.deck.servants]).size !== 8 ||
-        !Array.isArray(value.cardCatalogue) || value.cardCatalogue.length > 32 ||
+        !Array.isArray(value.cardCatalogue) || value.cardCatalogue.length !== 8 ||
         !value.cardCatalogue.every(isCard) ||
         new Set(value.cardCatalogue.map((card) => (card as CardDef).id)).size !== value.cardCatalogue.length
       ) return null;
+      {
+        const catalogue = value.cardCatalogue as CardDef[];
+        const byCardId = new Map(catalogue.map((card) => [card.id, card]));
+        const selectedIds = [...value.deck.troops, ...value.deck.servants] as string[];
+        if (
+          selectedIds.some((id) => !byCardId.has(id)) ||
+          catalogue.some((card) => !selectedIds.includes(card.id)) ||
+          value.deck.troops.some((id) => byCardId.get(id)?.kind !== 'troop' ||
+            byCardId.get(id)?.sourceId !== undefined) ||
+          value.deck.servants.some((id) => byCardId.get(id)?.kind !== 'servant')
+        ) return null;
+        const externalIdentities = value.deck.servants
+          .map((id) => byCardId.get(id)!)
+          .filter((card) => card.sourceId !== undefined)
+          .map((card) => card.sourceId);
+        if (new Set(externalIdentities).size !== externalIdentities.length) return null;
+      }
       return value as unknown as PeerMessage;
     case 'joined':
     case 'snapshot':
