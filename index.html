@@ -88,6 +88,17 @@
               <option value="random">Random legal deck</option>
             </select>
           </label>
+          <details class="balance-lab">
+            <summary>AI Balance Lab · local simulation</summary>
+            <p>Run independent AI-vs-AI matches. Side A uses Normal / Aggressive; Side B uses the selected AI difficulty and personality above. Your live match is not modified.</p>
+            <label class="benchmark-count" for="benchmark-count">Number of matches
+              <input id="benchmark-count" type="number" min="1" max="20" step="1" value="5">
+            </label>
+            <button id="run-benchmark" type="button">Run seeded benchmark</button>
+            <button id="copy-benchmark" type="button" disabled>Copy benchmark report</button>
+            <p id="benchmark-status" aria-live="polite">Uses the current match seed as the first seed, then increments for each match.</p>
+            <textarea id="benchmark-output" rows="12" readonly hidden aria-label="AI benchmark report"></textarea>
+          </details>
           <p id="hint">Select a card to deploy, or click one of your Servants to inspect its skill.</p>
           <div id="servant-actions" class="servant-actions" aria-live="polite">Click one of your deployed Servants to inspect its skill.</div>
           <div id="hand" class="hand"></div>
