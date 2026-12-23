@@ -1,0 +1,90 @@
+# FGO Arena — First Loop Playtest Protocol
+
+Version: 0.1.0
+
+This checklist is for the first playable prototype. Passing the TypeScript production build only confirms compilation; it does not prove the match is fun or balanced.
+
+## A. Start-up
+
+- [ ] `npm install` completes.
+- [ ] `npm run dev` opens the arena.
+- [ ] The initial hand contains four cards.
+- [ ] Mana starts at 5 and regenerates to a cap of 10.
+- [ ] The AI starts acting without network access.
+
+## B. Card and economy loop
+
+- [ ] A troop can be selected and deployed in the player's half.
+- [ ] A deployment in the opponent's half is rejected.
+- [ ] Insufficient Mana rejects the deployment without consuming the card.
+- [ ] Playing a troop cycles it to the back of the queue.
+- [ ] The hand refills to four cards when the queue has cards.
+- [ ] A Servant cannot be deployed twice while alive.
+- [ ] A defeated Servant waits 30 seconds, then becomes available in the draw queue.
+- [ ] Training toggle grants the player unlimited Mana; turn it off to restore normal regeneration.
+
+## C. Combat
+
+- [ ] Units move toward the enemy side.
+- [ ] Units acquire and attack enemies in the same lane.
+- [ ] Ranged units stop at their attack range.
+- [ ] Melee units close distance before attacking.
+- [ ] Advantage / disadvantage multipliers are applied.
+- [ ] Berserker deals and receives increased damage against non-Berserkers.
+- [ ] Towers attack units in range.
+- [ ] A destroyed Lane Tower unlocks the enemy Core Tower.
+- [ ] Destroying the Core Tower ends the match.
+
+## D. Servants
+
+- [ ] Vanguard shield skill triggers and shield absorbs damage before HP.
+- [ ] Marksman empowered hit is consumed on the next attack.
+- [ ] Support heals the most injured eligible ally.
+- [ ] Servant NP gauge charges through attacks.
+- [ ] A ready player Servant is marked with a gold indicator.
+- [ ] Clicking a ready player Servant releases its area NP.
+- [ ] AI releases a ready NP when an enemy is close.
+
+## E. Match end
+
+- [ ] At 180 seconds the match enters overtime.
+- [ ] Mana regeneration doubles in overtime.
+- [ ] At 240 seconds tower count is compared.
+- [ ] If tower count is tied, remaining Core HP is compared.
+- [ ] If both are tied, sudden death continues.
+- [ ] Restart creates a fresh match with reset Mana, towers, units, queue, and timers.
+
+## F. Balance observation sheet
+
+For each match, record:
+- Player / AI deck and AI behavior.
+- Winner and match duration.
+- Lane Towers lost by each side.
+- Core HP at match end.
+- Mana wasted at cap (estimate).
+- Number of deployments by card.
+- Servant deployment count, deaths, and survival duration.
+- NP activations.
+- Most important turning point.
+- Any unit that appears mandatory, useless, or oppressive.
+
+Do not change several unrelated values after one match. Identify the dominant problem, change one variable group, then replay the same matchup and a counter-matchup.
+
+## G. First balance questions
+
+1. Do 3-cost troops provide enough value compared with 4- and 5-cost cards?
+2. Does Archer/Caster range create safe tower damage without making melee irrelevant?
+3. Does Berserker's 1.20 dealt / received multiplier create meaningful risk?
+4. Can towers defend without making pushes impossible?
+5. Does the 30-second Servant respawn create meaningful downtime?
+6. Is 4 NP gauge per Servant hit too slow or too fast?
+7. Does the AI spend Mana too quickly or leave too much unused?
+
+## Known prototype limitations
+
+- The initial deck is fixed to five troop classes plus three generic Servants; there is no deck-builder UI yet.
+- Only one baseline AI behavior and difficulty are implemented; personality and difficulty tiers are design targets.
+- Skills trigger automatically; manual skill targeting is not implemented.
+- NP presentation is a placeholder area effect; the cinematic left/right cut-in is not implemented.
+- Atlas Academy data is documented as a future mapping source but is not yet imported.
+- Online multiplayer and deployment are not implemented.
