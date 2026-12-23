@@ -23,7 +23,7 @@ export type ServantCardId = (typeof SERVANT_CARD_IDS)[number];
 
 export type DeckConfig = {
   troops: TroopCardId[];
-  servants: ServantCardId[];
+  servants: string[];
 };
 
 export const DEFAULT_DECK: DeckConfig = {
@@ -58,8 +58,12 @@ function validateSelection<T extends string>(
 export function validateDeck(deck: DeckConfig): DeckValidation {
   const errors = [
     ...validateSelection('troop', deck.troops, TROOP_CARD_IDS, 5),
-    ...validateSelection('Servant', deck.servants, SERVANT_CARD_IDS, 3),
   ];
+  if (deck.servants.length !== 3) errors.push('Choose exactly 3 Servant cards.');
+  if (new Set(deck.servants).size !== deck.servants.length) errors.push('Servant cards must be unique.');
+  if (deck.servants.some((id) => !SERVANT_CARD_IDS.includes(id as ServantCardId) && !/^atlas-(NA|JP)-\\d+$/.test(id))) {
+    errors.push('Unknown Servant card detected.');
+  }
   return { valid: errors.length === 0, errors };
 }
 
