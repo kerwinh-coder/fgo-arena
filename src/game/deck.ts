@@ -1,3 +1,5 @@
+import { isKnownServantCardId } from './cards';
+
 export const TROOP_CARD_IDS = [
   'saber',
   'archer',
@@ -61,7 +63,7 @@ export function validateDeck(deck: DeckConfig): DeckValidation {
   ];
   if (deck.servants.length !== 3) errors.push('Choose exactly 3 Servant cards.');
   if (new Set(deck.servants).size !== deck.servants.length) errors.push('Servant cards must be unique.');
-  if (deck.servants.some((id) => !SERVANT_CARD_IDS.includes(id as ServantCardId) && !/^atlas-(NA|JP)-\\d+$/.test(id))) {
+  if (deck.servants.some((id) => !isKnownServantCardId(id))) {
     errors.push('Unknown Servant card detected.');
   }
   return { valid: errors.length === 0, errors };
