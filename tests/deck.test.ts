@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { registerExternalServants } from '../src/game/cards';
 import {
+  createAiDeck,
   createDrawQueue,
   createRandomDeck,
   DEFAULT_DECK,
@@ -86,6 +87,21 @@ describe('hand and draw queue cycle', () => {
 describe('seeded deck shuffling', () => {
   it('produces the same order for the same seed', () => {
     expect(createDrawQueue(DEFAULT_DECK, 12345)).toEqual(createDrawQueue(DEFAULT_DECK, 12345));
+  });
+
+  it('supports default and mirror AI deck modes', () => {
+    const playerDeck: DeckConfig = {
+      troops: ['rider', 'archer', 'lancer', 'assassin', 'berserker'],
+      servants: ['dragoon', 'courier', 'shade'],
+    };
+    expect(createAiDeck('default', playerDeck, 123)).toEqual(DEFAULT_DECK);
+    expect(createAiDeck('mirror', playerDeck, 123)).toEqual(playerDeck);
+  });
+
+  it('uses a seeded legal deck for random AI mode', () => {
+    const first = createAiDeck('random', DEFAULT_DECK, 7654);
+    expect(first).toEqual(createAiDeck('random', DEFAULT_DECK, 7654));
+    expect(validateDeck(first).valid).toBe(true);
   });
 
   it('generates a valid reproducible AI deck from a seed', () => {
