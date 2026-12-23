@@ -95,6 +95,28 @@ describe('framework-independent BattleSimulation', () => {
     expect(match.events.some((event) => event.startsWith('AI deployed'))).toBe(true);
   });
 
+  it('supports deterministic AI-vs-AI matches with independent side profiles', () => {
+    const match = createInitialMatch(DEFAULT_DECK, DEFAULT_DECK, 1234);
+    for (const player of match.players) {
+      player.hand = ['rider', 'saber'];
+      player.queue = [];
+      player.mana = 10;
+    }
+
+    const simulation = new BattleSimulation(match, 'normal');
+    simulation.aiControlledSides = [0, 1];
+    simulation.aiProfiles = {
+      0: { difficulty: 'normal', personality: 'aggressive' },
+      1: { difficulty: 'normal', personality: 'balanced' },
+    };
+
+    for (let tick = 0; tick < 22; tick += 1) simulation.step(0.05);
+
+    expect(match.units.filter((unit) => unit.owner === 0).map((unit) => unit.card.id)).toEqual(['rider']);
+    expect(match.units.filter((unit) => unit.owner === 1).map((unit) => unit.card.id)).toEqual(['saber']);
+    expect(match.units.every((unit) => unit.y >= 0 && unit.y <= 700)).toBe(true);
+  });
+
   it('uses the selected AI personality when choosing which card to deploy', () => {
     const aiDeck = {
       troops: ['rider', 'saber', 'lancer', 'archer', 'caster'],
