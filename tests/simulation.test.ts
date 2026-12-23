@@ -122,3 +122,15 @@ it('ends immediately if a Core is already destroyed before the next tick', () =>
   expect(match.winner).toBe(0);
   expect(match.time).toBe(0);
 });
+
+it('replays the same fixed-step sequence identically from the same seed', () => {
+  const first = createInitialMatch(DEFAULT_DECK, DEFAULT_DECK, 98765);
+  const second = createInitialMatch(DEFAULT_DECK, DEFAULT_DECK, 98765);
+  const firstSimulation = new BattleSimulation(first);
+  const secondSimulation = new BattleSimulation(second);
+  for (let tick = 0; tick < 80; tick += 1) {
+    firstSimulation.step(0.05);
+    secondSimulation.step(0.05);
+  }
+  expect(first).toEqual(second);
+});
