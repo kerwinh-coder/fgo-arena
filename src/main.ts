@@ -71,6 +71,7 @@ class Arena extends Phaser.Scene{
  }
 
  update(_:number,delta:number){
+  this.npEffects=this.npEffects.map(effect=>({...effect,age:effect.age+Math.max(0,delta)/1000})).filter(effect=>effect.age<0.65);
   if(this.match.phase==='ended') {this.draw();return;}
   this.acc+=Math.min(delta,100);
   while(this.acc>=50){this.step(.05);this.acc-=50;}
@@ -80,7 +81,6 @@ class Arena extends Phaser.Scene{
  step(dt:number){
   if(this.match.phase==='ended')return;
   const m=this.match;m.time+=dt;
-  this.npEffects=this.npEffects.map(effect=>({...effect,age:effect.age+dt})).filter(effect=>effect.age<0.65);
   if(m.time>=180&&m.phase==='battle'){m.phase='overtime';m.events.unshift('Overtime! Mana regeneration doubled.');}
   for(const p of m.players)p.mana=regenerateMana(p.mana,dt,m.phase==='overtime');if(this.training)m.players[0].mana=10;
   if(m.time>=240&&m.time-dt<240&&m.phase==='overtime'){
