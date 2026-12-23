@@ -26,10 +26,10 @@ describe('shareable match reports', () => {
     expect(report).toContain('- AI deck mode: mirror');
     expect(report).toContain('Troops: Archer, Berserker, Caster, Lancer, Saber');
     expect(report).toContain('Servants: Marksman, Support, Vanguard');
-    const shareCodes = report.match(/Deck share code: (FGOA1:[^\\n]+)/g) ?? [];
-    expect(shareCodes).toHaveLength(2);
-    for (const line of shareCodes) {
-      const decoded = decodeDeckCode(line.replace('Deck share code: ', ''));
+    const shareCodeLines = report.split('\\n').filter((line) => line.startsWith('Deck share code: '));
+    expect(shareCodeLines).toHaveLength(2);
+    for (const line of shareCodeLines) {
+      const decoded = decodeDeckCode(line.slice('Deck share code: '.length));
       expect(decoded.valid).toBe(true);
     }
   });
