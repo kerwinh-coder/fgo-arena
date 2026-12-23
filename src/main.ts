@@ -60,6 +60,8 @@ class Arena extends Phaser.Scene{
   (document.getElementById('load-atlas') as HTMLButtonElement).disabled=active;
   (document.getElementById('ai-difficulty') as HTMLSelectElement).disabled=active;
   (document.getElementById('training') as HTMLButtonElement).disabled=active;
+  (document.getElementById('join-code') as HTMLInputElement).disabled=active;
+  document.querySelectorAll<HTMLInputElement>('#troop-options input,#servant-options input').forEach(input=>input.disabled=active);
  }
  hostRoom(){
   if(this.peer)return;
