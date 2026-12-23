@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiDecisionInterval, chooseThreatLane, scoreAiCard } from '../src/game/ai';
+import { aiDecisionInterval, chooseThreatLane, scoreAiCard, shouldUseNoblePhantasm } from '../src/game/ai';
 
 const lancer = { cost: 3, kind: 'troop' as const, role: 'anti-ranged', cls: 'Lancer' as const };
 const saber = { cost: 3, kind: 'troop' as const, role: 'balanced melee', cls: 'Saber' as const };
@@ -41,5 +41,25 @@ describe('AI difficulty', () => {
 
   it('breaks equal lane pressure deterministically toward the left lane', () => {
     expect(chooseThreatLane([])).toBe(0);
+  });
+});
+
+describe('AI Noble Phantasm policy', () => {
+  it('requires a multi-target opportunity on Easy', () => {
+    expect(shouldUseNoblePhantasm('easy', 1, 0)).toBe(false);
+    expect(shouldUseNoblePhantasm('easy', 2, 0)).toBe(true);
+    expect(shouldUseNoblePhantasm('easy', 0, 1)).toBe(false);
+  });
+
+  it('uses NP against one enemy or a valid tower on Normal and Hard', () => {
+    expect(shouldUseNoblePhantasm('normal', 1, 0)).toBe(true);
+    expect(shouldUseNoblePhantasm('normal', 0, 1)).toBe(true);
+    expect(shouldUseNoblePhantasm('hard', 1, 0)).toBe(true);
+    expect(shouldUseNoblePhantasm('hard', 0, 1)).toBe(true);
+  });
+
+  it('holds NP when there is no nearby value', () => {
+    expect(shouldUseNoblePhantasm('normal', 0, 0)).toBe(false);
+    expect(shouldUseNoblePhantasm('hard', 0, 0)).toBe(false);
   });
 });
