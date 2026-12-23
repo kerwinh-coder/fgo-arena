@@ -150,10 +150,19 @@ class Arena extends Phaser.Scene{
    this.connection=null;
    if(this.networkRole==='offline')return;
    this.networkReady=false;
-   if(role==='host'){this.remoteDeck=null;this.inboundMessageLimiter.reset();this.inboundCommandLimiter.reset();this.guestCommandSequence.reset();this.setOnlineStatus('Friend disconnected. Room remains open for another guest.');}
-   else this.setOnlineStatus('Connection lost. Leave the room to return to local play.');
+   if(role==='host'){
+    this.remoteDeck=null;this.inboundMessageLimiter.reset();this.inboundCommandLimiter.reset();this.guestCommandSequence.reset();
+    this.setOnlineStatus('Friend disconnected. Room remains open for another guest.');
+   }else{
+    this.leaveRoom();
+    this.setOnlineStatus('Friend connection lost. Returned to local AI play.');
+   }
   });
-  connection.on('error',(error)=>{if(this.connection===connection)this.setOnlineStatus(`Room connection error: ${error.message}`);});
+  connection.on('error',(error)=>{
+   if(this.connection!==connection)return;
+   this.setOnlineStatus(`Room connection error: ${error.message}. Closing the unstable data channel.`);
+   connection.close();
+  });
  }
  handleHostMessage(message:PeerMessage){
   if(this.networkRole!=='host')return;
