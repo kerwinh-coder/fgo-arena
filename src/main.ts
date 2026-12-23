@@ -62,7 +62,7 @@ class Arena extends Phaser.Scene{
   }
   const lane=(x<400?0:1) as 0|1;
   const card=byId(this.selected);
-  const validation=this.simulation.deploy(0,card,lane,clamp(x,140,660),clamp(y,380,660));
+  const validation=this.simulation.deploy(0,card,lane,clamp(x,140,660),clamp(y,380,660),y);
   if(!validation.valid){this.log(validation.reason||'Invalid deployment.');return;}
   this.selected=null;this.refreshUi();
  }
