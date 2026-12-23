@@ -165,9 +165,12 @@ class Arena extends Phaser.Scene{
   });
   connection.on('data',(data)=>{
    if(this.connection!==connection)return;
-   if(role==='host'&&!this.inboundMessageLimiter.tryAcquire(performance.now())){
-    this.setOnlineStatus('Friend exceeded the room message rate limit. Connection closed.');
-    connection.close();this.remoteDeck=null;this.networkReady=false;this.inboundMessageLimiter.reset();this.inboundCommandLimiter.reset();return;
+   if(!this.inboundMessageLimiter.tryAcquire(performance.now())){
+    this.setOnlineStatus('Peer exceeded the inbound room message rate limit. Connection closed.');
+    if(role==='host')this.remoteDeck=null;
+    this.networkReady=false;
+    this.inboundMessageLimiter.reset();this.inboundCommandLimiter.reset();this.guestCommandSequence.reset();
+    connection.close();return;
    }
    const message=decodePeerMessage(data);
    if(!message){connection.send({type:'error',protocolVersion:PEER_PROTOCOL_VERSION,message:'Invalid room message.'} satisfies PeerMessage);return;}
