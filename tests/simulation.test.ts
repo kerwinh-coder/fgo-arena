@@ -158,3 +158,25 @@ it('does not let a unit act after it is defeated earlier in the same tick', () =
   expect(match.units.map((unit) => unit.id)).toContain(attacker.id);
   expect(match.units.map((unit) => unit.id)).not.toContain(defender.id);
 });
+
+it('survives a long deterministic AI simulation without invalid numeric state', () => {
+  const match = createInitialMatch(DEFAULT_DECK, DEFAULT_DECK, 24680);
+  const simulation = new BattleSimulation(match, 'hard');
+  for (let tick = 0; tick < 1200 && match.phase !== 'ended'; tick += 1) {
+    simulation.step(0.05);
+  }
+  for (const player of match.players) {
+    expect(Number.isFinite(player.mana)).toBe(true);
+    expect(player.mana).toBeGreaterThanOrEqual(0);
+    expect(player.mana).toBeLessThanOrEqual(10);
+  }
+  for (const unit of match.units) {
+    expect(Number.isFinite(unit.x)).toBe(true);
+    expect(Number.isFinite(unit.y)).toBe(true);
+    expect(Number.isFinite(unit.hp)).toBe(true);
+    expect(Number.isFinite(unit.np)).toBe(true);
+  }
+  for (const tower of match.towers) {
+    expect(Number.isFinite(tower.hp)).toBe(true);
+  }
+});
