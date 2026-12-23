@@ -40,7 +40,7 @@ class Arena extends Phaser.Scene{
   document.getElementById('load-atlas')!.addEventListener('click',()=>void this.loadAtlasRoster());
   document.getElementById('atlas-filter')!.addEventListener('input',()=>{this.captureDeckDraft();this.renderAtlasRoster();this.renderDeckBuilder();});
   document.getElementById('ai-difficulty')!.addEventListener('change',(event)=>{this.aiDifficulty=(event.target as HTMLSelectElement).value as AiDifficulty;this.simulation.aiDifficulty=this.aiDifficulty;this.log(`AI difficulty: ${this.aiDifficulty}.`);});
-  document.getElementById('restart')!.addEventListener('click',()=>{if(this.networkRole==='guest'){this.setOnlineStatus('The host controls match restart.');return;}if(this.networkRole==='host'&&this.remoteDeck){this.startHostMatch();return;}this.resetMatch();this.selected=null;this.refreshUi();});
+  document.getElementById('restart')!.addEventListener('click',()=>{if(this.networkRole==='guest'){this.setOnlineStatus('The host controls match restart.');return;}if(this.networkRole==='host'){if(this.remoteDeck)this.startHostMatch();else this.setOnlineStatus('Waiting for a friend to join your room.');return;}this.resetMatch();this.selected=null;this.refreshUi();});
   document.getElementById('host-room')!.addEventListener('click',()=>this.hostRoom());
   document.getElementById('join-room')!.addEventListener('click',()=>this.joinRoom());
   document.getElementById('leave-room')!.addEventListener('click',()=>this.leaveRoom());
