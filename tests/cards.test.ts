@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allCards, byId, servants, troopCards } from '../src/game/cards';
+import { allCards, byId, isKnownServantCardId, registerExternalServants, servants, troopCards } from '../src/game/cards';
 
 describe('card catalogue', () => {
   it('contains seven basic troops and seven generic Servant templates', () => {
@@ -31,4 +31,20 @@ describe('card catalogue', () => {
     expect(byId('shade').cls).toBe('Assassin');
     expect(() => byId('not-a-card')).toThrow('Unknown card id');
   });
+});
+
+it('registers Atlas Servants using class-matched prototype combat values', () => {
+  registerExternalServants([
+    { id: 777, name: 'Atlas Lancer Example', className: 'Lancer', rarity: 5 },
+  ], 'JP');
+  const card = byId('atlas-JP-777');
+  const template = byId('dragoon');
+  expect(card.name).toBe('Atlas Lancer Example');
+  expect(card.cls).toBe('Lancer');
+  expect(card.hp).toBe(template.hp);
+  expect(card.damage).toBe(template.damage);
+  expect(card.sourceId).toBe(777);
+  expect(card.sourceRegion).toBe('JP');
+  expect(card.rarity).toBe(5);
+  expect(isKnownServantCardId('atlas-JP-777')).toBe(true);
 });
