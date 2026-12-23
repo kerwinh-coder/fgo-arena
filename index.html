@@ -94,6 +94,11 @@
           <div class="actions">
             <button id="restart">Restart match</button>
             <button id="training">Training: OFF</button>
+            <button id="copy-report" type="button">Copy match report</button>
+          </div>
+          <div class="report-tools">
+            <p id="report-status" aria-live="polite">Copy the seed, decks, tower state, and recent events for a reproducible bug report.</p>
+            <textarea id="report-output" rows="8" readonly hidden aria-label="Generated match report"></textarea>
           </div>
           <h3>Battle log</h3>
           <ol id="log"></ol>
