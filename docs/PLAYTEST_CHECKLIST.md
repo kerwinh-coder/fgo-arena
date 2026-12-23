@@ -72,6 +72,7 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 - [ ] Player NP cut-ins enter from the right; AI NP cut-ins enter from the left.
 - [ ] NP impact rings render without pausing the battle simulation.
 - [ ] AI evaluates every ready Servant and uses NP according to its difficulty policy.
+- [ ] AI healing NP waits for injured allies; AI shield NP waits for nearby enemy pressure and a friendly group.
 
 ## E. Match end
 
