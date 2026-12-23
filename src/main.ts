@@ -97,6 +97,15 @@ class Arena extends Phaser.Scene{
    const detail=document.createElement('small');detail.textContent=`${option.cls} · ${option.detail}`;
    name.append(detail);label.append(input,name);servantRoot.append(label);
   }
+  for(const input of document.querySelectorAll<HTMLInputElement>('#troop-options input,#servant-options input'))input.addEventListener('change',()=>this.updateDeckStatus());
+  this.updateDeckStatus();
+ }
+ updateDeckStatus(){
+  const troopCount=document.querySelectorAll('#troop-options input:checked').length;
+  const servantCount=document.querySelectorAll('#servant-options input:checked').length;
+  const status=document.getElementById('deck-status')!;
+  status.textContent=`Troops ${troopCount}/5 · Servants ${servantCount}/3`;
+  status.classList.toggle('ready',troopCount===5&&servantCount===3);
  }
  applyDeck(){
   const troops=Array.from(document.querySelectorAll<HTMLInputElement>('#troop-options input:checked')).map(input=>input.value) as DeckConfig['troops'];
