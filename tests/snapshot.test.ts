@@ -120,6 +120,24 @@ describe('versioned match snapshots', () => {
     expect(restored.units[0].card.hp).toBe(byId('saber').hp);
   });
 
+  it('rejects spoofed built-in catalogue definitions and unreferenced Atlas cards', () => {
+    const baseline = JSON.parse(serializeMatchSnapshot(createInitialMatch(DEFAULT_DECK)));
+
+    const spoofedBuiltin = structuredClone(baseline);
+    spoofedBuiltin.cardCatalogue.find((card: { id: string }) => card.id === 'saber').hp = 99_999;
+    expect(validateMatchSnapshot(spoofedBuiltin)).toBe(false);
+
+    const extraAtlas = structuredClone(baseline);
+    extraAtlas.cardCatalogue.push({
+      ...byId('vanguard'),
+      id: 'atlas-NA-8765',
+      name: 'Unselected Atlas Servant',
+      sourceId: 8765,
+      sourceRegion: 'NA',
+    });
+    expect(validateMatchSnapshot(extraAtlas)).toBe(false);
+  });
+
   it('rejects unsupported snapshot schema versions', () => {
     const envelope = JSON.parse(serializeMatchSnapshot(createInitialMatch(DEFAULT_DECK)));
     envelope.schemaVersion = 2;
