@@ -61,6 +61,8 @@ export async function fetchAtlasServants(
     for (const className of ATLAS_CLASS_NAMES.slice(index, index + 2)) {
       url.searchParams.append('className', className);
     }
+    url.searchParams.append('type', 'normal');
+    url.searchParams.append('type', 'heroine');
     if (region === 'JP') url.searchParams.set('lang', 'en');
 
     const response = await fetch(url, {
