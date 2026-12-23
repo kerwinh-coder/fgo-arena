@@ -42,6 +42,21 @@
                 <button id="import-deck-code" type="button">Import code</button>
               </div>
               <p id="deck-code-status" aria-live="polite">Importing a code only changes the draft; click Apply deck when ready.</p>
+              <div class="preset-tools" aria-label="Local deck presets">
+                <label for="deck-preset-slot">Browser-local preset
+                  <select id="deck-preset-slot">
+                    <option value="1">Slot 1</option>
+                    <option value="2">Slot 2</option>
+                    <option value="3">Slot 3</option>
+                  </select>
+                </label>
+                <div class="preset-actions">
+                  <button id="save-deck-preset" type="button">Save draft</button>
+                  <button id="load-deck-preset" type="button">Load draft</button>
+                  <button id="delete-deck-preset" type="button">Delete</button>
+                </div>
+                <p id="deck-preset-status" aria-live="polite">Presets are stored only in this browser. Loading changes the draft, not the active match.</p>
+              </div>
             </section>
             <section class="atlas-panel">
               <h3>Atlas Academy roster</h3>
