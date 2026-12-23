@@ -5,7 +5,7 @@ import { byId, getCardDefinitions, registerCardDefinitions, registerExternalServ
 import { DEFAULT_DECK, type DeckConfig, validateDeck } from './game/deck';
 import { createInitialMatch, type Match, type Side } from './game/state';
 import { BattleSimulation } from './game/simulation';
-import type { AiDifficulty } from './game/ai';
+import type { AiDifficulty, AiPersonality } from './game/ai';
 import type { NoblePhantasmActivation } from './game/noble-phantasm';
 import type { BattleCommand } from './game/commands';
 import { PEER_PROTOCOL_VERSION, decodePeerMessage, type PeerMessage } from './game/networkProtocol';
@@ -19,7 +19,7 @@ class Arena extends Phaser.Scene{
  graphics!:Phaser.GameObjects.Graphics; ui!:HTMLElement;
  npEffects:{x:number;y:number;age:number;owner:Side}[]=[];
  atlasServants:AtlasServant[]=[]; atlasDeckOptions:{id:string;servant:AtlasServant;region:AtlasRegion}[]=[]; atlasAbort:AbortController|null=null;
- aiDifficulty:AiDifficulty='normal';
+ aiDifficulty:AiDifficulty='normal';aiPersonality:AiPersonality='balanced';
  networkRole:'offline'|'host'|'guest'='offline';networkReady=false;localSide:Side=0;peer:Peer|null=null;connection:DataConnection|null=null;remoteDeck:DeckConfig|null=null;snapshotTimer=0;finalSnapshotSent=false;
  playerDeck:DeckConfig={troops:[...DEFAULT_DECK.troops],servants:[...DEFAULT_DECK.servants]};
  draftTroops:string[]=[...DEFAULT_DECK.troops];draftServants:string[]=[...DEFAULT_DECK.servants];
@@ -59,6 +59,7 @@ class Arena extends Phaser.Scene{
   (document.getElementById('apply-deck') as HTMLButtonElement).disabled=active;
   (document.getElementById('load-atlas') as HTMLButtonElement).disabled=active;
   (document.getElementById('ai-difficulty') as HTMLSelectElement).disabled=active;
+  (document.getElementById('ai-personality') as HTMLSelectElement).disabled=active;
   (document.getElementById('training') as HTMLButtonElement).disabled=active;
   (document.getElementById('join-code') as HTMLInputElement).disabled=active;
   document.querySelectorAll<HTMLInputElement>('#troop-options input,#servant-options input').forEach(input=>input.disabled=active);
@@ -154,6 +155,7 @@ class Arena extends Phaser.Scene{
   if(!this.remoteDeck)return;
   this.match=createInitialMatch(this.playerDeck,this.remoteDeck,Date.now()>>>0);
   this.simulation=new BattleSimulation(this.match,this.aiDifficulty);
+  this.simulation.aiPersonality=this.aiPersonality;
   this.simulation.aiEnabled=false;this.simulation.training=false;
   this.localSide=0;this.npEffects=[];this.acc=0;this.snapshotTimer=0;this.finalSnapshotSent=false;this.selected=null;
   this.refreshUi();
