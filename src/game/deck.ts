@@ -58,6 +58,8 @@ export function createRandomDeck(seed: number): DeckConfig {
   return deck;
 }
 
+export type AiDeckMode = 'default' | 'mirror' | 'random';
+
 export type DeckValidation = {
   valid: boolean;
   errors: string[];
@@ -119,6 +121,12 @@ export function createDrawQueue(deck: DeckConfig, seed?: number): string[] {
     [queue[index], queue[swapIndex]] = [queue[swapIndex], queue[index]];
   }
   return queue;
+}
+
+export function createAiDeck(mode: AiDeckMode, playerDeck: DeckConfig, seed: number): DeckConfig {
+  if (mode === 'mirror') return { troops: [...playerDeck.troops], servants: [...playerDeck.servants] };
+  if (mode === 'random') return createRandomDeck(seed);
+  return { troops: [...DEFAULT_DECK.troops], servants: [...DEFAULT_DECK.servants] };
 }
 
 export type DeckCycleResult = {
