@@ -14,8 +14,9 @@ export function validateDeployment(
   owner: Side = 0,
   deploymentLine = 350,
 ): CommandValidation {
+  if (!Number.isFinite(y)) return { valid: false, reason: 'Invalid deployment coordinates.' };
   if (!player.hand.includes(card.id)) return { valid: false, reason: 'That card is not in your hand.' };
-  if ((owner === 0 && y < deploymentLine) || (owner === 1 && y > deploymentLine)) {
+  if ((owner === 0 && (y < deploymentLine || y > 700)) || (owner === 1 && (y < 0 || y > deploymentLine))) {
     return { valid: false, reason: owner === 0 ? 'Deploy only on your lower half.' : 'Deploy only on your upper half.' };
   }
   if (player.mana < card.cost) return { valid: false, reason: 'Not enough Mana.' };
@@ -36,6 +37,10 @@ export function applyDeployment(
   validationY = y,
 ): CommandValidation {
   if (match.phase === 'ended') return { valid: false, reason: 'The match has ended.' };
+  if (!Number.isFinite(x) || x < 140 || x > 660 || (lane === 0 && x >= 400) || (lane === 1 && x < 400)) {
+    return { valid: false, reason: 'Invalid lane coordinates.' };
+  }
+  if (!Number.isFinite(y)) return { valid: false, reason: 'Invalid deployment coordinates.' };
   const player = match.players[owner];
   const validation = validateDeployment(player, card, validationY, owner);
   if (!validation.valid) return validation;
