@@ -55,6 +55,7 @@ class Arena extends Phaser.Scene{
  newMatch(deck:DeckConfig=this.playerDeck):Match{const seed=this.readMatchSeed();return createInitialMatch(deck,createAiDeck(this.aiDeckMode,deck,seed^0x9e3779b9),seed);}
  create(){
   this.graphics=this.add.graphics();this.ui=document.getElementById('hand')!;
+  (document.getElementById('match-seed') as HTMLInputElement).value=String(this.match.seed);
   this.add.text(400,12,'OPPONENT TERRITORY',{fontFamily:'Arial',fontSize:'10px',color:'#9eb3d3',letterSpacing:3}).setOrigin(.5);
   this.add.text(400,688,'YOUR TERRITORY',{fontFamily:'Arial',fontSize:'10px',color:'#9eb3d3',letterSpacing:3}).setOrigin(.5);
   this.add.text(400,350,'RIVER',{fontFamily:'Arial',fontSize:'8px',color:'#d4e8ff',letterSpacing:2}).setOrigin(.5);
