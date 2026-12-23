@@ -38,7 +38,7 @@ The **Share / import deck** tools create a versioned `FGOA1:` code from the curr
 
 ## AI Balance Lab
 
-Open **AI Balance Lab** in the battle controls and run 1–20 seeded AI-vs-AI matches. Side A uses Normal / Aggressive; Side B uses the selected AI difficulty and personality. Deck creation follows your current deck and AI deck mode. The benchmark runs in a separate simulation, uses the current deck-builder draft and selected AI deck mode, reports progress, per-match deck compositions, outcomes, per-side skill usage, and tower / Core health, and can export a Markdown summary without changing the live match. Re-run the same base seed to reproduce the same batch. This is a local heuristic comparison tool, not a statistically complete balance certification.
+Open **AI Balance Lab** in the battle controls and run 1–20 seeded AI-vs-AI matches. Side A uses Normal / Aggressive; Side B uses the selected AI difficulty and personality. The benchmark uses the current deck-builder draft and AI deck mode in a separate simulation. Each seed runs a paired set: A starts lower, then A starts upper with the exact same deck pair and seed. Reports include per-match deck compositions, outcomes, per-side skill usage, tower / Core health, and aggregate metrics; they can be copied as Markdown without changing the live match. Re-run the same base seed to reproduce the same batch. This is a local heuristic comparison tool, not a statistically complete balance certification.
 
 ## Documents
 
