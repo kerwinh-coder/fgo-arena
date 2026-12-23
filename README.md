@@ -46,7 +46,7 @@ npm run preview
 - Phaser 3 + TypeScript browser prototype is in place.
 - Two-lane arena, towers, Mana, card cycling, troop movement, targeting, class modifiers, Servant skills, NP charge/release, Servant respawn, local AI, match timer, overtime, result and restart are implemented as the first playable loop.
 - A GitHub Actions build workflow runs `npm run build`.
-- Latest checked build: **passed** (GitHub Actions run #4).
+- Latest checked build: **passed** (GitHub Actions run #4); Pages deployment workflow added afterwards.
 
 This is a first implementation, not a balanced release. The current deck is fixed, AI has one baseline behavior, visual effects are placeholders, and the game has not yet been validated through human playtests.
 
@@ -54,10 +54,11 @@ This is a first implementation, not a balanced release. The current deck is fixe
 
 - No deck-builder UI yet; the prototype uses a fixed five-troop / three-Servant deck.
 - No selectable AI difficulty or tactical personality yet.
-- Skills currently trigger automatically.
+- Skills currently trigger automatically; Vanguard shield lasts 4 seconds, Marksman empowers its next hit, and Support heals the most injured ally.
 - Noble Phantasm cut-in presentation is not implemented.
 - Atlas Academy data mapping is documented but not yet connected.
-- Online multiplayer and public deployment are not implemented.
+- GitHub Pages deployment is configured through Actions; first deployment is pending workflow completion.
+- Online multiplayer is not implemented.
 
 ## Technology direction
 
