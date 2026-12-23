@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { Peer, type DataConnection } from 'peerjs';
 import './style.css';
 import { byId, getCardDefinitions, registerCardDefinitions, registerExternalServants, servants, troopCards } from './game/cards';
-import { DEFAULT_DECK, type DeckConfig, validateDeck } from './game/deck';
+import { createRandomDeck, DEFAULT_DECK, type DeckConfig, validateDeck } from './game/deck';
 import { createInitialMatch, type Match, type Side } from './game/state';
 import { BattleSimulation } from './game/simulation';
 import type { AiDifficulty, AiPersonality } from './game/ai';
@@ -19,7 +19,7 @@ class Arena extends Phaser.Scene{
  graphics!:Phaser.GameObjects.Graphics; ui!:HTMLElement; unitLabels=new Map<number,Phaser.GameObjects.Text>();
  npEffects:{x:number;y:number;age:number;owner:Side;effectType:NoblePhantasmEffect}[]=[];
  atlasServants:AtlasServant[]=[]; atlasDeckOptions:{id:string;servant:AtlasServant;region:AtlasRegion}[]=[]; atlasAbort:AbortController|null=null;
- aiDifficulty:AiDifficulty='normal';aiPersonality:AiPersonality='balanced';
+ aiDifficulty:AiDifficulty='normal';aiPersonality:AiPersonality='balanced';aiDeckMode:'default'|'mirror'|'random'='default';
  networkRole:'offline'|'host'|'guest'='offline';networkReady=false;localSide:Side=0;peer:Peer|null=null;connection:DataConnection|null=null;remoteDeck:DeckConfig|null=null;snapshotTimer=0;finalSnapshotSent=false;
  playerDeck:DeckConfig={troops:[...DEFAULT_DECK.troops],servants:[...DEFAULT_DECK.servants]};
  draftTroops:string[]=[...DEFAULT_DECK.troops];draftServants:string[]=[...DEFAULT_DECK.servants];
@@ -33,7 +33,7 @@ class Arena extends Phaser.Scene{
   this.npEffects=[];this.acc=0;
   const overlay=document.getElementById('np-cutin');if(overlay)overlay.innerHTML='';
  }
- newMatch(deck:DeckConfig=this.playerDeck):Match{return createInitialMatch(deck,DEFAULT_DECK,Date.now()>>>0);}
+ newMatch(deck:DeckConfig=this.playerDeck):Match{const seed=Date.now()>>>0;const aiDeck=this.aiDeckMode==='mirror'?{troops:[...deck.troops],servants:[...deck.servants]}:this.aiDeckMode==='random'?createRandomDeck(seed^0x9e3779b9):DEFAULT_DECK;return createInitialMatch(deck,aiDeck,seed);}
  create(){
   this.graphics=this.add.graphics();this.ui=document.getElementById('hand')!;
   this.add.text(400,12,'OPPONENT TERRITORY',{fontFamily:'Arial',fontSize:'10px',color:'#9eb3d3',letterSpacing:3}).setOrigin(.5);
@@ -45,6 +45,7 @@ class Arena extends Phaser.Scene{
   document.getElementById('atlas-filter')!.addEventListener('input',()=>{this.captureDeckDraft();this.renderAtlasRoster();this.renderDeckBuilder();});
   document.getElementById('ai-difficulty')!.addEventListener('change',(event)=>{this.aiDifficulty=(event.target as HTMLSelectElement).value as AiDifficulty;this.simulation.aiDifficulty=this.aiDifficulty;this.log(`AI difficulty: ${this.aiDifficulty}.`);});
   document.getElementById('ai-personality')!.addEventListener('change',(event)=>{this.aiPersonality=(event.target as HTMLSelectElement).value as AiPersonality;this.simulation.aiPersonality=this.aiPersonality;this.log(`AI personality: ${this.aiPersonality}.`);});
+  document.getElementById('ai-deck-mode')!.addEventListener('change',(event)=>{this.aiDeckMode=(event.target as HTMLSelectElement).value as 'default'|'mirror'|'random';this.log(`AI deck mode set to ${this.aiDeckMode}; it applies on the next match.`);});
   document.getElementById('restart')!.addEventListener('click',()=>{if(this.networkRole==='guest'){this.setOnlineStatus('The host controls match restart.');return;}if(this.networkRole==='host'){if(this.remoteDeck)this.startHostMatch();else this.setOnlineStatus('Waiting for a friend to join your room.');return;}this.resetMatch();this.selected=null;this.refreshUi();});
   document.getElementById('host-room')!.addEventListener('click',()=>this.hostRoom());
   document.getElementById('join-room')!.addEventListener('click',()=>this.joinRoom());
@@ -65,6 +66,7 @@ class Arena extends Phaser.Scene{
   (document.getElementById('load-atlas') as HTMLButtonElement).disabled=active;
   (document.getElementById('ai-difficulty') as HTMLSelectElement).disabled=active;
   (document.getElementById('ai-personality') as HTMLSelectElement).disabled=active;
+  (document.getElementById('ai-deck-mode') as HTMLSelectElement).disabled=active;
   (document.getElementById('training') as HTMLButtonElement).disabled=active;
   (document.getElementById('join-code') as HTMLInputElement).disabled=active;
   document.querySelectorAll<HTMLInputElement>('#troop-options input,#servant-options input').forEach(input=>input.disabled=active);
