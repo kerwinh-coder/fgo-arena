@@ -14,6 +14,8 @@ export type CardDef = {
   color: number;
   role: string;
   skill?: 'shield' | 'heal' | 'burst';
+  npType?: 'single' | 'line' | 'heal' | 'shield' | 'area' | 'charge' | 'execute';
+  npName?: string;
   sourceId?: number;
   sourceRegion?: 'NA' | 'JP';
   rarity?: number | null;
@@ -30,13 +32,13 @@ export const troopCards: CardDef[] = [
 ];
 
 export const servants: CardDef[] = [
-  { id: 'vanguard', name: 'Vanguard', kind: 'servant', cls: 'Saber', cost: 5, hp: 2200, damage: 180, interval: 1, range: 42, speed: 45, color: 0x77aaff, role: 'frontline', skill: 'shield' },
-  { id: 'marksman', name: 'Marksman', kind: 'servant', cls: 'Archer', cost: 5, hp: 1500, damage: 230, interval: 1.4, range: 165, speed: 36, color: 0x74c5e8, role: 'ranged', skill: 'burst' },
-  { id: 'support', name: 'Support', kind: 'servant', cls: 'Caster', cost: 5, hp: 1600, damage: 90, interval: 1.5, range: 135, speed: 36, color: 0xc39bff, role: 'healer', skill: 'heal' },
-  { id: 'dragoon', name: 'Dragoon', kind: 'servant', cls: 'Lancer', cost: 5, hp: 1950, damage: 205, interval: 1.1, range: 42, speed: 55, color: 0x55c7a4, role: 'duelist', skill: 'burst' },
-  { id: 'courier', name: 'Courier', kind: 'servant', cls: 'Rider', cost: 5, hp: 1800, damage: 190, interval: 1, range: 42, speed: 72, color: 0xe3b45c, role: 'raider', skill: 'shield' },
-  { id: 'shade', name: 'Shade', kind: 'servant', cls: 'Assassin', cost: 5, hp: 1350, damage: 260, interval: 1.05, range: 38, speed: 62, color: 0x8998b2, role: 'assassin', skill: 'burst' },
-  { id: 'mad-knight', name: 'Mad Knight', kind: 'servant', cls: 'Berserker', cost: 6, hp: 2600, damage: 245, interval: 1.2, range: 42, speed: 48, color: 0xd96875, role: 'bruiser', skill: 'shield' },
+  { id: 'vanguard', name: 'Vanguard', kind: 'servant', cls: 'Saber', cost: 5, hp: 2200, damage: 180, interval: 1, range: 42, speed: 45, color: 0x77aaff, role: 'frontline', skill: 'shield', npType: 'shield', npName: 'Aegis of the Vanguard' },
+  { id: 'marksman', name: 'Marksman', kind: 'servant', cls: 'Archer', cost: 5, hp: 1500, damage: 230, interval: 1.4, range: 165, speed: 36, color: 0x74c5e8, role: 'ranged', skill: 'burst', npType: 'single', npName: "Archer's Verdict" },
+  { id: 'support', name: 'Support', kind: 'servant', cls: 'Caster', cost: 5, hp: 1600, damage: 90, interval: 1.5, range: 135, speed: 36, color: 0xc39bff, role: 'healer', skill: 'heal', npType: 'heal', npName: 'Sanctuary' },
+  { id: 'dragoon', name: 'Dragoon', kind: 'servant', cls: 'Lancer', cost: 5, hp: 1950, damage: 205, interval: 1.1, range: 42, speed: 55, color: 0x55c7a4, role: 'duelist', skill: 'burst', npType: 'line', npName: 'Piercing Gale' },
+  { id: 'courier', name: 'Courier', kind: 'servant', cls: 'Rider', cost: 5, hp: 1800, damage: 190, interval: 1, range: 42, speed: 72, color: 0xe3b45c, role: 'raider', skill: 'shield', npType: 'charge', npName: 'Riding Star' },
+  { id: 'shade', name: 'Shade', kind: 'servant', cls: 'Assassin', cost: 5, hp: 1350, damage: 260, interval: 1.05, range: 38, speed: 62, color: 0x8998b2, role: 'assassin', skill: 'burst', npType: 'execute', npName: 'Silent Requiem' },
+  { id: 'mad-knight', name: 'Mad Knight', kind: 'servant', cls: 'Berserker', cost: 6, hp: 2600, damage: 245, interval: 1.2, range: 42, speed: 48, color: 0xd96875, role: 'bruiser', skill: 'shield', npType: 'area', npName: 'Madness Unleashed' },
 ];
 
 export const allCards: CardDef[] = [...troopCards, ...servants];
