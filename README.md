@@ -14,7 +14,7 @@ Build one complete match loop before expanding the roster:
 6. Win by destroying the enemy Core Tower, or by tower count / Core HP at time limit.
 7. Play against a local AI or create / join an experimental friend room; restart and play again.
 
-A framework-independent `BattleSimulation` runs the fixed-step battle loop; Phaser is the input and presentation layer. PeerJS / WebRTC friend rooms use one host browser as the authoritative simulation, while guests send validated commands and receive versioned snapshots.
+A framework-independent `BattleSimulation` runs the fixed-step battle loop; Phaser is the input and presentation layer. Match seeds make opening hands and seeded AI deck selection reproducible. PeerJS / WebRTC friend rooms use one host browser as the authoritative simulation, while guests send validated, sequenced commands and receive versioned snapshots.
 
 ## Experimental friend match
 
@@ -25,7 +25,11 @@ A framework-independent `BattleSimulation` runs the fixed-step battle loop; Phas
 5. The host plays from the bottom half; the guest plays from the top half. The host browser runs the canonical simulation and sends snapshots to the guest.
 6. Either player can leave; the host can restart the match.
 
-This uses PeerJS Cloud for signaling and a direct WebRTC data channel for match messages. It is an experimental casual-play feature, not a secure competitive service. The host applies a basic 12-command/second burst limit and validates bounded snapshots; a restrictive NAT / firewall can prevent peers from connecting, and there is no dedicated server, reconnect, command sequencing, or anti-cheat.
+This uses PeerJS Cloud for signaling and a direct WebRTC data channel for match messages. It is an experimental casual-play feature, not a secure competitive service. The host limits each peer to 60 inbound messages and 12 battle commands per second, rejects duplicate / stale command sequence numbers, and validates bounded snapshots before restoring them with local card templates. A restrictive NAT / firewall can prevent peers from connecting; there is no dedicated server, reconnect flow, or competitive anti-cheat.
+
+## Reproducible matches
+
+The **Match seed** field displays the current 32-bit seed. Enter a seed and restart to reproduce the same opening draw order and seeded AI deck; use **New random seed** to generate another test case. This is intended for repeatable balance checks and bug reports.
 
 ## Documents
 
@@ -62,7 +66,7 @@ npm run preview
 - GitHub Actions runs `npm run build` and `npm test` on pushes and pull requests.
 - Automated coverage includes class matchup, card catalogue integrity, deck validation/cycling, Atlas card registration, AI heuristics, initial match state, deployment validation, targeting/movement, tower behavior, Servant skills/respawns, NP effects, damage/shields, Core unlock, overtime tiebreaks, Mana regeneration, seeded replay determinism, and long-run simulation stability. Latest confirmed run #365: 174 tests passed across 20 files; dependency audit, production build, and Pages deployment succeeded.
 
-This is an early playable prototype, not a balanced release. The AI opponent still uses a fixed default deck, the simulation is now framework-independent but still needs human playtesting and deeper balance validation, and the game has not yet been validated through human playtests.
+This is an early playable prototype, not a balanced release. The AI has selectable default / mirror / random legal deck modes but does not adapt its deck during a match. The simulation still needs human playtesting and deeper balance validation.
 
 ## Known gaps
 
@@ -73,7 +77,7 @@ This is an early playable prototype, not a balanced release. The AI opponent sti
 - Noble Phantasms have seven class-template effects plus opposing-side text cut-ins and effect-colored impact rings. Selected Atlas Servants display their canonical NP name / description, while gameplay still uses the class-template effect; character-specific mechanics, art, audio, and bespoke animations remain future work.
 - Atlas Academy Basic roster is connected on demand for NA/JP; selected Servants fetch canonical NP display metadata from the Nice API. Portraits/audio, source skill descriptions, character-specific kits, and source-stat conversion remain unimplemented.
 - GitHub Pages is active at https://kerwinh-coder.github.io/fgo-arena/; latest confirmed deployment is run #365.
-- Experimental friend matches use PeerJS Cloud signaling and a direct WebRTC data channel. The host browser is authoritative, enforces a basic inbound command rate limit, and rejects oversized / malformed snapshots. There is no dedicated server, reconnect flow, command sequencing / deduplication, or anti-cheat. NAT / firewall conditions may prevent some peers from connecting.
+- Experimental friend matches use PeerJS Cloud signaling and a direct WebRTC data channel. The host browser is authoritative, applies 60-message/s and 12-command/s inbound limits, rejects duplicate / stale v2 command sequences, and restores snapshots using validated local card definitions. There is no dedicated server, reconnect flow, or competitive anti-cheat. NAT / firewall conditions may prevent some peers from connecting.
 
 ## Technology direction
 
