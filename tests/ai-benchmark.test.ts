@@ -35,6 +35,20 @@ describe('deterministic AI balance benchmark', () => {
     expect(first).toEqual(second);
   });
 
+  it('alternates physical sides while preserving logical profile and deck identities', () => {
+    const normal = runAiDuel(24680, decks(), profiles, 360, false);
+    const swapped = runAiDuel(24680, decks(), profiles, 360, true);
+    const replay = runAiDuel(24680, decks(), profiles, 360, true);
+
+    expect(normal.sideSwapped).toBe(false);
+    expect(swapped.sideSwapped).toBe(true);
+    expect(swapped).toEqual(replay);
+    expect(swapped.decks).toEqual(normal.decks);
+    expect(swapped.skillActivations).toHaveLength(2);
+    expect(swapped.destroyedLaneTowers).toHaveLength(2);
+    expect(swapped.coreHp).toHaveLength(2);
+  });
+
   it('runs batches, reports progress, aggregates wins, and formats a shareable report', async () => {
     const progress: number[] = [];
     const report = await runAiBenchmarkBatch({
@@ -49,6 +63,7 @@ describe('deterministic AI balance benchmark', () => {
     expect(progress).toEqual([1, 2]);
     expect(report.matches).toBe(2);
     expect(report.results.map((result) => result.seed)).toEqual([101, 102]);
+    expect(report.results.map((result) => result.sideSwapped)).toEqual([false, true]);
     expect(report.sideAWins + report.sideBWins + report.draws + report.unfinished).toBe(2);
     expect(report.averageDurationSeconds).toBeGreaterThan(0);
     expect(report.averageDeployments).toBeGreaterThan(0);
@@ -63,7 +78,8 @@ describe('deterministic AI balance benchmark', () => {
     expect(formatted).toContain('easy / aggressive');
     expect(formatted).toContain('hard / defensive');
     expect(formatted).toContain('- Servant skills activated: A ');
-    expect(formatted).toContain('| Seed | Winner | Phase | Duration | Deployments | NP | A Skills | B Skills | A Towers | B Towers | A Core | B Core |');
+    expect(formatted).toContain('| Seed | Side swap | Winner | Phase | Duration | Deployments | NP | A Skills | B Skills | A Towers | B Towers | A Core | B Core |');
+    expect(formatted).toContain('physical lower / upper lanes alternate by match.');
     expect(formatted).toContain('## Decks by seed');
     expect(formatted).toContain('A troops [saber, archer, lancer, caster, berserker]');
   });
