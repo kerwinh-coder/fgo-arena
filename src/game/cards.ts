@@ -75,7 +75,7 @@ export function registerCardDefinitions(definitions: CardDef[]): void {
     if (
       card.kind !== 'servant' ||
       typeof card.sourceId !== 'number' ||
-      !Number.isFinite(card.sourceId) ||
+      !Number.isInteger(card.sourceId) ||
       (card.sourceRegion !== 'NA' && card.sourceRegion !== 'JP') ||
       card.id !== `atlas-${card.sourceRegion}-${card.sourceId}`
     ) continue;
@@ -88,7 +88,7 @@ export function registerCardDefinitions(definitions: CardDef[]): void {
       name: card.name.slice(0, 80),
       sourceId: card.sourceId,
       sourceRegion: card.sourceRegion,
-      rarity: card.rarity ?? null,
+      rarity: typeof card.rarity === 'number' && Number.isFinite(card.rarity) ? card.rarity : null,
     });
   }
 }
