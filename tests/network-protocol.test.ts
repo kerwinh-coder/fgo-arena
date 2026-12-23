@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { byId } from '../src/game/cards';
 import { PEER_PROTOCOL_VERSION, decodePeerMessage } from '../src/game/networkProtocol';
+
+const defaultCardIds = ['saber', 'archer', 'lancer', 'rider', 'caster', 'vanguard', 'marksman', 'support'];
+const defaultCatalogue = () => defaultCardIds.map((id) => ({ ...byId(id) }));
 
 describe('Peer room protocol', () => {
   it('accepts a valid guest join request with a deck catalogue', () => {
@@ -7,9 +11,7 @@ describe('Peer room protocol', () => {
       type: 'join',
       protocolVersion: PEER_PROTOCOL_VERSION,
       deck: { troops: ['saber', 'archer', 'lancer', 'rider', 'caster'], servants: ['vanguard', 'marksman', 'support'] },
-      cardCatalogue: [
-        { id: 'vanguard', name: 'Vanguard', kind: 'servant', cls: 'Saber', cost: 5, hp: 2200, damage: 180 },
-      ],
+      cardCatalogue: defaultCatalogue(),
     };
     expect(decodePeerMessage(message)?.type).toBe('join');
   });
@@ -94,14 +96,14 @@ describe('Peer room protocol', () => {
   });
 
   it('rejects duplicate card catalogue ids and malformed deck selections', () => {
-    const card = { id: 'vanguard', name: 'Vanguard', kind: 'servant', cls: 'Saber', cost: 5, hp: 2200, damage: 180 };
+    const card = byId('vanguard');
     const base = {
       type: 'join',
       protocolVersion: PEER_PROTOCOL_VERSION,
       deck: { troops: ['saber', 'archer', 'lancer', 'rider', 'caster'], servants: ['vanguard', 'marksman', 'support'] },
-      cardCatalogue: [card],
+      cardCatalogue: defaultCatalogue(),
     };
-    expect(decodePeerMessage({ ...base, cardCatalogue: [card, card] })).toBeNull();
+    expect(decodePeerMessage({ ...base, cardCatalogue: [...base.cardCatalogue, { ...card }] })).toBeNull();
     expect(decodePeerMessage({
       ...base,
       deck: { ...base.deck, troops: ['saber', 'saber', 'lancer', 'rider', 'caster'] },
@@ -113,23 +115,50 @@ describe('Peer room protocol', () => {
   });
 
   it('accepts a well-formed Atlas identity and rejects spoofed source metadata', () => {
+    const atlasCard = {
+      ...byId('vanguard'),
+      id: 'atlas-NA-1234', name: 'Atlas Example', sourceId: 1234, sourceRegion: 'NA' as const, rarity: 5,
+    };
     const base = {
       type: 'join',
       protocolVersion: PEER_PROTOCOL_VERSION,
       deck: { troops: ['saber', 'archer', 'lancer', 'rider', 'caster'], servants: ['atlas-NA-1234', 'marksman', 'support'] },
-      cardCatalogue: [{
-        id: 'atlas-NA-1234', name: 'Atlas Example', kind: 'servant', cls: 'Saber',
-        cost: 5, hp: 2200, damage: 180, sourceId: 1234, sourceRegion: 'NA', rarity: 5,
-      }],
+      cardCatalogue: [
+        ...['saber', 'archer', 'lancer', 'rider', 'caster'].map((id) => ({ ...byId(id) })),
+        atlasCard, { ...byId('marksman') }, { ...byId('support') },
+      ],
     };
     expect(decodePeerMessage(base)?.type).toBe('join');
     expect(decodePeerMessage({
       ...base,
-      cardCatalogue: [{ ...base.cardCatalogue[0], id: 'atlas-JP-1234' }],
+      cardCatalogue: base.cardCatalogue.map((card) => card.id === 'atlas-NA-1234' ? { ...card, id: 'atlas-JP-1234' } : card),
     })).toBeNull();
     expect(decodePeerMessage({
       ...base,
-      cardCatalogue: [{ ...base.cardCatalogue[0], sourceId: 1.5 }],
+      cardCatalogue: base.cardCatalogue.map((card) => card.id === 'atlas-NA-1234' ? { ...card, sourceId: 1.5 } : card),
+    })).toBeNull();
+  });
+
+  it('rejects spoofed built-in stats and unselected Atlas records', () => {
+    const base = {
+      type: 'join',
+      protocolVersion: PEER_PROTOCOL_VERSION,
+      deck: { troops: ['saber', 'archer', 'lancer', 'rider', 'caster'], servants: ['vanguard', 'marksman', 'support'] },
+      cardCatalogue: defaultCatalogue(),
+    };
+    const spoofed = base.cardCatalogue.map((card) =>
+      card.id === 'saber' ? { ...card, hp: card.hp * 10 } : card,
+    );
+    expect(decodePeerMessage({ ...base, cardCatalogue: spoofed })).toBeNull();
+
+    const extraAtlas = {
+      ...byId('vanguard'),
+      id: 'atlas-NA-5678', name: 'Unselected Servant',
+      sourceId: 5678, sourceRegion: 'NA',
+    };
+    expect(decodePeerMessage({
+      ...base,
+      cardCatalogue: [...base.cardCatalogue, extraAtlas],
     })).toBeNull();
   });
 
