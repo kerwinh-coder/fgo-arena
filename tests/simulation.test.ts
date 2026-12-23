@@ -50,6 +50,30 @@ describe('framework-independent BattleSimulation', () => {
     expect(match.events.some((event) => event.startsWith('AI deployed'))).toBe(true);
   });
 
+  it('uses the selected AI personality when choosing which card to deploy', () => {
+    const aiDeck = {
+      troops: ['rider', 'saber', 'lancer', 'archer', 'caster'],
+      servants: ['vanguard', 'marksman', 'support'],
+    } as const;
+
+    const firstAiDeployment = (personality: 'balanced' | 'aggressive') => {
+      const match = createInitialMatch(DEFAULT_DECK, {
+        troops: [...aiDeck.troops],
+        servants: [...aiDeck.servants],
+      });
+      match.players[1].hand = ['rider', 'saber'];
+      match.players[1].queue = [];
+      match.players[1].mana = 10;
+      const simulation = new BattleSimulation(match, 'normal');
+      simulation.aiPersonality = personality;
+      simulation.step(1.05);
+      return match.units.find((unit) => unit.owner === 1)?.card.id;
+    };
+
+    expect(firstAiDeployment('balanced')).toBe('saber');
+    expect(firstAiDeployment('aggressive')).toBe('rider');
+  });
+
   it('emits a presentation event when a ready Servant releases NP', () => {
     const match = createInitialMatch(DEFAULT_DECK);
     const simulation = new BattleSimulation(match);
