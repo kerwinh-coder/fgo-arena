@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allCards, byId, isKnownServantCardId, registerExternalServants, servants, troopCards } from '../src/game/cards';
+import { allCards, byId, isKnownServantCardId, registerCardDefinitions, registerExternalServants, servants, troopCards } from '../src/game/cards';
 
 describe('card catalogue', () => {
   it('contains seven basic troops and seven generic Servant templates', () => {
