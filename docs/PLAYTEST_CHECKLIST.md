@@ -19,6 +19,10 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 - [ ] Mana starts at 5 and regenerates to a cap of 10.
 - [ ] Normal regeneration is 0.5 / second; overtime regeneration is 1 / second.
 - [ ] The AI starts acting without network access.
+- [ ] Easy / Normal / Hard change decision cadence and scoring, not combat stats or Mana.
+- [ ] Balanced AI uses baseline class-counter and lane-pressure scoring.
+- [ ] Aggressive AI favors fast-pressure cards and the less-defended lane.
+- [ ] Defensive AI favors frontline / healer / anti-ranged responses and the more-threatened lane.
 
 ## B. Card and economy loop
 
