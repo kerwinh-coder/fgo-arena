@@ -36,7 +36,7 @@ export class BattleSimulation {
     if (!result.accepted) return result;
     if (command.type === 'deploy') {
       const card = byId(command.cardId);
-      this.log(`${command.owner === 0 ? 'You' : 'Opponent'} deployed ${card.name} on ${command.lane === 0 ? 'left' : 'right'} lane.`);
+      this.log(`${command.owner === 0 ? 'You' : this.aiEnabled ? 'AI' : 'Opponent'} deployed ${card.name} on ${command.lane === 0 ? 'left' : 'right'} lane.`);
     } else if (result.activation) {
       this.pendingNoblePhantasms.push(result.activation);
       this.log(`${result.activation.servantName} released Noble Phantasm!`);
