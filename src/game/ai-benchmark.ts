@@ -11,6 +11,7 @@ export type AiBenchmarkProfile = {
 export type AiDuelResult = {
   seed: number;
   decks: [DeckConfig, DeckConfig];
+  sideSwapped: boolean;
   phase: 'battle' | 'overtime' | 'ended';
   winner: Side | null;
   durationSeconds: number;
@@ -61,6 +62,7 @@ export function runAiDuel(
   decks: [DeckConfig, DeckConfig],
   profiles: [AiBenchmarkProfile, AiBenchmarkProfile],
   maxSeconds = 360,
+  sideSwapped = false,
 ): AiDuelResult {
   if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffff_ffff) {
     throw new RangeError('AI benchmark seed must be an unsigned 32-bit integer.');
@@ -69,10 +71,12 @@ export function runAiDuel(
     throw new RangeError('AI benchmark duration must be between 1 and 900 seconds.');
   }
 
-  const match = createInitialMatch(decks[0], decks[1], seed);
-  const simulation = new BattleSimulation(match, profiles[1].difficulty);
+  const physicalDecks: [DeckConfig, DeckConfig] = sideSwapped ? [decks[1], decks[0]] : decks;
+  const physicalProfiles: [AiBenchmarkProfile, AiBenchmarkProfile] = sideSwapped ? [profiles[1], profiles[0]] : profiles;
+  const match = createInitialMatch(physicalDecks[0], physicalDecks[1], seed);
+  const simulation = new BattleSimulation(match, physicalProfiles[1].difficulty);
   simulation.aiControlledSides = [0, 1];
-  simulation.aiProfiles = { 0: profiles[0], 1: profiles[1] };
+  simulation.aiProfiles = { 0: physicalProfiles[0], 1: physicalProfiles[1] };
   simulation.collectServantSkillEvents = true;
 
   let npActivations = 0;
@@ -95,19 +99,24 @@ export function runAiDuel(
       { troops: [...decks[0].troops], servants: [...decks[0].servants] },
       { troops: [...decks[1].troops], servants: [...decks[1].servants] },
     ],
+    sideSwapped,
     phase: match.phase,
-    winner: match.winner,
+    winner: match.winner === null ? null : sideSwapped ? (1 - match.winner) as Side : match.winner,
     durationSeconds: Number(match.time.toFixed(2)),
     deployments: match.nextId - 1,
     npActivations,
-    skillActivations,
-    destroyedLaneTowers: [0, 1].map((owner) =>
-      laneTowersFor(owner as Side).filter((tower) => tower.hp <= 0).length,
+    skillActivations: sideSwapped ? [skillActivations[1], skillActivations[0]] : skillActivations,
+    destroyedLaneTowers: [0, 1].map((profileSide) =>
+      laneTowersFor((sideSwapped ? 1 - profileSide : profileSide) as Side)
+        .filter((tower) => tower.hp <= 0).length,
     ) as [number, number],
-    remainingLaneTowerHp: [0, 1].map((owner) =>
-      laneTowersFor(owner as Side).reduce((sum, tower) => sum + Math.max(0, tower.hp), 0),
+    remainingLaneTowerHp: [0, 1].map((profileSide) =>
+      laneTowersFor((sideSwapped ? 1 - profileSide : profileSide) as Side)
+        .reduce((sum, tower) => sum + Math.max(0, tower.hp), 0),
     ) as [number, number],
-    coreHp: [0, 1].map((owner) => coreHpFor(owner as Side)) as [number, number],
+    coreHp: [0, 1].map((profileSide) =>
+      coreHpFor((sideSwapped ? 1 - profileSide : profileSide) as Side),
+    ) as [number, number],
   };
 }
 
@@ -126,7 +135,8 @@ export async function runAiBenchmarkBatch(options: AiBenchmarkOptions): Promise<
   const results: AiDuelResult[] = [];
   for (let index = 0; index < matches; index += 1) {
     const seed = (baseSeed + index) >>> 0;
-    const result = runAiDuel(seed, makeDecks(seed), profiles, maxSeconds);
+    // Alternate which profile starts on the lower side to reduce lane-side bias.
+    const result = runAiDuel(seed, makeDecks(seed), profiles, maxSeconds, index % 2 === 1);
     results.push(result);
     options.onProgress?.({ completed: index + 1, total: matches, latest: result });
     if (index + 1 < matches) await new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -187,10 +197,11 @@ export function formatAiBenchmarkReport(report: AiBenchmarkReport): string {
     `- Average Core HP: A ${report.averageCoreHp[0]} · B ${report.averageCoreHp[1]}`,
     '',
     '## Per-match results',
-    '| Seed | Winner | Phase | Duration | Deployments | NP | A Skills | B Skills | A Towers | B Towers | A Core | B Core |',
-    '|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
+    '| Seed | Side swap | Winner | Phase | Duration | Deployments | NP | A Skills | B Skills | A Towers | B Towers | A Core | B Core |',
+    '|---:|:---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
     ...report.results.map((result) => [
       result.seed,
+      result.sideSwapped ? 'Yes' : 'No',
       result.phase === 'ended' ? result.winner === null ? 'Draw' : result.winner === 0 ? 'A' : 'B' : 'Unfinished',
       result.phase,
       formatDuration(result.durationSeconds),
@@ -203,6 +214,8 @@ export function formatAiBenchmarkReport(report: AiBenchmarkReport): string {
       result.coreHp[0],
       result.coreHp[1],
     ].join(' | ').replace(/^/, '| ').concat(' |')),
+    '',
+    'Side A / B are logical profile identities; physical lower / upper lanes alternate by match.',
     '',
     '## Decks by seed',
     ...report.results.map((result) =>
