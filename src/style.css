@@ -29,3 +29,6 @@ footer{padding:14px 4px;color:#7285a5;font-size:11px}
 #deck-feedback{margin:8px 0;font-size:10px;color:#a9bad4}
 #deck-feedback.error{color:#ff9292}
 .apply-deck{width:100%;border:1px solid #9e844d;background:#4a402b;color:#fff0c5;padding:8px;border-radius:7px;font-size:11px;cursor:pointer}
+
+.difficulty-control{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0;color:#aebed8;font-size:11px}
+.difficulty-control select{flex:1;max-width:130px;border:1px solid #526582;background:#202e47;color:#edf4ff;border-radius:6px;padding:6px}
