@@ -1,4 +1,6 @@
 import { byId } from './cards';
+import { encodeDeckCode } from './deck-code';
+import type { DeckConfig } from './deck';
 import type { Match, Player, Side } from './state';
 
 export type MatchReportOptions = {
@@ -32,6 +34,25 @@ function describeDeck(player: Player): string {
     `Troops: ${troopIds.map(cardName).join(', ')}`,
     `Servants: ${servantIds.map(cardName).join(', ')}`,
   ].join('\n');
+}
+
+function deckShareCode(player: Player): string {
+  const troops = [...player.hand, ...player.queue].filter((id) => {
+    try {
+      return byId(id).kind === 'troop';
+    } catch {
+      return false;
+    }
+  });
+  const deck: DeckConfig = {
+    troops: troops as DeckConfig['troops'],
+    servants: Object.keys(player.servants) as DeckConfig['servants'],
+  };
+  try {
+    return encodeDeckCode(deck);
+  } catch {
+    return 'Unavailable — deck data is incomplete or its Atlas roster is not loaded.';
+  }
 }
 
 function describeTowers(match: Match): string[] {
@@ -87,9 +108,11 @@ export function buildMatchReport(match: Match, options: MatchReportOptions): str
     '',
     '## Player deck',
     describeDeck(match.players[local]),
+    `Deck share code: ${deckShareCode(match.players[local])}`,
     '',
     options.mode === 'AI' ? '## AI deck' : '## Opponent deck',
     describeDeck(match.players[opponent]),
+    `Deck share code: ${deckShareCode(match.players[opponent])}`,
     '',
     '## Tower health',
     ...describeTowers(match),
