@@ -73,6 +73,16 @@ class Arena extends Phaser.Scene{
  setOnlineStatus(message:string){
   const status=document.getElementById('online-status');if(status)status.textContent=message;
  }
+ handlePeerError(error:{message:string}){
+  const message='Peer connection error: '+error.message;
+  this.connection?.close();this.peer?.destroy();
+  this.connection=null;this.peer=null;this.remoteDeck=null;
+  this.networkRole='offline';this.networkReady=false;this.localSide=0;
+  this.inboundMessageLimiter.reset();this.inboundCommandLimiter.reset();this.guestCommandSequence.reset();
+  this.outboundCommandSequence=0;this.lastAcknowledgedCommandSequence=0;
+  this.setOnlineUi(false);this.resetMatch();this.selected=null;this.refreshUi();
+  this.setOnlineStatus(message+' The room was closed; local AI play is ready.');
+ }
  setOnlineUi(active:boolean){
   (document.getElementById('host-room') as HTMLButtonElement).disabled=active;
   (document.getElementById('join-room') as HTMLButtonElement).disabled=active;
@@ -95,8 +105,8 @@ class Arena extends Phaser.Scene{
   this.setOnlineStatus('Connecting to the PeerJS signaling service…');
   const peer=new Peer();this.peer=peer;
   peer.on('open',(id)=>{(document.getElementById('room-code') as HTMLInputElement).value=id;this.setOnlineStatus('Room ready. Share the room code and wait for one friend.');});
-  peer.on('connection',(connection)=>{if(this.connection?.open){connection.close();return;}this.attachPeerConnection(connection,'host');});
-  peer.on('error',(error)=>this.setOnlineStatus(`Peer connection error: ${error.message}`));
+  peer.on('connection',(connection)=>{if(this.connection){connection.close();this.setOnlineStatus('This room already has a connection attempt or player.');return;}this.attachPeerConnection(connection,'host');});
+  peer.on('error',(error)=>this.handlePeerError(error));
  }
  joinRoom(){
   if(this.peer)return;
@@ -106,7 +116,7 @@ class Arena extends Phaser.Scene{
   this.setOnlineStatus('Connecting to the PeerJS signaling service…');
   const peer=new Peer();this.peer=peer;
   peer.on('open',()=>{const connection=peer.connect(roomId,{reliable:true});this.attachPeerConnection(connection,'guest');});
-  peer.on('error',(error)=>this.setOnlineStatus(`Peer connection error: ${error.message}`));
+  peer.on('error',(error)=>this.handlePeerError(error));
  }
  attachPeerConnection(connection:DataConnection,role:'host'|'guest'){
   const previousConnection=this.connection;
