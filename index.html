@@ -16,6 +16,15 @@
       <main>
         <div id="game"></div>
         <aside class="panel">
+          <details class="deck-builder" open>
+            <summary>Deck builder · 5 Troops + 3 Servants</summary>
+            <h3>Basic classes</h3>
+            <div id="troop-options" class="deck-options"></div>
+            <h3>Servants</h3>
+            <div id="servant-options" class="deck-options"></div>
+            <p id="deck-feedback" aria-live="polite">Choose exactly five classes and three Servants.</p>
+            <button id="apply-deck" class="apply-deck">Apply deck & restart</button>
+          </details>
           <h2>Battle controls</h2>
           <p id="hint">Select a card, then click your half of a lane to deploy.</p>
           <div id="hand" class="hand"></div>
