@@ -1,6 +1,7 @@
-import type { CardDef } from './cards';
+import { byId, type CardDef } from './cards';
 import { cycleTroopCard, drawCards } from './deck';
 import type { Match, Player, Side } from './state';
+import { resolveNoblePhantasm, type NoblePhantasmActivation } from './noble-phantasm';
 
 export type CommandValidation = {
   valid: boolean;
@@ -76,4 +77,57 @@ export function applyDeployment(
     player.queue = refilled.queue;
   }
   return { valid: true };
+}
+
+export type BattleCommand =
+  | {
+      type: 'deploy';
+      owner: Side;
+      cardId: string;
+      lane: 0 | 1;
+      x: number;
+      y: number;
+      validationY?: number;
+    }
+  | {
+      type: 'release-np';
+      owner: Side;
+      unitId: number;
+    };
+
+export type BattleCommandResult = {
+  accepted: boolean;
+  reason?: string;
+  activation?: NoblePhantasmActivation;
+};
+
+/** Shared serializable command envelope for local AI, UI input, and future online transport. */
+export function applyBattleCommand(match: Match, command: BattleCommand): BattleCommandResult {
+  if (match.phase === 'ended') return { accepted: false, reason: 'The match has ended.' };
+
+  if (command.type === 'deploy') {
+    let card: CardDef;
+    try {
+      card = byId(command.cardId);
+    } catch {
+      return { accepted: false, reason: 'Unknown card id.' };
+    }
+    const result = applyDeployment(
+      match,
+      command.owner,
+      card,
+      command.lane,
+      command.x,
+      command.y,
+      command.validationY,
+    );
+    return { accepted: result.valid, reason: result.reason };
+  }
+
+  const unit = match.units.find((candidate) => candidate.id === command.unitId);
+  if (!unit) return { accepted: false, reason: 'Servant not found.' };
+  if (unit.owner !== command.owner) return { accepted: false, reason: 'Cannot command the opposing Servant.' };
+  const activation = resolveNoblePhantasm(match, unit);
+  if (!activation.activated) return { accepted: false, reason: 'Noble Phantasm is not ready.' };
+  return { accepted: true, activation };
 }
