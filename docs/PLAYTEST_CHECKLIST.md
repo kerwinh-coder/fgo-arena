@@ -25,6 +25,8 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 - [ ] Defensive AI favors frontline / healer / anti-ranged responses and the more-threatened lane.
 - [ ] Default, Mirror my deck, and Random legal deck modes initialize the AI with the expected 5 troops / 3 Servants.
 - [ ] Random AI deck mode is reproducible for a given match seed and avoids duplicate Atlas identities.
+- [ ] The Match seed field accepts unsigned 32-bit decimal values; the same seed reproduces the same opening hands and seeded AI deck.
+- [ ] New random seed generates a different starting case; invalid seed text is rejected and replaced with a displayed random seed.
 
 - [ ] Applying a deck loads canonical NP names / descriptions for selected Atlas Servants; combat effect remains the matching class template.
 
@@ -94,12 +96,14 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 - [ ] The host starts the match with the AI disabled and controls the lower side.
 - [ ] The guest controls the upper side and both command paths use the same battle validator.
 - [ ] A guest command with the wrong owner, an unknown card, insufficient Mana, or an out-of-zone spawn is rejected without changing state.
-- [ ] More than 12 guest commands inside one second closes the offending connection without applying further commands.
+- [ ] More than 60 inbound messages inside one second closes the offending connection.
+- [ ] More than 12 guest battle commands inside one second closes the offending connection without applying further commands.
+- [ ] Duplicate or stale command sequence numbers are rejected without applying the command.
 - [ ] A malformed or oversized host snapshot causes the guest to leave the room and return to offline play.
 - [ ] Disconnecting the guest leaves the host room open; leaving returns each client to offline play.
 - [ ] NP cut-ins and match snapshots remain synchronized during a match.
 
-This is a casual experimental PeerJS / WebRTC room, not a secure competitive service. The host has a basic command burst limit and snapshots have structural size caps, but manual browser-to-browser testing is still required.
+This is a casual experimental PeerJS / WebRTC room, not a secure competitive service. The host limits inbound traffic to 60 messages / second and 12 battle commands / second, command messages use monotonically increasing v2 sequence numbers, and snapshots have strict structural limits plus local card-template rebinding. Manual browser-to-browser testing is still required.
 
 ## G. Balance observation sheet
 
@@ -130,9 +134,9 @@ Do not change several unrelated values after one match. Identify the dominant pr
 ## Known prototype limitations
 
 - The deck builder, three AI difficulty tiers, and three AI personalities are implemented, but need human playtesting and balance validation.
-- AI uses a default deck; player deck selection does not yet configure the AI opponent.
+- AI offers Default, Mirror, and seeded Random deck modes; automatic adaptive drafting is not implemented.
 - Skills trigger automatically; manual skill targeting is not implemented.
 - Atlas Academy metadata is loaded on demand; portraits, audio, source ATK/HP conversion, and character-specific NP/skill kits are not implemented.
 - Atlas Servants currently inherit balanced class-template stats and one of three generic skill patterns.
-- Friend matches are experimental PeerJS / WebRTC with a host-authoritative browser simulation and a basic host-side command burst limit; there is no dedicated server, reconnect, sequence/deduplication, or anti-cheat.
+- Friend matches are experimental PeerJS / WebRTC with a host-authoritative browser simulation, 60-message/s and 12-command/s limits, v2 command sequence checks, and strict snapshot validation; there is no dedicated server, reconnect, or competitive anti-cheat.
 - GitHub Pages deployment is active at https://kerwinh-coder.github.io/fgo-arena/.
