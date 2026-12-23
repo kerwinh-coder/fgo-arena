@@ -4,6 +4,7 @@ import { aiDecisionInterval, chooseThreatLane, scoreAiCard, shouldUseNoblePhanta
 const lancer = { cost: 3, kind: 'troop' as const, role: 'anti-ranged', cls: 'Lancer' as const };
 const saber = { cost: 3, kind: 'troop' as const, role: 'balanced melee', cls: 'Saber' as const };
 const servant = { cost: 5, kind: 'servant' as const, role: 'frontline', cls: 'Saber' as const };
+const rider = { cost: 4, kind: 'troop' as const, role: 'fast pressure', cls: 'Rider' as const };
 const archerThreat = { hp: 500, maxHp: 550, lane: 1 as const, card: { kind: 'troop' as const, cls: 'Archer' as const } };
 
 describe('AI difficulty', () => {
@@ -37,6 +38,26 @@ describe('AI difficulty', () => {
       { ...archerThreat, lane: 1 as const, hp: 550, card: { kind: 'servant' as const, cls: 'Caster' as const } },
     ];
     expect(chooseThreatLane(threats)).toBe(1);
+  });
+
+  it('aggressive personality pressures the lane with less enemy presence', () => {
+    const threats = [
+      { ...archerThreat, lane: 0 as const, hp: 500 },
+      { ...archerThreat, lane: 1 as const, hp: 100 },
+    ];
+    expect(chooseThreatLane(threats, 'aggressive')).toBe(1);
+  });
+
+  it('aggressive personality values fast pressure cards', () => {
+    expect(scoreAiCard(rider, [], 8, 'normal', 'aggressive')).toBeGreaterThan(
+      scoreAiCard(saber, [], 8, 'normal', 'balanced'),
+    );
+  });
+
+  it('defensive personality values frontline Servants when threats are present', () => {
+    expect(scoreAiCard(servant, [archerThreat], 8, 'normal', 'defensive')).toBeGreaterThan(
+      scoreAiCard(saber, [archerThreat], 8, 'normal', 'balanced'),
+    );
   });
 
   it('breaks equal lane pressure deterministically toward the left lane', () => {
