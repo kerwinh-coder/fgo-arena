@@ -1,28 +1,30 @@
-import { describe, expect, it } from 'vitest';
-import { SlidingWindowRateLimiter } from '../src/game/rate-limit';
+/** Small deterministic sliding-window limiter for untrusted peer commands. */
+export class SlidingWindowRateLimiter {
+  private timestamps: number[] = [];
 
-describe('sliding-window rate limiter', () => {
-  it('allows a bounded burst and releases capacity at the exact window boundary', () => {
-    const limiter = new SlidingWindowRateLimiter(2, 1_000);
-    expect(limiter.tryAcquire(0)).toBe(true);
-    expect(limiter.tryAcquire(0)).toBe(true);
-    expect(limiter.tryAcquire(999)).toBe(false);
-    expect(limiter.tryAcquire(1_000)).toBe(true);
-    expect(limiter.tryAcquire(1_000)).toBe(true);
-    expect(limiter.tryAcquire(1_001)).toBe(false);
-  });
+  constructor(
+    private readonly maximumActions: number,
+    private readonly windowMs: number,
+  ) {
+    if (!Number.isSafeInteger(maximumActions) || maximumActions < 1) {
+      throw new Error('maximumActions must be a positive integer.');
+    }
+    if (!Number.isFinite(windowMs) || windowMs <= 0) {
+      throw new Error('windowMs must be positive.');
+    }
+  }
 
-  it('rejects non-finite timestamps and supports reset', () => {
-    const limiter = new SlidingWindowRateLimiter(1, 500);
-    expect(limiter.tryAcquire(Number.NaN)).toBe(false);
-    expect(limiter.tryAcquire(10)).toBe(true);
-    expect(limiter.tryAcquire(11)).toBe(false);
-    limiter.reset();
-    expect(limiter.tryAcquire(11)).toBe(true);
-  });
+  tryAcquire(now: number): boolean {
+    if (!Number.isFinite(now)) return false;
+    this.timestamps = this.timestamps.filter(
+      (timestamp) => timestamp > now - this.windowMs && timestamp <= now,
+    );
+    if (this.timestamps.length >= this.maximumActions) return false;
+    this.timestamps.push(now);
+    return true;
+  }
 
-  it('requires valid constructor limits', () => {
-    expect(() => new SlidingWindowRateLimiter(0, 1_000)).toThrow();
-    expect(() => new SlidingWindowRateLimiter(1, 0)).toThrow();
-  });
-});
+  reset(): void {
+    this.timestamps = [];
+  }
+}
