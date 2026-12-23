@@ -45,6 +45,7 @@ describe('Atlas Academy Servant adapter', () => {
     expect(urls.every((url) => url.pathname === '/basic/JP/svt/search')).toBe(true);
     expect(urls.flatMap((url) => url.searchParams.getAll('className'))).toHaveLength(7);
     expect(urls.every((url) => url.searchParams.get('lang') === 'en')).toBe(true);
+    expect(urls.every((url) => url.searchParams.getAll('type').join(',') === 'normal,heroine')).toBe(true);
     expect(result.map((servant) => servant.name)).toEqual(['Archer Example', 'Saber Example']);
   });
 
