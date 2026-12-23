@@ -22,7 +22,7 @@ class Arena extends Phaser.Scene{
  atlasServants:AtlasServant[]=[]; atlasDeckOptions:{id:string;servant:AtlasServant;region:AtlasRegion}[]=[]; atlasAbort:AbortController|null=null;
  aiDifficulty:AiDifficulty='normal';aiPersonality:AiPersonality='balanced';aiDeckMode:AiDeckMode='default';
  networkRole:'offline'|'host'|'guest'='offline';networkReady=false;localSide:Side=0;peer:Peer|null=null;connection:DataConnection|null=null;remoteDeck:DeckConfig|null=null;snapshotTimer=0;finalSnapshotSent=false;
- inboundMessageLimiter=new SlidingWindowRateLimiter(60,1000);inboundCommandLimiter=new SlidingWindowRateLimiter(12,1000);
+ inboundMessageLimiter=new SlidingWindowRateLimiter(60,1000);inboundCommandLimiter=new SlidingWindowRateLimiter(12,1000);outboundCommandSequence=0;lastAcknowledgedCommandSequence=0;lastGuestCommandSequence=0;
  playerDeck:DeckConfig={troops:[...DEFAULT_DECK.troops],servants:[...DEFAULT_DECK.servants]};
  draftTroops:string[]=[...DEFAULT_DECK.troops];draftServants:string[]=[...DEFAULT_DECK.servants];
  constructor(){super('arena');this.match=this.newMatch();this.simulation=new BattleSimulation(this.match,this.aiDifficulty);this.simulation.aiPersonality=this.aiPersonality;}
@@ -87,7 +87,7 @@ class Arena extends Phaser.Scene{
   if(this.peer)return;
   const roomId=(document.getElementById('join-code') as HTMLInputElement).value.trim();
   if(!roomId){this.setOnlineStatus('Enter your friend’s room code first.');return;}
-  this.networkRole='guest';this.networkReady=false;this.localSide=1;this.selected=null;this.setOnlineUi(true);
+  this.networkRole='guest';this.networkReady=false;this.localSide=1;this.selected=null;this.outboundCommandSequence=0;this.lastAcknowledgedCommandSequence=0;this.setOnlineUi(true);
   this.setOnlineStatus('Connecting to the PeerJS signaling service…');
   const peer=new Peer();this.peer=peer;
   peer.on('open',()=>{const connection=peer.connect(roomId,{reliable:true});this.attachPeerConnection(connection,'guest');});
@@ -146,13 +146,15 @@ class Arena extends Phaser.Scene{
   }
   if(message.type==='command'){
    if(!this.remoteDeck)return;
-   if(message.command.owner!==1){this.connection?.send({type:'command-result',protocolVersion:PEER_PROTOCOL_VERSION,accepted:false,reason:'Guest commands must target the top side.'} satisfies PeerMessage);return;}
+   if(message.sequence!==this.lastGuestCommandSequence+1){this.connection?.send({type:'command-result',protocolVersion:PEER_PROTOCOL_VERSION,sequence:message.sequence,accepted:false,reason:'Duplicate, stale, or out-of-order command.'} satisfies PeerMessage);return;}
+   this.lastGuestCommandSequence=message.sequence;
+   if(message.command.owner!==1){this.connection?.send({type:'command-result',protocolVersion:PEER_PROTOCOL_VERSION,sequence:message.sequence,accepted:false,reason:'Guest commands must target the top side.'} satisfies PeerMessage);return;}
    if(!this.inboundCommandLimiter.tryAcquire(performance.now())){
     this.setOnlineStatus('Friend exceeded the command rate limit. Room connection closed.');
     this.connection?.close();this.remoteDeck=null;this.networkReady=false;this.inboundCommandLimiter.reset();return;
    }
    const result=this.simulation.executeCommand(message.command);
-   this.connection?.send({type:'command-result',protocolVersion:PEER_PROTOCOL_VERSION,accepted:result.accepted,reason:result.reason} satisfies PeerMessage);
+   this.connection?.send({type:'command-result',protocolVersion:PEER_PROTOCOL_VERSION,sequence:message.sequence,accepted:result.accepted,reason:result.reason} satisfies PeerMessage);
    if(result.accepted)this.sendNetworkSnapshot();
    return;
   }
@@ -175,6 +177,9 @@ class Arena extends Phaser.Scene{
    this.refreshUi();return;
   }
   if(message.type==='command-result'){
+   if(message.sequence<=this.lastAcknowledgedCommandSequence)return;
+   if(message.sequence>this.outboundCommandSequence){this.setOnlineStatus('Host sent an invalid command acknowledgement.');return;}
+   this.lastAcknowledgedCommandSequence=message.sequence;
    if(!message.accepted)this.setOnlineStatus(message.reason||'Host rejected the command.');
    return;
   }
@@ -186,7 +191,7 @@ class Arena extends Phaser.Scene{
  }
  startHostMatch(){
   if(!this.remoteDeck)return;
-  this.inboundMessageLimiter.reset();this.inboundCommandLimiter.reset();
+  this.inboundMessageLimiter.reset();this.inboundCommandLimiter.reset();this.lastGuestCommandSequence=0;
   this.match=createInitialMatch(this.playerDeck,this.remoteDeck,Date.now()>>>0);
   this.simulation=new BattleSimulation(this.match,this.aiDifficulty);
   this.simulation.aiPersonality=this.aiPersonality;
@@ -200,7 +205,9 @@ class Arena extends Phaser.Scene{
  }
  sendGuestCommand(command:BattleCommand){
   if(this.networkRole!=='guest'||!this.networkReady||!this.connection?.open){this.setOnlineStatus('Not connected to a host.');return;}
-  this.connection.send({type:'command',protocolVersion:PEER_PROTOCOL_VERSION,command} satisfies PeerMessage);
+  const sequence=this.outboundCommandSequence+1;
+  this.connection.send({type:'command',protocolVersion:PEER_PROTOCOL_VERSION,sequence,command} satisfies PeerMessage);
+  this.outboundCommandSequence=sequence;
   this.selected=null;this.refreshUi();
  }
  async copyRoomCode(){
@@ -212,7 +219,7 @@ class Arena extends Phaser.Scene{
  leaveRoom(){
   if(this.connection?.open)this.connection.send({type:'leave',protocolVersion:PEER_PROTOCOL_VERSION} satisfies PeerMessage);
   this.connection?.close();this.peer?.destroy();this.connection=null;this.peer=null;this.remoteDeck=null;
-  this.networkRole='offline';this.networkReady=false;this.localSide=0;this.setOnlineUi(false);
+  this.networkRole='offline';this.networkReady=false;this.localSide=0;this.outboundCommandSequence=0;this.lastAcknowledgedCommandSequence=0;this.lastGuestCommandSequence=0;this.setOnlineUi(false);
   (document.getElementById('room-code') as HTMLInputElement).value='';
   this.resetMatch();this.selected=null;this.refreshUi();this.setOnlineStatus('Offline · play against local AI.');
  }
