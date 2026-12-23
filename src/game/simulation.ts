@@ -30,8 +30,8 @@ export class BattleSimulation {
     this.match.events = this.match.events.slice(0, 8);
   }
 
-  deploy(owner: Side, card: CardDef, lane: 0 | 1, x: number, y: number): CommandValidation {
-    const result = applyDeployment(this.match, owner, card, lane, x, y);
+  deploy(owner: Side, card: CardDef, lane: 0 | 1, x: number, y: number, validationY = y): CommandValidation {
+    const result = applyDeployment(this.match, owner, card, lane, x, y, validationY);
     if (result.valid) {
       this.log(`${owner === 0 ? 'You' : 'AI'} deployed ${card.name} on ${lane === 0 ? 'left' : 'right'} lane.`);
     }
