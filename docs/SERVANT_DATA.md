@@ -1,0 +1,51 @@
+# FGO Arena — Servant Data Mapping
+
+Version: 0.1.0
+
+## 1. Principle
+
+Atlas Academy DB is a reference-data source, not the game's balance authority.
+
+Keep three layers separate:
+1. Source record: identifiers, names, class, profile metadata, skill / NP names and source descriptions.
+2. Game design mapping: tactical role, targeting behavior, skill category, NP category, visual presentation key.
+3. Game balance: HP, damage, cost, range, cooldowns, gauge rates, effect magnitudes.
+
+Never use FGO's original attack values, NP multipliers, cooldowns, or damage formula directly as Arena combat values.
+
+## 2. Internal Servant definition
+
+Each playable Servant should have a stable internal id and fields similar to:
+- id
+- sourceId (optional Atlas Academy identifier)
+- displayName
+- class
+- rarity (display metadata only; must not imply combat power)
+- role: frontline / ranged / assassin / support / control / specialist
+- stats: hp, attack, attackInterval, range, moveSpeed, deployCost
+- skill: id, effectType, magnitude, duration, cooldown, targetRule, radius
+- noblePhantasm: id, category, gaugeCost, magnitude, radius, targetRule
+- respawnSeconds
+- artKey / portraitKey (local asset key, not remote arbitrary URL)
+
+## 3. Mapping rules
+
+- Preserve canonical class identity where possible.
+- Translate skills and NPs into a small set of readable gameplay primitives.
+- A Servant's identity should affect playstyle, not just portrait and numerical strength.
+- Avoid giving every Servant a unique bespoke mechanic in the first prototype.
+- Rarity is not a direct stat multiplier.
+- FGO source descriptions may inform design but do not automatically define Arena effect magnitude.
+
+## 4. Initial prototype roster
+
+Do not wait for the full DB import. Use three generic test templates:
+- Vanguard (Saber): frontline / shield.
+- Marksman (Archer): ranged damage / attack-speed skill.
+- Support (Caster): heal / ally support.
+
+Later, select real Servants to cover distinct tactical roles and map their source metadata to these templates.
+
+## 5. Asset and licensing caution
+
+Use placeholder portraits and original UI art for the public prototype unless rights to specific assets are clear. Keep source metadata and image URLs separate from bundled game assets. Respect upstream API terms, attribution requirements, rate limits, and caching guidance.
