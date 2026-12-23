@@ -4,6 +4,7 @@ import { classMultiplier } from './game/rules';
 import { byId, servants, troopCards, type CardDef } from './game/cards';
 import { cycleTroopCard, DEFAULT_DECK, drawCards, returnServantCard, type DeckConfig, validateDeck } from './game/deck';
 import { createInitialMatch, type Match, type Player, type Side, type Target, type Tower, type Unit } from './game/state';
+import { validateDeployment } from './game/commands';
 import { applyShieldDamage, isCoreUnlocked } from './game/combat';
 import { aiDecisionInterval, chooseThreatLane, scoreAiCard, type AiDifficulty } from './game/ai';
 import { resolveTimeoutWinner } from './game/match';
@@ -47,11 +48,10 @@ class Arena extends Phaser.Scene{
  onArenaClick(x:number,y:number){
   if(this.match.phase==='ended')return;
   if(!this.selected){const ready=this.match.units.find(u=>u.owner===0&&u.card.kind==='servant'&&u.np>=100&&Math.hypot(u.x-x,u.y-y)<28);if(ready){this.releaseNp(ready);return;}return;}
-  if(y<350){this.log('Deploy only on your lower half.');return;}
   const lane=(x<400?0:1) as 0|1;
   const card=byId(this.selected),player=this.match.players[0];
-  if(player.mana<card.cost){this.log('Not enough Mana.');return;}
-  if(card.kind==='servant'&&player.servants[card.id]!==0){this.log('That Servant is already deployed or respawning.');return;}
+  const validation=validateDeployment(player,card,y);
+  if(!validation.valid){this.log(validation.reason||'Invalid deployment.');return;}
   player.mana-=card.cost;
   this.spawn(0,card,lane,clamp(x,140,660),clamp(y,380,660));
   if(card.kind==='troop'){const next=cycleTroopCard(player.hand,player.queue,card.id);player.hand=next.hand;player.queue=next.queue;}else{player.hand=player.hand.filter(id=>id!==card.id);player.servants[card.id]=-1;this.refillHand(player);}
