@@ -20,3 +20,8 @@ export function applyShieldDamage(
 export function isCoreUnlocked(laneTowerHp: number[]): boolean {
   return laneTowerHp.some((hp) => hp <= 0);
 }
+
+/** Resolve base attack damage, a temporary flat bonus, and one matchup multiplier. */
+export function calculateDamage(baseDamage: number, multiplier = 1, flatBonus = 0): number {
+  return Math.max(0, Math.round((baseDamage + flatBonus) * multiplier));
+}
