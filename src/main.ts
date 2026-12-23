@@ -308,7 +308,7 @@ class Arena extends Phaser.Scene{
   this.acc+=Math.min(delta,100);
   while(this.acc>=50){
    this.simulation.step(.05);this.consumePresentationEvents();this.acc-=50;
-   if(this.networkRole==='host'&&this.connection?.open&&this.match.phase!=='ended'){this.snapshotTimer+=.05;if(this.snapshotTimer>=.1){this.sendNetworkSnapshot();this.snapshotTimer=0;}}
+   if(this.networkRole==='host'&&this.connection?.open){this.snapshotTimer+=.05;if(this.snapshotTimer>=.1){this.sendNetworkSnapshot();this.snapshotTimer=0;}}
   }
   this.draw();
   if(this.time.now-this.lastUi>250){this.refreshUi();this.lastUi=this.time.now;}
