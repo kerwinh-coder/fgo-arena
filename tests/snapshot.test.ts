@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+import { byId, registerExternalServants } from '../src/game/cards';
+import { DEFAULT_DECK, type DeckConfig } from '../src/game/deck';
+import { BattleSimulation } from '../src/game/simulation';
+import { createInitialMatch } from '../src/game/state';
+import { deserializeMatchSnapshot, serializeMatchSnapshot, validateMatchSnapshot } from '../src/game/snapshot';
+
+describe('versioned match snapshots', () => {
+  it('round-trips a live match without losing simulation state', () => {
+    const match = createInitialMatch(DEFAULT_DECK, DEFAULT_DECK, 112233);
+    const simulation = new BattleSimulation(match);
+    simulation.step(0.05);
+    const serialized = serializeMatchSnapshot(match);
+    const restored = deserializeMatchSnapshot(serialized);
+    expect(restored).toEqual(match);
+  });
+
+  it('round-trips metadata-backed Atlas Servant cards and units', () => {
+    registerExternalServants([
+      { id: 9030, name: 'Snapshot Saber', className: 'Saber', rarity: 5 },
+    ], 'NA');
+    const deck: DeckConfig = {
+      troops: [...DEFAULT_DECK.troops],
+      servants: ['atlas-NA-9030', 'marksman', 'support'],
+    };
+    const match = createInitialMatch(deck);
+    match.players[0].hand = ['atlas-NA-9030'];
+    const simulation = new BattleSimulation(match);
+    simulation.deploy(0, byId('atlas-NA-9030'), 0, 260, 500);
+    const restored = deserializeMatchSnapshot(serializeMatchSnapshot(match));
+    expect(restored.units[0].card.id).toBe('atlas-NA-9030');
+    expect(restored.units[0].card.name).toBe('Snapshot Saber');
+    expect(restored.units[0].card.sourceRegion).toBe('NA');
+  });
+
+  it('rejects unsupported snapshot schema versions', () => {
+    const envelope = JSON.parse(serializeMatchSnapshot(createInitialMatch(DEFAULT_DECK)));
+    envelope.schemaVersion = 2;
+    expect(validateMatchSnapshot(envelope)).toBe(false);
+    expect(() => deserializeMatchSnapshot(JSON.stringify(envelope))).toThrow('Unsupported or malformed');
+  });
+
+  it('rejects malformed JSON and invalid match structures', () => {
+    expect(() => deserializeMatchSnapshot('{broken')).toThrow('Invalid match snapshot JSON');
+    expect(validateMatchSnapshot({ schemaVersion: 1, match: { time: 1 } })).toBe(false);
+  });
+});
