@@ -70,8 +70,8 @@ This is an early playable prototype, not a balanced release. The AI opponent sti
 - AI difficulty changes decision cadence and tactical scoring only; it does not modify combat stats or Mana.
 - AI has Easy / Normal / Hard difficulty, Balanced / Aggressive / Defensive personalities, and Default / Mirror / Random legal deck modes. Prediction, coordinated skill use, and adaptive deck drafting remain future work.
 - Skills currently trigger automatically and use three reusable patterns (shield, one-hit burst, heal); Servant-specific skill kits and manual targeting are future work.
-- Noble Phantasms have seven class-template effects plus opposing-side text cut-ins and effect-colored impact rings; individual character mechanics, art, audio, and bespoke animations are not implemented.
-- Atlas Academy Basic roster is connected on demand for NA/JP; loaded Servants can be searched and selected in the deck builder. Portraits/audio, character-specific kits, and source-stat conversion remain unimplemented.
+- Noble Phantasms have seven class-template effects plus opposing-side text cut-ins and effect-colored impact rings. Selected Atlas Servants display their canonical NP name / description, while gameplay still uses the class-template effect; character-specific mechanics, art, audio, and bespoke animations remain future work.
+- Atlas Academy Basic roster is connected on demand for NA/JP; selected Servants fetch canonical NP display metadata from the Nice API. Portraits/audio, source skill descriptions, character-specific kits, and source-stat conversion remain unimplemented.
 - GitHub Pages is active at https://kerwinh-coder.github.io/fgo-arena/; latest confirmed deployment is run #342.
 - Experimental friend matches use PeerJS Cloud signaling and a direct WebRTC data channel. The host browser is authoritative; there is no dedicated server, reconnect flow, command sequencing / deduplication, or anti-cheat. NAT / firewall conditions may prevent some peers from connecting.
 
