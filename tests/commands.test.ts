@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byId } from '../src/game/cards';
+import { byId, registerExternalServants } from '../src/game/cards';
 import { applyDeployment, validateDeployment } from '../src/game/commands';
 import { DEFAULT_DECK } from '../src/game/deck';
 import { createInitialMatch, createPlayerState } from '../src/game/state';
@@ -127,4 +127,22 @@ it('rejects non-finite and out-of-arena deployment coordinates', () => {
   expect(validateDeployment(player, byId('saber'), Number.NaN).valid).toBe(false);
   expect(validateDeployment(player, byId('saber'), 701).valid).toBe(false);
   expect(validateDeployment(player, byId('saber'), -1, 1).valid).toBe(false);
+});
+
+it('deploys a registered Atlas Servant using its class template', () => {
+  registerExternalServants([
+    { id: 9002, name: 'Atlas Archer', className: 'Archer', rarity: 4 },
+  ], 'NA');
+  const deck: DeckConfig = {
+    troops: [...DEFAULT_DECK.troops],
+    servants: ['atlas-NA-9002', 'vanguard', 'support'],
+  };
+  const match = createInitialMatch(deck);
+  match.players[0].hand = ['atlas-NA-9002'];
+  const card = byId('atlas-NA-9002');
+  const result = applyDeployment(match, 0, card, 1, 540, 500);
+  expect(result.valid).toBe(true);
+  expect(match.units[0].card.name).toBe('Atlas Archer');
+  expect(match.units[0].card.cls).toBe('Archer');
+  expect(match.players[0].servants['atlas-NA-9002']).toBe(-1);
 });
