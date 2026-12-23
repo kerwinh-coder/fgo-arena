@@ -22,7 +22,7 @@ class Arena extends Phaser.Scene{
  atlasServants:AtlasServant[]=[]; atlasDeckOptions:{id:string;servant:AtlasServant;region:AtlasRegion}[]=[]; atlasAbort:AbortController|null=null;
  aiDifficulty:AiDifficulty='normal';aiPersonality:AiPersonality='balanced';aiDeckMode:AiDeckMode='default';
  networkRole:'offline'|'host'|'guest'='offline';networkReady=false;localSide:Side=0;peer:Peer|null=null;connection:DataConnection|null=null;remoteDeck:DeckConfig|null=null;snapshotTimer=0;finalSnapshotSent=false;
- inboundCommandLimiter=new SlidingWindowRateLimiter(12,1000);
+ inboundMessageLimiter=new SlidingWindowRateLimiter(60,1000);inboundCommandLimiter=new SlidingWindowRateLimiter(12,1000);
  playerDeck:DeckConfig={troops:[...DEFAULT_DECK.troops],servants:[...DEFAULT_DECK.servants]};
  draftTroops:string[]=[...DEFAULT_DECK.troops];draftServants:string[]=[...DEFAULT_DECK.servants];
  constructor(){super('arena');this.match=this.newMatch();this.simulation=new BattleSimulation(this.match,this.aiDifficulty);this.simulation.aiPersonality=this.aiPersonality;}
@@ -103,6 +103,10 @@ class Arena extends Phaser.Scene{
    }else this.setOnlineStatus('Friend connected. Validating their deck…');
   });
   connection.on('data',(data)=>{
+   if(role==='host'&&!this.inboundMessageLimiter.tryAcquire(performance.now())){
+    this.setOnlineStatus('Friend exceeded the room message rate limit. Connection closed.');
+    connection.close();this.remoteDeck=null;this.networkReady=false;this.inboundMessageLimiter.reset();this.inboundCommandLimiter.reset();return;
+   }
    const message=decodePeerMessage(data);
    if(!message){connection.send({type:'error',protocolVersion:PEER_PROTOCOL_VERSION,message:'Invalid room message.'} satisfies PeerMessage);return;}
    if(role==='host')void this.handleHostMessage(message);
@@ -112,7 +116,7 @@ class Arena extends Phaser.Scene{
    if(this.connection===connection)this.connection=null;
    if(this.networkRole==='offline')return;
    this.networkReady=false;
-   if(role==='host'){this.remoteDeck=null;this.inboundCommandLimiter.reset();this.setOnlineStatus('Friend disconnected. Room remains open for another guest.');}
+   if(role==='host'){this.remoteDeck=null;this.inboundMessageLimiter.reset();this.inboundCommandLimiter.reset();this.setOnlineStatus('Friend disconnected. Room remains open for another guest.');}
    else this.setOnlineStatus('Connection lost. Leave the room to return to local play.');
   });
   connection.on('error',(error)=>this.setOnlineStatus(`Room connection error: ${error.message}`));
@@ -134,7 +138,7 @@ class Arena extends Phaser.Scene{
   if(message.type==='command'){
    if(!this.remoteDeck)return;
    if(message.command.owner!==1){this.connection?.send({type:'command-result',protocolVersion:PEER_PROTOCOL_VERSION,accepted:false,reason:'Guest commands must target the top side.'} satisfies PeerMessage);return;}
-   if(!this.inboundCommandLimiter.tryAcquire(Date.now())){
+   if(!this.inboundCommandLimiter.tryAcquire(performance.now())){
     this.setOnlineStatus('Friend exceeded the command rate limit. Room connection closed.');
     this.connection?.close();this.remoteDeck=null;this.networkReady=false;this.inboundCommandLimiter.reset();return;
    }
@@ -173,7 +177,7 @@ class Arena extends Phaser.Scene{
  }
  startHostMatch(){
   if(!this.remoteDeck)return;
-  this.inboundCommandLimiter.reset();
+  this.inboundMessageLimiter.reset();this.inboundCommandLimiter.reset();
   this.match=createInitialMatch(this.playerDeck,this.remoteDeck,Date.now()>>>0);
   this.simulation=new BattleSimulation(this.match,this.aiDifficulty);
   this.simulation.aiPersonality=this.aiPersonality;
