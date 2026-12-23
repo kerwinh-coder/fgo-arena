@@ -227,7 +227,10 @@ class Arena extends Phaser.Scene{
   }
   if(message.type==='command-result'){
    if(message.sequence<=this.lastAcknowledgedCommandSequence)return;
-   if(message.sequence>this.outboundCommandSequence){this.setOnlineStatus('Host sent an invalid command acknowledgement.');return;}
+   if(message.sequence!==this.lastAcknowledgedCommandSequence+1||message.sequence>this.outboundCommandSequence){
+    this.setOnlineStatus('Host sent a missing or invalid command acknowledgement. Closing the desynchronized room.');
+    this.connection?.close();return;
+   }
    this.lastAcknowledgedCommandSequence=message.sequence;
    if(!message.accepted)this.setOnlineStatus(message.reason||'Host rejected the command.');
    return;
