@@ -33,10 +33,11 @@ export function applyDeployment(
   lane: 0 | 1,
   x: number,
   y: number,
+  validationY = y,
 ): CommandValidation {
   if (match.phase === 'ended') return { valid: false, reason: 'The match has ended.' };
   const player = match.players[owner];
-  const validation = validateDeployment(player, card, y, owner);
+  const validation = validateDeployment(player, card, validationY, owner);
   if (!validation.valid) return validation;
 
   player.mana -= card.cost;
