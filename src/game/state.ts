@@ -1,5 +1,4 @@
 import type { CardDef } from './cards';
-import { servants } from './cards';
 import { createDrawQueue, DEFAULT_DECK, type DeckConfig } from './deck';
 
 export type Side = 0 | 1;
@@ -58,7 +57,7 @@ export function createPlayerState(deck: DeckConfig, startingMana = 5, seed = 0):
     mana: startingMana,
     hand,
     queue,
-    servants: Object.fromEntries(servants.map((card) => [card.id, 0])),
+    servants: Object.fromEntries(deck.servants.map((id) => [id, 0])),
   };
 }
 
