@@ -6,6 +6,10 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 
 ## A. Start-up
 
+- [ ] Deck builder defaults to five troops and three Servants.
+- [ ] Selecting anything other than exactly five troops and three unique Servants is rejected.
+- [ ] Applying a valid deck starts a fresh match with that deck.
+
 - [ ] `npm install` completes.
 - [ ] `npm run dev` opens the arena.
 - [ ] The initial hand contains four cards.
@@ -15,6 +19,8 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 ## B. Card and economy loop
 
 - [ ] A troop can be selected and deployed in the player's half.
+- [ ] Each selected troop card cycles through the 4-card hand.
+- [ ] The player can select any 5 of the 7 basic classes and any 3 of the 7 generic Servant templates.
 - [ ] A deployment in the opponent's half is rejected.
 - [ ] Insufficient Mana rejects the deployment without consuming the card.
 - [ ] Playing a troop cycles it to the back of the queue.
@@ -22,6 +28,8 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 - [ ] A Servant cannot be deployed twice while alive.
 - [ ] A defeated Servant waits 30 seconds, then becomes available in the draw queue.
 - [ ] Training toggle grants the player unlimited Mana; turn it off to restore normal regeneration.
+
+- [ ] AI Easy / Normal / Hard changes decision cadence and tactical behavior without changing combat stats.
 
 ## C. Combat
 
@@ -82,9 +90,9 @@ Do not change several unrelated values after one match. Identify the dominant pr
 
 ## Known prototype limitations
 
-- The initial deck is fixed to five troop classes plus three generic Servants; there is no deck-builder UI yet.
-- Only one baseline AI behavior and difficulty are implemented; personality and difficulty tiers are design targets.
+- The deck builder and three AI difficulty tiers are implemented, but need human playtesting and balance validation.
+- AI uses a default deck; player deck selection does not yet configure the AI opponent.
 - Skills trigger automatically; manual skill targeting is not implemented.
 - NP presentation is a placeholder area effect; the cinematic left/right cut-in is not implemented.
 - Atlas Academy data is documented as a future mapping source but is not yet imported.
-- Online multiplayer and deployment are not implemented.
+- Online multiplayer is not implemented. GitHub Pages has a deployment workflow; the first successful deployment is available at https://kerwinh-coder.github.io/fgo-arena/.
