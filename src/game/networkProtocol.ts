@@ -71,7 +71,9 @@ export function decodePeerMessage(value: unknown): PeerMessage | null {
         typeof activation.activated !== 'boolean' ||
         !isSide(activation.owner) ||
         typeof activation.servantName !== 'string' || activation.servantName.length > 80 ||
+        typeof activation.npName !== 'string' || activation.npName.length > 100 ||
         typeof activation.servantClass !== 'string' || activation.servantClass.length > 20 ||
+        (activation.effectType !== 'damage' && activation.effectType !== 'heal' && activation.effectType !== 'shield') ||
         typeof activation.x !== 'number' || !Number.isFinite(activation.x) ||
         typeof activation.y !== 'number' || !Number.isFinite(activation.y) ||
         !Array.isArray(activation.affectedUnitIds) || activation.affectedUnitIds.length > 100 ||
