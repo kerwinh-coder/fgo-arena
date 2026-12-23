@@ -122,7 +122,7 @@ Do not change several unrelated values after one match. Identify the dominant pr
 
 ## Known prototype limitations
 
-- The deck builder and three AI difficulty tiers are implemented, but need human playtesting and balance validation.
+- The deck builder, three AI difficulty tiers, and three AI personalities are implemented, but need human playtesting and balance validation.
 - AI uses a default deck; player deck selection does not yet configure the AI opponent.
 - Skills trigger automatically; manual skill targeting is not implemented.
 - Atlas Academy metadata is loaded on demand; portraits, audio, source ATK/HP conversion, and character-specific NP/skill kits are not implemented.
