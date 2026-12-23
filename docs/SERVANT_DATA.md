@@ -37,15 +37,30 @@ Each playable Servant should have a stable internal id and fields similar to:
 - Rarity is not a direct stat multiplier.
 - FGO source descriptions may inform design but do not automatically define Arena effect magnitude.
 
-## 4. Initial prototype roster
+## 4. Current Atlas Academy adapter
 
-Do not wait for the full DB import. Use three generic test templates:
+The prototype now has an on-demand read-only adapter in `src/data/atlasAcademy.ts`:
+- Endpoint: `https://api.atlasacademy.io/basic/{NA|JP}/svt/search`.
+- Requests the seven basic classes through the `className` query parameter; JP requests English names with `lang=en`.
+- Normalizes `id`, `collectionNo`, `name`, `className`, `rarity`, and `type` into a small internal record.
+- The deck-builder panel can load and display a metadata roster; it does not download portraits, audio, or other copyrighted game assets.
+- The roster is currently reference-only. The active deck still uses generic game-balanced Servant templates; source Servant selection and source-to-game-stat mapping are not yet connected.
+
+Official endpoint reference: https://atlasacademy.readme.io/reference/find_svt_basic__region__svt_search_get
+
+## 5. Initial prototype roster
+
+Do not wait for the full DB import. The playable deck builder currently offers seven generic test templates, one per basic class:
 - Vanguard (Saber): frontline / shield.
-- Marksman (Archer): ranged damage / attack-speed skill.
+- Marksman (Archer): ranged damage / one-hit burst.
 - Support (Caster): heal / ally support.
+- Dragoon (Lancer): duelist / one-hit burst.
+- Courier (Rider): raider / shield.
+- Shade (Assassin): assassin / one-hit burst.
+- Mad Knight (Berserker): bruiser / shield.
 
 Later, select real Servants to cover distinct tactical roles and map their source metadata to these templates.
 
-## 5. Asset and licensing caution
+## 6. Asset and licensing caution
 
 Use placeholder portraits and original UI art for the public prototype unless rights to specific assets are clear. Keep source metadata and image URLs separate from bundled game assets. Respect upstream API terms, attribution requirements, rate limits, and caching guidance.
