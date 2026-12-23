@@ -71,3 +71,35 @@ export function createDrawQueue(deck: DeckConfig): string[] {
   }
   return [...deck.troops, ...deck.servants];
 }
+
+export type DeckCycleResult = {
+  hand: string[];
+  queue: string[];
+};
+
+export function drawCards(hand: string[], queue: string[], handSize = 4): DeckCycleResult {
+  const nextHand = [...hand];
+  const nextQueue = [...queue];
+  while (nextHand.length < handSize && nextQueue.length > 0) {
+    nextHand.push(nextQueue.shift()!);
+  }
+  return { hand: nextHand, queue: nextQueue };
+}
+
+/** Play one troop, move it to the back of the queue, then refill the hand. */
+export function cycleTroopCard(
+  hand: string[],
+  queue: string[],
+  cardId: string,
+  handSize = 4,
+): DeckCycleResult {
+  if (!hand.includes(cardId)) {
+    throw new Error(`Card ${cardId} is not in the current hand.`);
+  }
+  return drawCards(hand.filter((id) => id !== cardId), [...queue, cardId], handSize);
+}
+
+/** A Servant returns only once after its respawn timer has elapsed. */
+export function returnServantCard(queue: string[], servantId: string): string[] {
+  return queue.includes(servantId) ? [...queue] : [...queue, servantId];
+}
