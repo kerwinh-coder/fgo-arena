@@ -31,7 +31,7 @@ describe('target selection', () => {
     const match = createInitialMatch(DEFAULT_DECK);
     const attacker = makeUnit(0, 0, 260, 500);
     const farther = makeUnit(1, 0, 260, 250);
-    const nearer = makeUnit(1, 0, 260, 350);
+    const nearer = makeUnit(1, 0, 260, 370);
     match.units.push(attacker, farther, nearer);
     expect(findTarget(match, attacker)?.id).toBe(String(nearer.id));
   });
