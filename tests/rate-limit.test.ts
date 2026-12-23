@@ -21,6 +21,14 @@ describe('sliding-window rate limiter', () => {
     expect(limiter.tryAcquire(11)).toBe(true);
   });
 
+  it('rejects out-of-order timestamps so a clock rollback cannot bypass the window', () => {
+    const limiter = new SlidingWindowRateLimiter(2, 1_000);
+    expect(limiter.tryAcquire(100)).toBe(true);
+    expect(limiter.tryAcquire(99)).toBe(false);
+    expect(limiter.tryAcquire(101)).toBe(true);
+    expect(limiter.tryAcquire(102)).toBe(false);
+  });
+
   it('requires valid constructor limits', () => {
     expect(() => new SlidingWindowRateLimiter(0, 1_000)).toThrow();
     expect(() => new SlidingWindowRateLimiter(1, 0)).toThrow();
