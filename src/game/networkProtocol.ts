@@ -7,12 +7,12 @@ export const PEER_PROTOCOL_VERSION = 2 as const;
 
 export type PeerMessage =
   | { type: 'join'; protocolVersion: 2; deck: DeckConfig; cardCatalogue: CardDef[] }
-  | { type: 'joined'; protocolVersion: 1; snapshot: string }
-  | { type: 'command'; protocolVersion: 1; command: BattleCommand }
-  | { type: 'command-result'; protocolVersion: 1; accepted: boolean; reason?: string }
-  | { type: 'snapshot'; protocolVersion: 1; snapshot: string }
-  | { type: 'np-event'; protocolVersion: 1; activation: NoblePhantasmActivation }
-  | { type: 'error'; protocolVersion: 1; message: string }
+  | { type: 'joined'; protocolVersion: 2; snapshot: string }
+  | { type: 'command'; protocolVersion: 2; sequence: number; command: BattleCommand }
+  | { type: 'command-result'; protocolVersion: 2; sequence: number; accepted: boolean; reason?: string }
+  | { type: 'snapshot'; protocolVersion: 2; snapshot: string }
+  | { type: 'np-event'; protocolVersion: 2; activation: NoblePhantasmActivation }
+  | { type: 'error'; protocolVersion: 2; message: string }
   | { type: 'leave'; protocolVersion: 1 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
