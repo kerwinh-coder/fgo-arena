@@ -9,6 +9,8 @@ export type AtlasServant = {
   className: ClassName;
   rarity: number | null;
   type: string | null;
+  npName?: string;
+  npDescription?: string;
 };
 
 const ATLAS_CLASS_NAMES = [
@@ -46,6 +48,48 @@ export function normalizeAtlasServant(value: unknown): AtlasServant | null {
     className,
     rarity: typeof record.rarity === 'number' ? record.rarity : null,
     type: typeof record.type === 'string' ? record.type : null,
+  };
+}
+
+
+export type AtlasServantDetails = {
+  npName: string | null;
+  npDescription: string | null;
+  skillNames: string[];
+};
+
+/** Fetch detailed NP / skill display metadata only for selected Servants. */
+export async function fetchAtlasServantDetails(
+  region: AtlasRegion,
+  servantId: number,
+  signal?: AbortSignal,
+): Promise<AtlasServantDetails> {
+  const url = new URL(`https://api.atlasacademy.io/nice/${region}/servant/${servantId}`);
+  url.searchParams.set('lang', 'en');
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: { Accept: 'application/json' },
+    signal,
+  });
+  if (!response.ok) {
+    throw new Error(`Atlas Academy returned HTTP ${response.status} while loading Servant ${servantId} details.`);
+  }
+  const payload: unknown = await response.json();
+  if (typeof payload !== 'object' || payload === null) {
+    throw new Error('Atlas Academy returned an unexpected Servant detail format.');
+  }
+  const record = payload as Record<string, unknown>;
+  const noblePhantasms = Array.isArray(record.noblePhantasms) ? record.noblePhantasms : [];
+  const firstNp = noblePhantasms.find((entry) => typeof entry === 'object' && entry !== null) as Record<string, unknown> | undefined;
+  const skills = Array.isArray(record.skills) ? record.skills : [];
+  return {
+    npName: typeof firstNp?.name === 'string' ? firstNp.name.slice(0, 100) : null,
+    npDescription: typeof firstNp?.detail === 'string' ? firstNp.detail.slice(0, 240) : null,
+    skillNames: skills
+      .map((entry) => (typeof entry === 'object' && entry !== null ? (entry as Record<string, unknown>).name : null))
+      .filter((name): name is string => typeof name === 'string')
+      .slice(0, 10)
+      .map((name) => name.slice(0, 80)),
   };
 }
 
