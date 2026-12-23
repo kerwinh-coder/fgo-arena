@@ -1,0 +1,180 @@
+import type { AiDifficulty, AiPersonality } from './ai';
+import type { DeckConfig } from './deck';
+import { BattleSimulation } from './simulation';
+import { createInitialMatch, type Side } from './state';
+
+export type AiBenchmarkProfile = {
+  difficulty: AiDifficulty;
+  personality: AiPersonality;
+};
+
+export type AiDuelResult = {
+  seed: number;
+  phase: 'battle' | 'overtime' | 'ended';
+  winner: Side | null;
+  durationSeconds: number;
+  deployments: number;
+  npActivations: number;
+  destroyedLaneTowers: [number, number];
+  remainingLaneTowerHp: [number, number];
+  coreHp: [number, number];
+};
+
+export type AiBenchmarkProgress = {
+  completed: number;
+  total: number;
+  latest: AiDuelResult;
+};
+
+export type AiBenchmarkOptions = {
+  baseSeed: number;
+  matches: number;
+  makeDecks: (seed: number) => [DeckConfig, DeckConfig];
+  profiles: [AiBenchmarkProfile, AiBenchmarkProfile];
+  maxSeconds?: number;
+  onProgress?: (progress: AiBenchmarkProgress) => void;
+};
+
+export type AiBenchmarkReport = {
+  baseSeed: number;
+  matches: number;
+  profiles: [AiBenchmarkProfile, AiBenchmarkProfile];
+  results: AiDuelResult[];
+  sideAWins: number;
+  sideBWins: number;
+  draws: number;
+  unfinished: number;
+  averageDurationSeconds: number;
+  averageDeployments: number;
+  averageNpActivations: number;
+  totalLaneTowersDestroyed: [number, number];
+};
+
+/** Run one seeded self-play match without Phaser or browser rendering. */
+export function runAiDuel(
+  seed: number,
+  decks: [DeckConfig, DeckConfig],
+  profiles: [AiBenchmarkProfile, AiBenchmarkProfile],
+  maxSeconds = 360,
+): AiDuelResult {
+  if (!Number.isSafeInteger(seed) || seed < 0 || seed > 0xffff_ffff) {
+    throw new RangeError('AI benchmark seed must be an unsigned 32-bit integer.');
+  }
+  if (!Number.isFinite(maxSeconds) || maxSeconds < 1 || maxSeconds > 900) {
+    throw new RangeError('AI benchmark duration must be between 1 and 900 seconds.');
+  }
+
+  const match = createInitialMatch(decks[0], decks[1], seed);
+  const simulation = new BattleSimulation(match, profiles[1].difficulty);
+  simulation.aiControlledSides = [0, 1];
+  simulation.aiProfiles = { 0: profiles[0], 1: profiles[1] };
+
+  let npActivations = 0;
+  const steps = Math.ceil(maxSeconds / 0.05);
+  for (let tick = 0; tick < steps && match.phase !== 'ended'; tick += 1) {
+    simulation.step(0.05);
+    npActivations += simulation.takeNoblePhantasmEvents().length;
+  }
+
+  const laneTowersFor = (owner: Side) =>
+    match.towers.filter((tower) => tower.owner === owner && tower.lane !== 'core');
+  const coreHpFor = (owner: Side) =>
+    Math.max(0, Math.round(match.towers.find((tower) => tower.id === `${owner}-core`)?.hp ?? 0));
+
+  return {
+    seed,
+    phase: match.phase,
+    winner: match.winner,
+    durationSeconds: Number(match.time.toFixed(2)),
+    deployments: match.nextId - 1,
+    npActivations,
+    destroyedLaneTowers: [0, 1].map((owner) =>
+      laneTowersFor(owner as Side).filter((tower) => tower.hp <= 0).length,
+    ) as [number, number],
+    remainingLaneTowerHp: [0, 1].map((owner) =>
+      laneTowersFor(owner as Side).reduce((sum, tower) => sum + Math.max(0, tower.hp), 0),
+    ) as [number, number],
+    coreHp: [0, 1].map((owner) => coreHpFor(owner as Side)) as [number, number],
+  };
+}
+
+/** Run a reproducible batch and yield between matches so browser UI remains responsive. */
+export async function runAiBenchmarkBatch(options: AiBenchmarkOptions): Promise<AiBenchmarkReport> {
+  const { baseSeed, matches, makeDecks, profiles } = options;
+  const maxSeconds = options.maxSeconds ?? 360;
+  if (!Number.isSafeInteger(baseSeed) || baseSeed < 0 || baseSeed > 0xffff_ffff) {
+    throw new RangeError('AI benchmark base seed must be an unsigned 32-bit integer.');
+  }
+  if (!Number.isSafeInteger(matches) || matches < 1 || matches > 50) {
+    throw new RangeError('AI benchmark match count must be between 1 and 50.');
+  }
+  if (typeof makeDecks !== 'function') throw new TypeError('AI benchmark requires a deck factory.');
+
+  const results: AiDuelResult[] = [];
+  for (let index = 0; index < matches; index += 1) {
+    const seed = (baseSeed + index) >>> 0;
+    const result = runAiDuel(seed, makeDecks(seed), profiles, maxSeconds);
+    results.push(result);
+    options.onProgress?.({ completed: index + 1, total: matches, latest: result });
+    if (index + 1 < matches) await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  }
+
+  const average = (selector: (result: AiDuelResult) => number) =>
+    results.reduce((sum, result) => sum + selector(result), 0) / results.length;
+
+  return {
+    baseSeed,
+    matches,
+    profiles,
+    results,
+    sideAWins: results.filter((result) => result.phase === 'ended' && result.winner === 0).length,
+    sideBWins: results.filter((result) => result.phase === 'ended' && result.winner === 1).length,
+    draws: results.filter((result) => result.phase === 'ended' && result.winner === null).length,
+    unfinished: results.filter((result) => result.phase !== 'ended').length,
+    averageDurationSeconds: Number(average((result) => result.durationSeconds).toFixed(2)),
+    averageDeployments: Number(average((result) => result.deployments).toFixed(2)),
+    averageNpActivations: Number(average((result) => result.npActivations).toFixed(2)),
+    totalLaneTowersDestroyed: [0, 1].map((owner) =>
+      results.reduce((sum, result) => sum + result.destroyedLaneTowers[owner as Side], 0),
+    ) as [number, number],
+  };
+}
+
+function formatDuration(seconds: number): string {
+  const total = Math.floor(seconds);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
+/** Produce a copyable summary suitable for balance notes and issue reports. */
+export function formatAiBenchmarkReport(report: AiBenchmarkReport): string {
+  const [sideA, sideB] = report.profiles;
+  const lines = [
+    '# FGO Arena AI Balance Benchmark',
+    '',
+    `- Matches: ${report.matches}`,
+    `- Seeds: ${report.baseSeed}–${(report.baseSeed + report.matches - 1) >>> 0}`,
+    `- Side A: ${sideA.difficulty} / ${sideA.personality}`,
+    `- Side B: ${sideB.difficulty} / ${sideB.personality}`,
+    `- Results: A ${report.sideAWins} wins · B ${report.sideBWins} wins · ${report.draws} draws · ${report.unfinished} unfinished`,
+    `- Average duration: ${formatDuration(report.averageDurationSeconds)}`,
+    `- Average deployments: ${report.averageDeployments}`,
+    `- Average NP activations: ${report.averageNpActivations}`,
+    `- Lane Towers destroyed: A ${report.totalLaneTowersDestroyed[0]} · B ${report.totalLaneTowersDestroyed[1]}`,
+    '',
+    '## Per-match results',
+    '| Seed | Winner | Phase | Duration | Deployments | NP | A Towers | B Towers |',
+    '|---:|---|---|---:|---:|---:|---:|---:|',
+    ...report.results.map((result) => [
+      result.seed,
+      result.phase === 'ended' ? result.winner === null ? 'Draw' : result.winner === 0 ? 'A' : 'B' : 'Unfinished',
+      result.phase,
+      formatDuration(result.durationSeconds),
+      result.deployments,
+      result.npActivations,
+      result.destroyedLaneTowers[0],
+      result.destroyedLaneTowers[1],
+    ].join(' | ').replace(/^/, '| ').concat(' |')),
+    '',
+  ];
+  return lines.join('\n');
+}
