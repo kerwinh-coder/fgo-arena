@@ -14,6 +14,12 @@
         <div><strong>FGO ARENA</strong><span class="subtitle">TACTICAL SERVANT BATTLE</span></div>
         <div id="status">Preparing arena…</div>
       </header>
+      <section class="seed-toolbar" aria-label="Match seed settings">
+        <label for="match-seed">Match seed</label>
+        <input id="match-seed" type="text" inputmode="numeric" autocomplete="off" maxlength="10" aria-describedby="seed-feedback" placeholder="Random seed">
+        <button id="random-seed" type="button">New random seed</button>
+        <p id="seed-feedback" aria-live="polite">A seed reproduces the same opening decks and seeded AI deck.</p>
+      </section>
       <main>
         <div id="game"></div>
         <aside class="panel">
