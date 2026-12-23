@@ -2,35 +2,20 @@ import Phaser from 'phaser';
 import './style.css';
 import { classMultiplier } from './game/rules';
 import { byId, servants, troopCards, type CardDef } from './game/cards';
-import { createDrawQueue, cycleTroopCard, DEFAULT_DECK, drawCards, returnServantCard, type DeckConfig, validateDeck } from './game/deck';
+import { cycleTroopCard, DEFAULT_DECK, drawCards, returnServantCard, type DeckConfig, validateDeck } from './game/deck';
+import { createInitialMatch, type Match, type Player, type Side, type Target, type Tower, type Unit } from './game/state';
 import { applyShieldDamage, isCoreUnlocked } from './game/combat';
 import { aiDecisionInterval, chooseThreatLane, scoreAiCard, type AiDifficulty } from './game/ai';
 import { resolveTimeoutWinner } from './game/match';
 import { regenerateMana } from './game/economy';
 
 
-type Side = 0|1;
-type Unit = {id:number;owner:Side;card:CardDef;lane:0|1;x:number;y:number;hp:number;maxHp:number;shield:number;shieldTime:number;attackCd:number;skillCd:number;np:number;damageBonus:number;targetId:string|null};
-type Tower = {id:string;owner:Side;lane:0|1|'core';x:number;y:number;hp:number;maxHp:number;cd:number};
-type Player = {mana:number;hand:string[];queue:string[];servants:Record<string,number>};
-type Target = {kind:'unit';id:string;x:number;y:number;unit:Unit}|{kind:'tower';id:string;x:number;y:number};
-type Match = {time:number;phase:'battle'|'overtime'|'ended';winner:Side|null;units:Unit[];towers:Tower[];players:[Player,Player];nextId:number;events:string[]};
-
 const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
 
 class Arena extends Phaser.Scene{
  match:Match; selected:string|null=null; training=false; acc=0; lastUi=0; graphics!:Phaser.GameObjects.Graphics; labels:Phaser.GameObjects.Text[]=[]; ui!:HTMLElement; npEffects:{x:number;y:number;age:number;owner:Side}[]=[]; aiDifficulty:AiDifficulty='normal'; playerDeck:DeckConfig={troops:[...DEFAULT_DECK.troops],servants:[...DEFAULT_DECK.servants]};
  constructor(){super('arena');this.match=this.newMatch();}
- newMatch(deck:DeckConfig=this.playerDeck):Match{
-  const mkPlayer=():Player=>({mana:5,hand:[],queue:[],servants:Object.fromEntries(servants.map(card=>[card.id,0]))});
-  const p0=mkPlayer(),p1=mkPlayer();
-  p0.queue=createDrawQueue(deck);
-  p1.queue=createDrawQueue(DEFAULT_DECK);
-  for(const p of [p0,p1])p.hand=p.queue.splice(0,4);
-  const towers:Tower[]=[];
-  for(const owner of [0,1] as Side[]){const y=owner===0?625:75;for(const lane of [0,1] as const)towers.push({id:`${owner}-lane-${lane}`,owner,lane,x:lane===0?260:540,y: y+(owner===0?-55:55),hp:3000,maxHp:3000,cd:0});towers.push({id:`${owner}-core`,owner,lane:'core',x:400,y,hp:4500,maxHp:4500,cd:0});}
-  return {time:0,phase:'battle',winner:null,units:[],towers,players:[p0,p1],nextId:1,events:['Match started. Deploy a card into either lane.']};
- }
+ newMatch(deck:DeckConfig=this.playerDeck):Match{return createInitialMatch(deck,DEFAULT_DECK);}
  create(){
   this.graphics=this.add.graphics();this.ui=document.getElementById('hand')!;
   this.renderDeckBuilder();
