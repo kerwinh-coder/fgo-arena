@@ -134,6 +134,15 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 
 This is a casual experimental PeerJS / WebRTC room, not a secure competitive service. The host limits inbound traffic to 60 messages / second and 12 battle commands / second, command messages use monotonically increasing v3 sequence numbers, and snapshots have strict structural limits plus local card-template rebinding. Manual browser-to-browser testing is still required.
 
+## Simulation speed
+
+- [ ] Offline match and training offer 1×, 2×, and 4× speeds.
+- [ ] 2× / 4× progress faster while damage, movement, and attack timing continue to use the same fixed 50 ms simulation step.
+- [ ] Returning to 1× restores normal wall-clock pacing.
+- [ ] Hosting or joining a friend room forces 1× and disables the speed selector.
+- [ ] Leaving a friend room returns to offline mode with a valid 1× selector.
+- [ ] AI Balance Lab results do not change when the active match speed selector changes.
+
 ## Reproducible bug reports
 
 - [ ] Enter a valid 32-bit seed and restart; the opening hands and seeded AI deck match a second run with the same seed.
