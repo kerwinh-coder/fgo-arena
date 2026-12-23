@@ -33,6 +33,8 @@ The **Match seed** field displays the current 32-bit seed. Enter a seed and rest
 
 After a match, use **Copy match report** to export the seed, mode / AI settings, both decks, tower HP, active units, and recent battle events. If browser clipboard access is unavailable, the report appears in a selectable text area. The report contains no account identifiers or player names.
 
+The **Share / import deck** tools create a versioned `FGOA1:` code from the current 5+3 draft. Import checks the deck shape, uniqueness, known troop IDs, and the currently loaded Servant catalogue; it changes only the draft until you apply it. Load the correct NA / JP Atlas roster before importing a deck that contains those Servants.
+
 ## AI Balance Lab
 
 Open **AI Balance Lab** in the battle controls and run 1–20 seeded AI-vs-AI matches. Side A uses Normal / Aggressive; Side B uses the selected AI difficulty and personality. Deck creation follows your current deck and AI deck mode. The benchmark runs in a separate simulation, reports progress and per-match outcomes, and can export a Markdown summary without changing the live match. Re-run the same base seed to reproduce the same batch. This is a local heuristic comparison tool, not a statistically complete balance certification.
