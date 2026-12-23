@@ -62,9 +62,9 @@ Personality changes weights, not combat stats:
 ## 6. Difficulty
 
 Implemented prototype settings:
-- Easy: 1.5 s decision cadence, weak counter scoring, avoids early Servant spending.
-- Normal: 0.75 s cadence, class-aware counters, ranged-role bonus, baseline Servant preference.
-- Hard: 0.4 s cadence, weights multiple counters, chooses the lane with greater weighted threat pressure, and penalizes expensive overcommitment when no threat exists.
+- Easy: 1.5 s decision cadence and conservative NP use (requires at least two nearby enemies).
+- Normal: 0.75 s cadence, class-aware card scoring, ranged-role bonus, and NP use against at least one nearby enemy or a valid tower.
+- Hard: 0.4 s decision cadence, stronger threat scoring / lane choice, overcommitment penalty, and the same opportunity-based NP threshold as Normal.
 
 These are heuristic tiers, not a finished expert AI. All levels use identical unit stats and Mana regeneration. Higher difficulty must not read hidden player commands or future draws.
 
@@ -74,7 +74,7 @@ The AI should not always make the same first move:
 - If starting Mana is low, wait for a useful card / resource threshold.
 - Prefer low-risk deployment when no threat exists.
 - Avoid spending all Mana on a slow, expensive unit without a plan.
-- Use seeded variation among near-equal opening actions.
+- The current prototype alternates lanes on a fixed timer when no threat exists; seeded variation among near-equal opening actions is not implemented.
 
 ## 8. Defense and counterplay
 
@@ -86,15 +86,17 @@ The AI should not always make the same first move:
 
 ## 9. NP and Skill policy
 
-- Area NP: use when expected value across targets exceeds a threshold; prioritize multiple valuable targets.
-- Single-target NP: use against a high-value Servant or a tower that can be destroyed.
-- Defensive NP: use when it prevents substantial expected damage or saves a tower.
-- Heal/support NP: use when multiple allies can benefit and the healed HP will not be wasted.
-- Skills use the same principle, with cooldown and target constraints.
+Current implementation:
+- Easy uses area NP only when at least two living enemy units are nearby.
+- Normal and Hard use NP when at least one living enemy unit or one valid enemy tower is in range.
+- Every ready AI Servant is evaluated, not only the first one found.
+- Skills currently trigger automatically from the shared simulation; the AI does not yet choose skill timing or coordinate support effects.
+
+Per-Servant NP effects and advanced target-value scoring remain future work.
 
 ## 10. Current implementation boundary
 
-The decision scoring, cadence, and threat-lane selection are isolated in `src/game/ai.ts` and covered by Vitest. Player and AI deployments now use the same `applyDeployment` command in `src/game/commands.ts`; invalid commands do not consume Mana or alter the queue. NP timing and battlefield observation still live in the Phaser scene and should move behind the same command interface during the battle-core extraction.
+The decision scoring, cadence, threat-lane selection, and NP policy are isolated in `src/game/ai.ts`. The framework-independent `BattleSimulation` owns AI decisions and battlefield observation. Player and AI deployments use the same `applyDeployment` command in `src/game/commands.ts`; invalid commands do not consume Mana or alter the queue. AI NP activations use the same pure NP resolver as player activations. The AI still uses one fixed default deck; tactical personalities and skill coordination are not implemented.
 
 ## 11. Testing
 
