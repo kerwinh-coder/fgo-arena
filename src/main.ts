@@ -3,9 +3,9 @@ import './style.css';
 import { classMultiplier } from './game/rules';
 import { byId, servants, troopCards, type CardDef } from './game/cards';
 import { DEFAULT_DECK, type DeckConfig, validateDeck } from './game/deck';
-import { createInitialMatch, type Match, type Player, type Side, type Target, type Tower, type Unit } from './game/state';
+import { createInitialMatch, type Match, type Side, type Target, type Unit } from './game/state';
 import { applyDeployment } from './game/commands';
-import { applyShieldDamage, isCoreUnlocked } from './game/combat';
+import { applyShieldDamage, calculateDamage, isCoreUnlocked } from './game/combat';
 import { aiDecisionInterval, chooseThreatLane, scoreAiCard, type AiDifficulty } from './game/ai';
 import { resolveTimeoutWinner } from './game/match';
 import { regenerateMana } from './game/economy';
@@ -60,7 +60,7 @@ class Arena extends Phaser.Scene{
   this.log(`You deployed ${card.name} on ${lane===0?'left':'right'} lane.`);
   this.selected=null;this.refreshUi();
  }
- releaseNp(u:Unit){if(u.np<100||u.hp<=0)return;u.np=0;this.showNpCutin(u);this.npEffects.push({x:u.x,y:u.y,age:0,owner:u.owner});const enemies=this.match.units.filter(e=>e.owner!==u.owner&&Math.hypot(e.x-u.x,e.y-u.y)<=115);for(const e of enemies)this.damageUnit(e,Math.round(350*classMultiplier(u.card.cls,e.card.cls)));const coreUnlocked=isCoreUnlocked(this.match.towers.filter(t=>t.owner!==u.owner&&t.lane!=='core').map(t=>t.hp));for(const t of this.match.towers.filter(t=>t.owner!==u.owner&&(t.lane!=='core'||coreUnlocked)&&Math.hypot(t.x-u.x,t.y-u.y)<=115))t.hp-=180;this.log(`${u.card.name} released Noble Phantasm!`);}
+ releaseNp(u:Unit){if(u.np<100||u.hp<=0)return;u.np=0;this.showNpCutin(u);this.npEffects.push({x:u.x,y:u.y,age:0,owner:u.owner});const enemies=this.match.units.filter(e=>e.owner!==u.owner&&Math.hypot(e.x-u.x,e.y-u.y)<=115);for(const e of enemies)this.damageUnit(e,calculateDamage(350,classMultiplier(u.card.cls,e.card.cls)));const coreUnlocked=isCoreUnlocked(this.match.towers.filter(t=>t.owner!==u.owner&&t.lane!=='core').map(t=>t.hp));for(const t of this.match.towers.filter(t=>t.owner!==u.owner&&(t.lane!=='core'||coreUnlocked)&&Math.hypot(t.x-u.x,t.y-u.y)<=115))t.hp-=180;this.log(`${u.card.name} released Noble Phantasm!`);}
  showNpCutin(u:Unit){
   const root=document.getElementById('np-cutin');
   if(!root)return;
@@ -95,7 +95,7 @@ class Arena extends Phaser.Scene{
    const target=selectTarget(this.match,u);
    if(target){u.targetId=target.id;const d=Math.hypot(target.x-u.x,target.y-u.y);
     if(d<=u.card.range+(target.kind==='tower'?22:10)){
-     if(u.attackCd<=0){const dmg=Math.round((u.card.damage+u.damageBonus)*(target.kind==='unit'?classMultiplier(u.card.cls,target.unit.card.cls):1));this.damage(target,dmg);u.damageBonus=0;u.attackCd=u.card.interval;u.np=Math.min(100,u.np+(u.card.kind==='servant'?4:0));}
+     if(u.attackCd<=0){const dmg=calculateDamage(u.card.damage,target.kind==='unit'?classMultiplier(u.card.cls,target.unit.card.cls):1,u.damageBonus);this.damage(target,dmg);u.damageBonus=0;u.attackCd=u.card.interval;u.np=Math.min(100,u.np+(u.card.kind==='servant'?4:0));}
     }else moveUnit(u,target.x,target.y,dt);
    }else{u.targetId=null;const dir=u.owner===0?-1:1;u.y+=dir*u.card.speed*dt;}
    if(u.card.kind==='servant'&&u.hp>0&&u.skillCd<=0){const skillMessage=activateServantSkill(m,u);if(skillMessage)this.log(skillMessage);}
