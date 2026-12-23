@@ -24,6 +24,7 @@ The same deterministic battle rules are intended to power both local AI matches 
 - [Battle core and simulation contract](docs/BATTLE_CORE.md)
 - [Servant data mapping](docs/SERVANT_DATA.md)
 - [Playtest checklist](docs/PLAYTEST_CHECKLIST.md)
+- [Deployment](docs/DEPLOYMENT.md)
 
 ## Run locally
 
