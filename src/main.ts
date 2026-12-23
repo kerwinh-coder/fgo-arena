@@ -245,6 +245,7 @@ class Arena extends Phaser.Scene{
   status.classList.toggle('ready',troopCount===5&&servantCount===3);
  }
  applyDeck(){
+  if(this.networkRole!=='offline'){this.setOnlineStatus('Leave the friend match before changing decks.');return;}
   const troops=Array.from(document.querySelectorAll<HTMLInputElement>('#troop-options input:checked')).map(input=>input.value) as DeckConfig['troops'];
   const selectedServants=Array.from(document.querySelectorAll<HTMLInputElement>('#servant-options input:checked')).map(input=>input.value) as DeckConfig['servants'];
   const candidate:DeckConfig={troops,servants:selectedServants};
@@ -259,14 +260,25 @@ class Arena extends Phaser.Scene{
  }
  onArenaClick(x:number,y:number){
   if(this.match.phase==='ended')return;
+  if(this.networkRole==='host'&&!this.remoteDeck){this.setOnlineStatus('Waiting for a friend to join your room.');return;}
+  if(this.networkRole==='guest'&&!this.connection?.open){this.setOnlineStatus('Not connected to the host.');return;}
   if(!this.selected){
-   const ready=this.match.units.find(u=>u.owner===0&&u.card.kind==='servant'&&u.np>=100&&Math.hypot(u.x-x,u.y-y)<28);
-   if(ready){this.simulation.releaseNoblePhantasm(0,ready.id);this.consumePresentationEvents();return;}
+   const ready=this.match.units.find(u=>u.owner===this.localSide&&u.card.kind==='servant'&&u.np>=100&&Math.hypot(u.x-x,u.y-y)<28);
+   if(ready){
+    if(this.networkRole==='guest')this.sendGuestCommand({type:'release-np',owner:1,unitId:ready.id});
+    else{this.simulation.releaseNoblePhantasm(this.localSide,ready.id);this.consumePresentationEvents();}
+    return;
+   }
    return;
   }
   const lane=(x<400?0:1) as 0|1;
   const card=byId(this.selected);
-  const validation=this.simulation.deploy(0,card,lane,clamp(x,140,660),clamp(y,380,660),y);
+  const spawnY=this.localSide===0?clamp(y,380,660):clamp(y,40,320);
+  if(this.networkRole==='guest'){
+   this.sendGuestCommand({type:'deploy',owner:1,cardId:card.id,lane,x:clamp(x,140,660),y:spawnY,validationY:y});
+   return;
+  }
+  const validation=this.simulation.deploy(this.localSide,card,lane,clamp(x,140,660),spawnY,y);
   if(!validation.valid){this.log(validation.reason||'Invalid deployment.');return;}
   this.selected=null;this.refreshUi();
  }
@@ -282,25 +294,33 @@ class Arena extends Phaser.Scene{
   for(const activation of this.simulation.takeNoblePhantasmEvents()){
    this.showNpCutin(activation);
    this.npEffects.push({x:activation.x,y:activation.y,age:0,owner:activation.owner});
+   if(this.networkRole==='host'&&this.connection?.open)this.connection.send({type:'np-event',protocolVersion:PEER_PROTOCOL_VERSION,activation} satisfies PeerMessage);
   }
  }
 
  update(_:number,delta:number){
   this.npEffects=this.npEffects.map(effect=>({...effect,age:effect.age+Math.max(0,delta)/1000})).filter(effect=>effect.age<0.65);
-  if(this.match.phase==='ended') {this.draw();return;}
+  if(this.networkRole==='guest'||(this.networkRole==='host'&&!this.remoteDeck)){this.draw();if(this.time.now-this.lastUi>250){this.refreshUi();this.lastUi=this.time.now;}return;}
+  if(this.match.phase==='ended'){if(this.networkRole==='host')this.sendNetworkSnapshot();this.draw();return;}
   this.acc+=Math.min(delta,100);
-  while(this.acc>=50){this.simulation.step(.05);this.consumePresentationEvents();this.acc-=50;}
+  while(this.acc>=50){
+   this.simulation.step(.05);this.consumePresentationEvents();this.acc-=50;
+   if(this.networkRole==='host'&&this.connection?.open){this.snapshotTimer+=.05;if(this.snapshotTimer>=.1||this.match.phase==='ended'){this.sendNetworkSnapshot();this.snapshotTimer=0;}}
+  }
   this.draw();
   if(this.time.now-this.lastUi>250){this.refreshUi();this.lastUi=this.time.now;}
  }
  log(message:string){this.simulation.log(message);this.refreshUi();}
 
  refreshUi(){
-  if(!this.ui)return;const p=this.match.players[0];
+  if(!this.ui)return;const p=this.match.players[this.localSide],opponent=this.match.players[1-this.localSide];
   this.ui.innerHTML=p.hand.map(id=>{const c=byId(id);return `<button class="card ${this.selected===id?'selected':''}" data-id="${id}" ${p.mana<c.cost?'disabled':''}><b>${c.name}</b><small>${c.cost} Mana · ${c.cls}</small></button>`;}).join('');
   this.ui.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const id=(b as HTMLButtonElement).dataset.id||null;this.selected=this.selected===id?null:id;this.refreshUi();}));
-  const status=document.getElementById('status')!;status.textContent=`${this.match.phase.toUpperCase()} · ${Math.floor(this.match.time)}s · Mana ${p.mana.toFixed(1)} · AI ${this.match.players[1].mana.toFixed(1)}`;
-  document.getElementById('hint')!.textContent=this.match.phase==='ended'?(this.match.winner===null?'Draw — restart to play again.':this.match.winner===0?'Victory — restart for another match.':'Defeat — restart and try a new deck.'):(this.selected?'Selected '+byId(this.selected).name+' — click a lane in your lower half.':'Select a card, then click your half of a lane to deploy. Click a glowing Servant when its NP is ready.');
+  const opponentLabel=this.networkRole==='offline'?'AI':'OPPONENT';
+  const status=document.getElementById('status')!;status.textContent=`${this.networkRole==='offline'?'AI MATCH':this.networkRole.toUpperCase()} · ${this.match.phase.toUpperCase()} · ${Math.floor(this.match.time)}s · Mana ${p.mana.toFixed(1)} · ${opponentLabel} ${opponent.mana.toFixed(1)}`;
+  const won=this.match.winner===this.localSide;
+  const zone=this.localSide===0?'lower':'upper';
+  document.getElementById('hint')!.textContent=this.match.phase==='ended'?(this.match.winner===null?'Draw — restart to play again.':won?'Victory — restart for another match.':'Defeat — restart and try a new deck.'):(this.networkRole==='host'&&!this.remoteDeck?'Waiting for a friend to join the room.':this.selected?'Selected '+byId(this.selected).name+' — click a lane in your '+zone+' half.':'Select a card, then click your half of a lane to deploy. Click a glowing Servant when its NP is ready.');
   document.getElementById('log')!.innerHTML=this.match.events.map(e=>`<li>${e}</li>`).join('');
  }
  draw(){
