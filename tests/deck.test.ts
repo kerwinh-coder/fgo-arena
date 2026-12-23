@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { registerExternalServants } from '../src/game/cards';
 import {
   createDrawQueue,
   DEFAULT_DECK,
@@ -96,5 +97,28 @@ describe('seeded deck shuffling', () => {
     expect([...shuffled].sort()).toEqual(
       [...DEFAULT_DECK.troops, ...DEFAULT_DECK.servants].sort(),
     );
+  });
+});
+
+describe('Atlas Servant deck entries', () => {
+  it('accepts registered Atlas IDs as unique Servant choices', () => {
+    registerExternalServants([
+      { id: 9001, name: 'Atlas Saber', className: 'Saber', rarity: 5 },
+    ], 'NA');
+    const deck: DeckConfig = {
+      troops: [...DEFAULT_DECK.troops],
+      servants: ['atlas-NA-9001', 'marksman', 'support'],
+    };
+    expect(validateDeck(deck).valid).toBe(true);
+    expect(createDrawQueue(deck)).toContain('atlas-NA-9001');
+  });
+
+  it('rejects Atlas IDs that have not been registered from the roster', () => {
+    const deck: DeckConfig = {
+      troops: [...DEFAULT_DECK.troops],
+      servants: ['atlas-NA-999999', 'marksman', 'support'],
+    };
+    expect(validateDeck(deck).valid).toBe(false);
+    expect(() => createDrawQueue(deck)).toThrow();
   });
 });
