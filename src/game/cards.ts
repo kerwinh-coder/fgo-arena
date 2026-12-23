@@ -14,6 +14,9 @@ export type CardDef = {
   color: number;
   role: string;
   skill?: 'shield' | 'heal' | 'burst';
+  sourceId?: number;
+  sourceRegion?: 'NA' | 'JP';
+  rarity?: number | null;
 };
 
 export const troopCards: CardDef[] = [
@@ -38,8 +41,37 @@ export const servants: CardDef[] = [
 
 export const allCards: CardDef[] = [...troopCards, ...servants];
 
+const externalServantCards = new Map<string, CardDef>();
+
+export type ExternalServantRecord = {
+  id: number;
+  name: string;
+  className: ClassName;
+  rarity: number | null;
+};
+
+/** Register metadata-backed Servants using the matching generic class template for game balance. */
+export function registerExternalServants(
+  records: ExternalServantRecord[],
+  region: 'NA' | 'JP',
+): void {
+  for (const record of records) {
+    const template = servants.find((card) => card.cls === record.className);
+    if (!template) continue;
+    const id = `atlas-${region}-${record.id}`;
+    externalServantCards.set(id, {
+      ...template,
+      id,
+      name: record.name,
+      sourceId: record.id,
+      sourceRegion: region,
+      rarity: record.rarity,
+    });
+  }
+}
+
 export function byId(id: string): CardDef {
-  const card = allCards.find((candidate) => candidate.id === id);
+  const card = allCards.find((candidate) => candidate.id === id) ?? externalServantCards.get(id);
   if (!card) throw new Error(`Unknown card id: ${id}`);
   return card;
 }
