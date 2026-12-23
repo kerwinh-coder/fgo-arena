@@ -424,7 +424,7 @@ class Arena extends Phaser.Scene{
   status.textContent=`Troops ${troopCount}/5 · Servants ${servantCount}/3`;
   status.classList.toggle('ready',troopCount===5&&servantCount===3);
  }
- exportDeckCode(){
+ exportDeckCode():boolean{
   this.captureDeckDraft();
   const feedback=document.getElementById('deck-code-status')!;
   const input=document.getElementById('deck-code') as HTMLInputElement;
@@ -432,8 +432,11 @@ class Arena extends Phaser.Scene{
    const code=encodeDeckCode({troops:this.draftTroops as DeckConfig['troops'],servants:[...this.draftServants]});
    input.value=code;
    feedback.textContent='Deck code created. Copy it and send it to your friend.';
+   return true;
   }catch(error){
+   input.value='';
    feedback.textContent=error instanceof Error?error.message:'Could not encode this deck.';
+   return false;
   }
  }
  importDeckCode(){
@@ -449,8 +452,7 @@ class Arena extends Phaser.Scene{
  async copyDeckCode(){
   const input=document.getElementById('deck-code') as HTMLInputElement;
   const feedback=document.getElementById('deck-code-status')!;
-  if(!input.value.trim()){this.exportDeckCode();}
-  if(!input.value.trim())return;
+  if(!this.exportDeckCode())return;
   try{
    if(!navigator.clipboard?.writeText)throw new Error('Clipboard API unavailable');
    await navigator.clipboard.writeText(input.value);
