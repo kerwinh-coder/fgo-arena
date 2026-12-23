@@ -31,6 +31,8 @@ This uses PeerJS Cloud for signaling and a direct WebRTC data channel for match 
 
 The **Match seed** field displays the current 32-bit seed. Enter a seed and restart to reproduce the same opening draw order and seeded AI deck; use **New random seed** to generate another test case. This is intended for repeatable balance checks and bug reports.
 
+After a match, use **Copy match report** to export the seed, mode / AI settings, both decks, tower HP, active units, and recent battle events. If browser clipboard access is unavailable, the report appears in a selectable text area. The report contains no account identifiers or player names.
+
 ## Documents
 
 - [Game design](docs/GAME_DESIGN.md)
@@ -64,7 +66,7 @@ npm run preview
 - Phaser 3 + TypeScript browser prototype is in place, with a visual pass for lane depth, bridges, tower states, unit class glyphs, HP / NP bars, and class-colored hand cards.
 - Two-lane arena, towers, Mana, card cycling, troop movement, targeting, class modifiers, Servant skills, seven class-template NP archetypes, NP charge/release, Servant respawn, local AI, match timer, overtime, result and restart are implemented as the first playable loop.
 - GitHub Actions runs `npm run build` and `npm test` on pushes and pull requests.
-- Automated coverage includes class matchup, card catalogue integrity, deck validation/cycling, Atlas card registration, AI heuristics, initial match state, deployment validation, targeting/movement, tower behavior, Servant skills/respawns, NP effects, damage/shields, Core unlock, overtime tiebreaks, Mana regeneration, seeded replay determinism, and long-run simulation stability. Latest confirmed run #365: 174 tests passed across 20 files; dependency audit, production build, and Pages deployment succeeded.
+- Automated coverage includes class matchup, card catalogue integrity, deck validation/cycling, Atlas card registration, AI heuristics, initial match state, deployment validation, targeting/movement, tower behavior, Servant skills/respawns, NP effects, damage/shields, Core unlock, overtime tiebreaks, Mana regeneration, seeded replay determinism, and long-run simulation stability. Latest confirmed run #415: 213 tests passed across 24 files; `npm audit` reported zero vulnerabilities, production build succeeded, and GitHub Pages deployment completed successfully.
 
 This is an early playable prototype, not a balanced release. The AI has selectable default / mirror / random legal deck modes but does not adapt its deck during a match. The simulation still needs human playtesting and deeper balance validation.
 
@@ -76,7 +78,7 @@ This is an early playable prototype, not a balanced release. The AI has selectab
 - Player-controlled Servant skills use the shared validated command path (shield, one-hit burst, heal); local AI still activates its skills automatically. Selectable skill targets and character-specific skill kits remain future work.
 - Noble Phantasms have seven class-template effects plus opposing-side text cut-ins and effect-colored impact rings. Selected Atlas Servants display their canonical NP name / description, while gameplay still uses the class-template effect; character-specific mechanics, art, audio, and bespoke animations remain future work.
 - Atlas Academy Basic roster is connected on demand for NA/JP; selected Servants fetch canonical NP display metadata from the Nice API. Portraits/audio, source skill descriptions, character-specific kits, and source-stat conversion remain unimplemented.
-- GitHub Pages is active at https://kerwinh-coder.github.io/fgo-arena/; latest confirmed deployment is run #365.
+- GitHub Pages is active at https://kerwinh-coder.github.io/fgo-arena/; latest confirmed deployment is run #415.
 - Experimental friend matches use PeerJS Cloud signaling and a direct WebRTC data channel. The host browser is authoritative, applies 60-message/s and 12-command/s inbound limits, rejects duplicate / stale v3 command sequences, and restores snapshots using validated local card definitions. There is no dedicated server, reconnect flow, or competitive anti-cheat. NAT / firewall conditions may prevent some peers from connecting.
 
 ## Technology direction
