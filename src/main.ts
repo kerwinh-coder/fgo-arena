@@ -72,12 +72,18 @@ class Arena extends Phaser.Scene{
   document.getElementById('join-room')!.addEventListener('click',()=>this.joinRoom());
   document.getElementById('leave-room')!.addEventListener('click',()=>this.leaveRoom());
   document.getElementById('copy-room')!.addEventListener('click',()=>void this.copyRoomCode());
+  document.getElementById('copy-invite')!.addEventListener('click',()=>void this.copyRoomInvite());
   document.getElementById('copy-report')!.addEventListener('click',()=>void this.copyMatchReport());
   document.getElementById('run-benchmark')!.addEventListener('click',()=>void this.runBalanceBenchmark());
   document.getElementById('copy-benchmark')!.addEventListener('click',()=>void this.copyBenchmarkReport());
   document.getElementById('random-seed')!.addEventListener('click',()=>{(document.getElementById('match-seed') as HTMLInputElement).value='';this.resetMatch();this.selected=null;this.refreshUi();});
   document.getElementById('training')!.addEventListener('click',()=>{if(this.networkRole!=='offline'){this.setOnlineStatus('Training mode is unavailable during a friend match.');return;}this.simulation.training=!this.simulation.training;document.getElementById('training')!.textContent=`Training: ${this.simulation.training?'ON':'OFF'}`;});
   this.input.on('pointerdown',(p:Phaser.Input.Pointer)=>this.onArenaClick(p.x,p.y));
+  const inviteRoom=new URLSearchParams(window.location.search).get('room');
+  if(inviteRoom&&inviteRoom.length>0&&inviteRoom.length<=100){
+   (document.getElementById('join-code') as HTMLInputElement).value=inviteRoom;
+   this.setOnlineStatus('Friend invite detected. Press Join to connect.');
+  }
   this.refreshUi();
  }
  setOnlineStatus(message:string){
@@ -269,6 +275,22 @@ class Arena extends Phaser.Scene{
   if(!code){this.setOnlineStatus('Create a room before copying its code.');return;}
   try{await navigator.clipboard.writeText(code);this.setOnlineStatus('Room code copied.');}
   catch{this.setOnlineStatus('Clipboard unavailable; select and copy the room code manually.');}
+ }
+ async copyRoomInvite(){
+  const code=(document.getElementById('room-code') as HTMLInputElement).value.trim();
+  const output=document.getElementById('invite-link') as HTMLInputElement;
+  if(!code){this.setOnlineStatus('Create a room before copying its invite link.');return;}
+  const invite=new URL(window.location.href);
+  invite.searchParams.set('room',code);
+  output.value=invite.toString();
+  try{
+   if(!navigator.clipboard?.writeText)throw new Error('Clipboard API unavailable');
+   await navigator.clipboard.writeText(output.value);
+   this.setOnlineStatus('Invite link copied. Your friend can open it and press Join.');
+  }catch{
+   output.focus();output.select();
+   this.setOnlineStatus('Clipboard unavailable. The invite link is selected; copy it manually.');
+  }
  }
  async copyMatchReport(){
   const report=buildMatchReport(this.match,{
