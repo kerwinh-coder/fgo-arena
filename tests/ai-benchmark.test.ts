@@ -53,18 +53,19 @@ describe('deterministic AI balance benchmark', () => {
     const progress: number[] = [];
     const report = await runAiBenchmarkBatch({
       baseSeed: 101,
-      matches: 2,
+      matches: 3,
       makeDecks: () => decks(),
       profiles,
       maxSeconds: 30,
       onProgress: ({ completed }) => progress.push(completed),
     });
 
-    expect(progress).toEqual([1, 2]);
-    expect(report.matches).toBe(2);
-    expect(report.results.map((result) => result.seed)).toEqual([101, 102]);
-    expect(report.results.map((result) => result.sideSwapped)).toEqual([false, true]);
-    expect(report.sideAWins + report.sideBWins + report.draws + report.unfinished).toBe(2);
+    expect(progress).toEqual([1, 2, 3]);
+    expect(report.matches).toBe(3);
+    expect(report.results.map((result) => result.seed)).toEqual([101, 101, 102]);
+    expect(report.results.map((result) => result.sideSwapped)).toEqual([false, true, false]);
+    expect(report.results[0].decks).toEqual(report.results[1].decks);
+    expect(report.sideAWins + report.sideBWins + report.draws + report.unfinished).toBe(3);
     expect(report.averageDurationSeconds).toBeGreaterThan(0);
     expect(report.averageDeployments).toBeGreaterThan(0);
     expect(report.averageRemainingLaneTowerHp.every(Number.isFinite)).toBe(true);
@@ -80,6 +81,7 @@ describe('deterministic AI balance benchmark', () => {
     expect(formatted).toContain('- Servant skills activated: A ');
     expect(formatted).toContain('| Seed | Side swap | Winner | Phase | Duration | Deployments | NP | A Skills | B Skills | A Towers | B Towers | A Core | B Core |');
     expect(formatted).toContain('physical lower / upper lanes alternate by match.');
+    expect(formatted).toContain('each seed uses the same decks for both lower / upper seat assignments.');
     expect(formatted).toContain('## Decks by seed');
     expect(formatted).toContain('A troops [saber, archer, lancer, caster, berserker]');
   });
