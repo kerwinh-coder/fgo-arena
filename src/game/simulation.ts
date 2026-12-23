@@ -17,6 +17,7 @@ export class BattleSimulation {
   readonly match: Match;
   aiDifficulty: AiDifficulty;
   training = false;
+  aiEnabled = true;
   private aiTimer = 1;
   private pendingNoblePhantasms: NoblePhantasmActivation[] = [];
 
@@ -94,7 +95,7 @@ export class BattleSimulation {
     }
     if (match.phase === 'ended') return;
 
-    this.aiStep(deltaSeconds);
+    if (this.aiEnabled) this.aiStep(deltaSeconds);
 
     for (const unit of [...match.units]) {
       if (unit.hp <= 0) continue;
