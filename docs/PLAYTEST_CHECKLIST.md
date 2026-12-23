@@ -11,6 +11,7 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 - [ ] Atlas roster search filters by name, class, or ID without losing unsaved selections.
 - [ ] Selecting anything other than exactly five troops and three unique Servants is rejected.
 - [ ] The same Atlas source Servant cannot be selected twice through different regions.
+- [ ] On first page load, the current match seed is immediately visible in the seed input; clicking Restart reuses that exact value.
 - [ ] Applying a valid deck starts a fresh match with that deck.
 
 - [ ] `npm install` completes.
