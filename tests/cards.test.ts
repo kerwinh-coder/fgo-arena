@@ -49,6 +49,22 @@ it('registers Atlas Servants using class-matched prototype combat values', () =>
   expect(isKnownServantCardId('atlas-JP-777')).toBe(true);
 });
 
+it('preserves canonical Atlas NP display metadata on balanced local card templates', () => {
+  registerExternalServants([{
+    id: 9051,
+    name: 'Atlas Example',
+    className: 'Saber',
+    rarity: 5,
+    npName: 'Excalibur',
+    npDescription: 'A canonical display description.',
+  }], 'NA');
+  const card = byId('atlas-NA-9051');
+  expect(card.npName).toBe('Excalibur');
+  expect(card.npDescription).toBe('A canonical display description.');
+  expect(card.cost).toBe(byId('vanguard').cost);
+  expect(card.hp).toBe(byId('vanguard').hp);
+});
+
 it('rebuilds peer-supplied Atlas definitions from local balance templates', () => {
   const template = byId('vanguard');
   registerCardDefinitions([{
