@@ -57,21 +57,21 @@ These are not directly comparable without considering range, movement, target ac
 
 ## 4. Servant prototype templates
 
-The prototype provides seven generic templates, one per class, until real Servant mappings are designed. These are deliberately not named after specific Fate characters. All added templates are preliminary balance hypotheses and require playtesting.
+The deck builder offers seven generic class templates. Atlas Academy Servants selected by the player inherit the matching class template's combat values; source rarity and ATK/HP are not used to scale PvP stats.
 
-| Template | Class | Cost | HP | Damage | Interval | Range (px) | Speed (px/s) | Skill |
+| Template | Class | Cost | HP | Damage | Interval | Range | Speed | Skill |
 |---|---|---:|---:|---:|---:|---:|---:|---|
-| Vanguard | Saber | 5 | 2200 | 180 | 1.0 s | 42 | 45 | 500 shield for 4 s |
-| Marksman | Archer | 5 | 1500 | 230 | 1.4 s | 165 | 36 | next hit +35 damage |
-| Support | Caster | 5 | 1600 | 90 | 1.5 s | 135 | 36 | heal most injured ally 350 |
-| Dragoon | Lancer | 5 | 1950 | 205 | 1.1 s | 42 | 55 | next hit +35 damage |
-| Courier | Rider | 5 | 1800 | 190 | 1.0 s | 42 | 72 | 500 shield for 4 s |
-| Shade | Assassin | 5 | 1350 | 260 | 1.05 s | 38 | 62 | next hit +35 damage |
-| Mad Knight | Berserker | 6 | 2600 | 245 | 1.2 s | 42 | 48 | 500 shield for 4 s |
+| Vanguard | Saber | 5 | 2200 | 180 | 1.00 s | 42 | 45 | 500 shield / 4 s |
+| Marksman | Archer | 5 | 1500 | 230 | 1.40 s | 165 | 36 | +35 damage on next hit |
+| Dragoon | Lancer | 5 | 1950 | 205 | 1.10 s | 42 | 55 | +35 damage on next hit |
+| Courier | Rider | 5 | 1800 | 190 | 1.00 s | 42 | 72 | 500 shield / 4 s |
+| Support | Caster | 5 | 1600 | 90 | 1.50 s | 135 | 36 | heal 350 to most injured ally |
+| Shade | Assassin | 5 | 1350 | 260 | 1.05 s | 38 | 62 | +35 damage on next hit |
+| Mad Knight | Berserker | 6 | 2600 | 245 | 1.20 s | 42 | 48 | 500 shield / 4 s |
 
-Prototype skill cooldown: 18 s. Skills currently trigger automatically. Shield and burst are self-effects; Support heals the allied unit with the greatest missing HP, including itself, for 350 HP.
+All Servant skills have an 18 s cooldown. Skills trigger automatically in the current prototype. A shield replaces the current shield value and lasts 4 s; burst adds +35 to the next successful attack and is then consumed; Support heals one injured ally by 350. Atlas Servants inherit the matching class template's values and skill pattern.
 
-Servant respawn delay: 30 s after death. One active copy per Servant. The card returns to the draw queue only after the timer expires.
+Servant respawn delay: 30 s after death. One active copy per Servant. The card returns to the back of the draw queue only after the timer expires.
 
 ## 5. Towers
 
