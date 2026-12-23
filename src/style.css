@@ -32,3 +32,13 @@ footer{padding:14px 4px;color:#7285a5;font-size:11px}
 
 .difficulty-control{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0;color:#aebed8;font-size:11px}
 .difficulty-control select{flex:1;max-width:130px;border:1px solid #526582;background:#202e47;color:#edf4ff;border-radius:6px;padding:6px}
+
+#np-cutin{position:fixed;inset:0;z-index:20;pointer-events:none;overflow:hidden}
+.np-banner{position:absolute;top:28%;display:flex;flex-direction:column;gap:5px;min-width:260px;padding:15px 24px;background:linear-gradient(110deg,#17233bef,#263b5def);border-block:2px solid #e8c66e;box-shadow:0 12px 50px #0009}
+.np-banner small{font-size:9px;letter-spacing:.2em;color:#e8c66e}
+.np-banner strong{font-size:26px;letter-spacing:.06em;color:#fff}
+.np-banner span{font-size:11px;color:#b8c9e6;letter-spacing:.16em}
+.np-banner.from-right{right:0;text-align:right;animation:np-enter-right 1.15s cubic-bezier(.2,.8,.2,1) both}
+.np-banner.from-left{left:0;text-align:left;animation:np-enter-left 1.15s cubic-bezier(.2,.8,.2,1) both}
+@keyframes np-enter-right{0%{transform:translateX(110%) skewX(-12deg);opacity:0}18%,72%{transform:translateX(0) skewX(0);opacity:1}100%{transform:translateX(110%);opacity:0}}
+@keyframes np-enter-left{0%{transform:translateX(-110%) skewX(12deg);opacity:0}18%,72%{transform:translateX(0) skewX(0);opacity:1}100%{transform:translateX(-110%);opacity:0}}
