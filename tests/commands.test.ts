@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { byId } from '../src/game/cards';
 import { applyDeployment, validateDeployment } from '../src/game/commands';
 import { DEFAULT_DECK } from '../src/game/deck';
-import { createPlayerState } from '../src/game/state';
+import { createInitialMatch, createPlayerState } from '../src/game/state';
 
 describe('deployment command validation', () => {
   it('accepts an affordable card in the hand inside the deployment zone', () => {
