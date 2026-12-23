@@ -42,3 +42,16 @@ footer{padding:14px 4px;color:#7285a5;font-size:11px}
 .np-banner.from-left{left:0;text-align:left;animation:np-enter-left 1.15s cubic-bezier(.2,.8,.2,1) both}
 @keyframes np-enter-right{0%{transform:translateX(110%) skewX(-12deg);opacity:0}18%,72%{transform:translateX(0) skewX(0);opacity:1}100%{transform:translateX(110%);opacity:0}}
 @keyframes np-enter-left{0%{transform:translateX(-110%) skewX(12deg);opacity:0}18%,72%{transform:translateX(0) skewX(0);opacity:1}100%{transform:translateX(-110%);opacity:0}}
+
+.atlas-panel{margin-top:14px;padding-top:10px;border-top:1px solid #344762}
+.atlas-panel h3{margin-top:0}
+.atlas-panel p{font-size:10px;margin:6px 0;color:#9fb0cb}
+.atlas-controls{display:flex;gap:6px}
+.atlas-controls select,.atlas-controls button{min-width:0;border:1px solid #526582;background:#202e47;color:#edf4ff;border-radius:6px;padding:6px;font-size:10px}
+.atlas-controls select{flex:1}
+.atlas-controls button{cursor:pointer}
+.atlas-controls button:disabled{opacity:.5;cursor:wait}
+.atlas-roster{display:grid;grid-template-columns:1fr 1fr;gap:4px;max-height:220px;overflow:auto;margin-top:8px}
+.atlas-row{display:flex;flex-direction:column;gap:2px;padding:5px;border:1px solid #344762;border-radius:5px;background:#17243a;min-width:0}
+.atlas-row strong{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.atlas-row small{font-size:8px;color:#9fb0cb}
