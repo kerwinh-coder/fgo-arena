@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { byId, registerExternalServants } from '../src/game/cards';
 import { applyDeployment, validateDeployment } from '../src/game/commands';
-import { DEFAULT_DECK } from '../src/game/deck';
+import { DEFAULT_DECK, type DeckConfig } from '../src/game/deck';
 import { createInitialMatch, createPlayerState } from '../src/game/state';
 
 describe('deployment command validation', () => {
