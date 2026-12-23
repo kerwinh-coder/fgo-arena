@@ -134,3 +134,27 @@ it('replays the same fixed-step sequence identically from the same seed', () => 
   }
   expect(first).toEqual(second);
 });
+
+it('does not let a unit act after it is defeated earlier in the same tick', () => {
+  const match = createInitialMatch(DEFAULT_DECK);
+  const attackerCard = byId('saber');
+  const defenderCard = byId('saber');
+  const attacker = {
+    id: 201, owner: 0 as const, card: attackerCard, lane: 0 as const,
+    x: 260, y: 500, hp: attackerCard.hp, maxHp: attackerCard.hp,
+    shield: 0, shieldTime: 0, attackCd: 0, skillCd: 0, np: 0,
+    damageBonus: 0, targetId: null,
+  };
+  const defender = {
+    id: 202, owner: 1 as const, card: defenderCard, lane: 0 as const,
+    x: 260, y: 500, hp: 50, maxHp: defenderCard.hp,
+    shield: 0, shieldTime: 0, attackCd: 0, skillCd: 0, np: 0,
+    damageBonus: 0, targetId: null,
+  };
+  match.units.push(attacker, defender);
+  const simulation = new BattleSimulation(match);
+  simulation.step(0.05);
+  expect(attacker.hp).toBe(attacker.maxHp);
+  expect(match.units.map((unit) => unit.id)).toContain(attacker.id);
+  expect(match.units.map((unit) => unit.id)).not.toContain(defender.id);
+});
