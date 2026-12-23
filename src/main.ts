@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import './style.css';
-import { byId, servants, troopCards } from './game/cards';
+import { byId, registerExternalServants, servants, troopCards } from './game/cards';
 import { DEFAULT_DECK, type DeckConfig, validateDeck } from './game/deck';
 import { createInitialMatch, type Match, type Side } from './game/state';
 import { BattleSimulation } from './game/simulation';
@@ -14,7 +14,7 @@ class Arena extends Phaser.Scene{
  match:Match; simulation:BattleSimulation; selected:string|null=null; acc=0; lastUi=0;
  graphics!:Phaser.GameObjects.Graphics; ui!:HTMLElement;
  npEffects:{x:number;y:number;age:number;owner:Side}[]=[];
- atlasServants:AtlasServant[]=[]; atlasAbort:AbortController|null=null;
+ atlasServants:AtlasServant[]=[]; atlasDeckOptions:{id:string;servant:AtlasServant;region:AtlasRegion}[]=[]; atlasAbort:AbortController|null=null;
  aiDifficulty:AiDifficulty='normal';
  playerDeck:DeckConfig={troops:[...DEFAULT_DECK.troops],servants:[...DEFAULT_DECK.servants]};
  constructor(){super('arena');this.match=this.newMatch();this.simulation=new BattleSimulation(this.match,this.aiDifficulty);}
@@ -47,6 +47,9 @@ class Arena extends Phaser.Scene{
   button.disabled=true;button.textContent='Loading…';status.textContent=`Loading ${region} Servant metadata from Atlas Academy…`;
   try{
    this.atlasServants=await fetchAtlasServants(region,controller.signal);
+   registerExternalServants(this.atlasServants,region);
+   for(const servant of this.atlasServants){const id=`atlas-${region}-${servant.id}`;if(!this.atlasDeckOptions.some(option=>option.id===id))this.atlasDeckOptions.push({id,servant,region});}
+   this.renderDeckBuilder();
    const counts=new Map<string,number>();
    for(const servant of this.atlasServants)counts.set(servant.className,(counts.get(servant.className)||0)+1);
    status.textContent=`${this.atlasServants.length} records loaded · ${Array.from(counts.entries()).map(([name,count])=>`${name} ${count}`).join(' · ')}`;
@@ -71,8 +74,25 @@ class Arena extends Phaser.Scene{
  renderDeckBuilder(){
   const troopRoot=document.getElementById('troop-options')!;
   const servantRoot=document.getElementById('servant-options')!;
-  troopRoot.innerHTML=troopCards.map(card=>`<label class="deck-option"><input type="checkbox" value="${card.id}" ${this.playerDeck.troops.includes(card.id as DeckConfig['troops'][number])?'checked':''}><span>${card.name}</span></label>`).join('');
-  servantRoot.innerHTML=servants.map(card=>`<label class="deck-option"><input type="checkbox" value="${card.id}" ${this.playerDeck.servants.includes(card.id as DeckConfig['servants'][number])?'checked':''}><span>${card.name} <small>${card.cls}</small></span></label>`).join('');
+  troopRoot.replaceChildren();
+  for(const card of troopCards){
+   const label=document.createElement('label');label.className='deck-option';
+   const input=document.createElement('input');input.type='checkbox';input.value=card.id;input.checked=this.playerDeck.troops.includes(card.id as DeckConfig['troops'][number]);
+   const name=document.createElement('span');name.textContent=card.name;
+   label.append(input,name);troopRoot.append(label);
+  }
+  servantRoot.replaceChildren();
+  const options=[
+   ...servants.map(card=>({id:card.id,name:card.name,cls:card.cls,detail:'Prototype template'})),
+   ...this.atlasDeckOptions.map(option=>({id:option.id,name:option.servant.name,cls:option.servant.className,detail:`${option.region} · ★${option.servant.rarity??'?'} · ID ${option.servant.id}`})),
+  ];
+  for(const option of options){
+   const label=document.createElement('label');label.className='deck-option';
+   const input=document.createElement('input');input.type='checkbox';input.value=option.id;input.checked=this.playerDeck.servants.includes(option.id);
+   const name=document.createElement('span');name.textContent=option.name;
+   const detail=document.createElement('small');detail.textContent=`${option.cls} · ${option.detail}`;
+   name.append(detail);label.append(input,name);servantRoot.append(label);
+  }
  }
  applyDeck(){
   const troops=Array.from(document.querySelectorAll<HTMLInputElement>('#troop-options input:checked')).map(input=>input.value) as DeckConfig['troops'];
