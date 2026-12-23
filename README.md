@@ -26,7 +26,7 @@ A framework-independent `BattleSimulation` runs the fixed-step battle loop; Phas
 6. The host plays from the bottom half; the guest plays from the top half. The host browser runs the canonical simulation and sends snapshots to the guest.
 7. Either player can leave; the host can restart the match.
 
-This uses PeerJS Cloud for signaling and a direct WebRTC data channel for match messages. It is an experimental casual-play feature, not a secure competitive service. The host limits each peer to 60 inbound messages and 12 battle commands per second, rejects duplicate / stale command sequence numbers, and validates bounded snapshots before restoring them with local card templates. A restrictive NAT / firewall can prevent peers from connecting; there is no dedicated server, reconnect flow, or competitive anti-cheat.
+This uses PeerJS Cloud for signaling and a direct WebRTC data channel for match messages. It is an experimental casual-play feature, not a secure competitive service. Both peers limit inbound traffic to 60 messages per second; the host additionally limits guest battle commands to 12 per second. Both sides reject malformed peer data, the host rejects duplicate / stale / skipped command sequence numbers, and snapshots are validated before restoring them with local card templates. A restrictive NAT / firewall can prevent peers from connecting; there is no dedicated server, reconnect flow, or competitive anti-cheat.
 
 ## Reproducible matches
 
