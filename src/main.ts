@@ -14,6 +14,7 @@ import { SlidingWindowRateLimiter } from './game/rate-limit';
 import { MonotonicSequenceGuard } from './game/sequence-guard';
 import { parseMatchSeed } from './game/match-seed';
 import { buildMatchReport } from './game/match-report';
+import { encodeDeckCode, decodeDeckCode } from './game/deck-code';
 import { formatAiBenchmarkReport, runAiBenchmarkBatch } from './game/ai-benchmark';
 import { fetchAtlasServantDetails, fetchAtlasServants, type AtlasRegion, type AtlasServant } from './data/atlasAcademy';
 
@@ -58,6 +59,9 @@ class Arena extends Phaser.Scene{
   this.add.text(400,350,'RIVER',{fontFamily:'Arial',fontSize:'8px',color:'#d4e8ff',letterSpacing:2}).setOrigin(.5);
   this.renderDeckBuilder();
   document.getElementById('apply-deck')!.addEventListener('click',()=>this.applyDeck());
+  document.getElementById('export-deck-code')!.addEventListener('click',()=>this.exportDeckCode());
+  document.getElementById('copy-deck-code')!.addEventListener('click',()=>void this.copyDeckCode());
+  document.getElementById('import-deck-code')!.addEventListener('click',()=>this.importDeckCode());
   document.getElementById('load-atlas')!.addEventListener('click',()=>void this.loadAtlasRoster());
   document.getElementById('atlas-filter')!.addEventListener('input',()=>{this.captureDeckDraft();this.renderAtlasRoster();this.renderDeckBuilder();});
   document.getElementById('ai-difficulty')!.addEventListener('change',(event)=>{this.aiDifficulty=(event.target as HTMLSelectElement).value as AiDifficulty;this.simulation.aiDifficulty=this.aiDifficulty;this.log(`AI difficulty: ${this.aiDifficulty}.`);});
@@ -94,6 +98,8 @@ class Arena extends Phaser.Scene{
   (document.getElementById('join-room') as HTMLButtonElement).disabled=active;
   (document.getElementById('leave-room') as HTMLButtonElement).disabled=!active;
   (document.getElementById('apply-deck') as HTMLButtonElement).disabled=active;
+  (document.getElementById('deck-code') as HTMLInputElement).disabled=active;
+  document.querySelectorAll<HTMLButtonElement>('#export-deck-code,#copy-deck-code,#import-deck-code').forEach(button=>button.disabled=active);
   (document.getElementById('load-atlas') as HTMLButtonElement).disabled=active;
   (document.getElementById('ai-difficulty') as HTMLSelectElement).disabled=active;
   (document.getElementById('ai-personality') as HTMLSelectElement).disabled=active;
@@ -417,6 +423,42 @@ class Arena extends Phaser.Scene{
   const status=document.getElementById('deck-status')!;
   status.textContent=`Troops ${troopCount}/5 · Servants ${servantCount}/3`;
   status.classList.toggle('ready',troopCount===5&&servantCount===3);
+ }
+ exportDeckCode(){
+  this.captureDeckDraft();
+  const feedback=document.getElementById('deck-code-status')!;
+  const input=document.getElementById('deck-code') as HTMLInputElement;
+  try{
+   const code=encodeDeckCode({troops:this.draftTroops as DeckConfig['troops'],servants:[...this.draftServants]});
+   input.value=code;
+   feedback.textContent='Deck code created. Copy it and send it to your friend.';
+  }catch(error){
+   feedback.textContent=error instanceof Error?error.message:'Could not encode this deck.';
+  }
+ }
+ importDeckCode(){
+  const input=document.getElementById('deck-code') as HTMLInputElement;
+  const feedback=document.getElementById('deck-code-status')!;
+  const result=decodeDeckCode(input.value);
+  if(!result.valid){feedback.textContent=result.error;return;}
+  this.draftTroops=[...result.deck.troops];
+  this.draftServants=[...result.deck.servants];
+  this.renderDeckBuilder();
+  feedback.textContent='Deck imported into the draft. Review the selection, then click Apply deck & restart.';
+ }
+ async copyDeckCode(){
+  const input=document.getElementById('deck-code') as HTMLInputElement;
+  const feedback=document.getElementById('deck-code-status')!;
+  if(!input.value.trim()){this.exportDeckCode();}
+  if(!input.value.trim())return;
+  try{
+   if(!navigator.clipboard?.writeText)throw new Error('Clipboard API unavailable');
+   await navigator.clipboard.writeText(input.value);
+   feedback.textContent='Deck code copied.';
+  }catch{
+   input.focus();input.select();
+   feedback.textContent='Clipboard unavailable. The code is selected; copy it manually.';
+  }
  }
  async applyDeck(){
   if(this.networkRole!=='offline'){this.setOnlineStatus('Leave the friend match before changing decks.');return;}
