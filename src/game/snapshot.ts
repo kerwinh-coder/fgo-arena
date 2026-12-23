@@ -1,4 +1,4 @@
-import { byId, registerCardDefinitions, type CardDef } from './cards';
+import { allCards, byId, registerCardDefinitions, type CardDef } from './cards';
 import type { Match, Player, Side, Tower, Unit } from './state';
 import type { ClassName } from './rules';
 
@@ -18,7 +18,12 @@ const isSide = (value: unknown): value is Side => value === 0 || value === 1;
 const classes: ClassName[] = ['Saber', 'Archer', 'Lancer', 'Rider', 'Caster', 'Assassin', 'Berserker'];
 const npTypes = ['single', 'line', 'heal', 'shield', 'area', 'charge', 'execute'];
 
-function isCard(value: unknown): value is CardDef {
+const builtinCardFields: (keyof CardDef)[] = [
+  'name', 'kind', 'cls', 'cost', 'hp', 'damage', 'interval', 'range',
+  'speed', 'color', 'role', 'skill', 'npType', 'npName', 'npDescription',
+];
+
+function isCard(value: unknown, requireCanonicalBuiltin = true): value is CardDef {
   if (!isRecord(value)) return false;
   const sourceIdValid = value.sourceId === undefined ||
     (Number.isSafeInteger(value.sourceId) && (value.sourceId as number) > 0);
@@ -37,8 +42,8 @@ function isCard(value: unknown): value is CardDef {
     (typeof value.npName === 'string' && value.npName.length <= 100);
   const npDescriptionValid = value.npDescription === undefined ||
     (typeof value.npDescription === 'string' && value.npDescription.length <= 240);
-
-  return typeof value.id === 'string' && value.id.length > 0 && value.id.length <= 100 &&
+  const commonValid =
+    typeof value.id === 'string' && value.id.length > 0 && value.id.length <= 100 &&
     typeof value.name === 'string' && value.name.length > 0 && value.name.length <= 80 &&
     typeof value.role === 'string' && value.role.length > 0 && value.role.length <= 80 &&
     (value.kind === 'troop' || value.kind === 'servant') &&
@@ -52,13 +57,19 @@ function isCard(value: unknown): value is CardDef {
     isBetween(value.color, 0, 0xffffff) &&
     sourceIdValid && sourceIdentityValid && rarityValid && skillValid && npTypeValid &&
     npNameValid && npDescriptionValid;
+  if (!commonValid) return false;
+
+  if (value.sourceId !== undefined) return value.kind === 'servant';
+  if (!requireCanonicalBuiltin) return true;
+  const local = allCards.find((card) => card.id === value.id);
+  return local !== undefined && builtinCardFields.every((field) => value[field] === local[field]);
 }
 
 function isUnit(value: unknown): value is Unit {
   if (!isRecord(value)) return false;
   return Number.isSafeInteger(value.id) && (value.id as number) > 0 &&
     isSide(value.owner) &&
-    isCard(value.card) &&
+    isCard(value.card, false) &&
     (value.lane === 0 || value.lane === 1) &&
     isBetween(value.x, -1_000, 2_000) &&
     isBetween(value.y, -1_000, 2_000) &&
@@ -104,7 +115,7 @@ function isPlayer(value: unknown): value is Player {
 
 export function validateMatchSnapshot(value: unknown): value is MatchSnapshotEnvelope {
   if (!isRecord(value) || value.schemaVersion !== 1 ||
-      !Array.isArray(value.cardCatalogue) || value.cardCatalogue.length > 32 ||
+      !Array.isArray(value.cardCatalogue) || value.cardCatalogue.length > 16 ||
       !value.cardCatalogue.every(isCard) || !isRecord(value.match)) return false;
 
   const match = value.match;
@@ -144,6 +155,10 @@ export function validateMatchSnapshot(value: unknown): value is MatchSnapshotEnv
     const servantIds = Object.keys(player.servants);
     if (new Set(servantIds).size !== 3 ||
         servantIds.some((id) => catalogueById.get(id)?.kind !== 'servant')) return false;
+    const externalIdentityIds = servantIds
+      .map((id) => catalogueById.get(id)?.sourceId)
+      .filter((id): id is number => id !== undefined);
+    if (new Set(externalIdentityIds).size !== externalIdentityIds.length) return false;
 
     const inDeck = [...player.hand, ...player.queue];
     const troopIds = inDeck.filter((id) => catalogueById.get(id)?.kind === 'troop');
@@ -166,7 +181,18 @@ export function validateMatchSnapshot(value: unknown): value is MatchSnapshotEnv
     }
   }
 
-  return units.every((unit) => catalogueById.has(unit.card.id));
+  const referencedCardIds = new Set<string>();
+  for (const player of match.players as [Player, Player]) {
+    player.hand.forEach((id) => referencedCardIds.add(id));
+    player.queue.forEach((id) => referencedCardIds.add(id));
+    Object.keys(player.servants).forEach((id) => referencedCardIds.add(id));
+  }
+  if (
+    referencedCardIds.size !== catalogue.length ||
+    catalogue.some((card) => !referencedCardIds.has(card.id)) ||
+    !units.every((unit) => referencedCardIds.has(unit.card.id) && catalogueById.has(unit.card.id))
+  ) return false;
+  return true;
 }
 
 export function serializeMatchSnapshot(match: Match): string {
