@@ -96,14 +96,15 @@ Each Servant definition has:
 - A tactical role and target preference.
 - A respawn delay after death.
 
-The playable prototype currently offers seven generic Servant templates (one per class), with placeholder names/art and simplified skill patterns. The deck builder requires three unique Servants. These are gameplay test pieces, not representations of specific Fate characters. Do not block the playable loop on importing the entire Atlas Academy roster.
+The playable prototype offers seven generic Servant class templates. The deck builder can also load NA/JP Atlas Academy Basic metadata and select real Servant names; each selected Servant inherits its class template's prototype combat values and skill. The deck requires three unique Servants. Portraits, audio, source stat conversion, character-specific skills, and character-specific NP definitions are not yet implemented.
 
 ### Skills
 
-Skills are deterministic effects with explicit duration, cooldown, target rules, and stacking rules. Start with three test patterns:
-- Self/ally shield.
-- Area damage.
-- Heal or attack-speed support.
+Skills are deterministic effects with explicit duration, cooldown, target rules, and stacking rules. Current prototype patterns:
+- Shield: 500 shield for 4 seconds.
+- Burst: +35 damage on the next successful hit.
+- Heal: restore 350 HP to the most injured ally.
+All skills currently trigger automatically and have an 18-second cooldown.
 
 ### Noble Phantasms
 
@@ -113,7 +114,7 @@ Support four gameplay categories:
 - Defensive / support effect.
 - Special control / utility.
 
-The cinematic cut-in is presentation only. Simulation continues during the cut-in; it must never pause or alter match time.
+The current prototype uses a generic area-damage NP and a left/right cinematic cut-in. The cut-in is presentation only: simulation continues and match time is not paused. Distinct per-Servant NP effects are future work.
 
 ## 8. Modes
 
