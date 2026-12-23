@@ -105,3 +105,11 @@ it('rejects deployment commands after the match ends', () => {
   expect(result).toEqual({ valid: false, reason: 'The match has ended.' });
   expect(match).toEqual(before);
 });
+
+it('validates the original pointer position before any presentation clamping', () => {
+  const match = createInitialMatch(DEFAULT_DECK);
+  const before = structuredClone(match);
+  const result = applyDeployment(match, 0, byId('saber'), 0, 260, 380, 300);
+  expect(result).toEqual({ valid: false, reason: 'Deploy only on your lower half.' });
+  expect(match).toEqual(before);
+});
