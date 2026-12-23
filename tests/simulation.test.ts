@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import { byId } from '../src/game/cards';
+import { DEFAULT_DECK } from '../src/game/deck';
+import { createInitialMatch } from '../src/game/state';
+import { BattleSimulation } from '../src/game/simulation';
+
+describe('framework-independent BattleSimulation', () => {
+  it('advances time and resource regeneration at a fixed step', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    const simulation = new BattleSimulation(match);
+    simulation.step(0.05);
+    expect(match.time).toBeCloseTo(0.05);
+    expect(match.players[0].mana).toBeCloseTo(5.025);
+  });
+
+  it('enters overtime and doubles Mana regeneration', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    match.time = 179.99;
+    const simulation = new BattleSimulation(match);
+    simulation.step(0.05);
+    expect(match.phase).toBe('overtime');
+    expect(match.players[0].mana).toBeCloseTo(5.05);
+    expect(match.events[0]).toContain('Overtime');
+  });
+
+  it('supports training Mana without changing the AI resource rule', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    const simulation = new BattleSimulation(match);
+    simulation.training = true;
+    simulation.step(0.05);
+    expect(match.players[0].mana).toBe(10);
+    expect(match.players[1].mana).toBeCloseTo(5.025);
+  });
+
+  it('routes deployment through the shared command system', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    const simulation = new BattleSimulation(match);
+    const result = simulation.deploy(0, byId('saber'), 0, 260, 500);
+    expect(result.valid).toBe(true);
+    expect(match.units).toHaveLength(1);
+    expect(match.players[0].mana).toBe(2);
+    expect(match.events[0]).toContain('You deployed Saber');
+  });
+
+  it('runs the AI through the same deployment command after its decision delay', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    const simulation = new BattleSimulation(match);
+    simulation.step(1.05);
+    expect(match.units.some((unit) => unit.owner === 1)).toBe(true);
+    expect(match.events.some((event) => event.startsWith('AI deployed'))).toBe(true);
+  });
+
+  it('emits a presentation event when a ready Servant releases NP', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    const simulation = new BattleSimulation(match);
+    const servant = {
+      id: 50,
+      owner: 0 as const,
+      card: byId('vanguard'),
+      lane: 0 as const,
+      x: 260,
+      y: 500,
+      hp: 2200,
+      maxHp: 2200,
+      shield: 0,
+      shieldTime: 0,
+      attackCd: 0,
+      skillCd: 0,
+      np: 100,
+      damageBonus: 0,
+      targetId: null,
+    };
+    match.units.push(servant);
+    expect(simulation.releaseNoblePhantasm(servant.id)).toBe(true);
+    const events = simulation.takeNoblePhantasmEvents();
+    expect(events).toHaveLength(1);
+    expect(events[0].servantName).toBe('Vanguard');
+    expect(simulation.takeNoblePhantasmEvents()).toEqual([]);
+  });
+
+  it('does not advance after the match has ended', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    match.phase = 'ended';
+    const simulation = new BattleSimulation(match);
+    simulation.step(5);
+    expect(match.time).toBe(0);
+  });
+});
