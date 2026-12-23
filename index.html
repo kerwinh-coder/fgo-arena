@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111827" />
+    <title>FGO Arena — Prototype</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div><strong>FGO ARENA</strong><span class="subtitle">TACTICAL SERVANT BATTLE</span></div>
+        <div id="status">Preparing arena…</div>
+      </header>
+      <main>
+        <div id="game"></div>
+        <aside class="panel">
+          <h2>Battle controls</h2>
+          <p id="hint">Select a card, then click your half of a lane to deploy.</p>
+          <div id="hand" class="hand"></div>
+          <div class="actions">
+            <button id="restart">Restart match</button>
+            <button id="training">Training: OFF</button>
+          </div>
+          <h3>Battle log</h3>
+          <ol id="log"></ol>
+        </aside>
+      </main>
+      <footer>Prototype 0.1 · Placeholder visuals · Local AI · No network required</footer>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
