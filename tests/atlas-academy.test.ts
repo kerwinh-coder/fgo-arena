@@ -58,7 +58,7 @@ describe('Atlas Academy Servant adapter', () => {
 
     const details = await fetchAtlasServantDetails('JP', 100);
     const url = new URL(fetchMock.mock.calls[0][0] as string);
-    expect(url.pathname).toBe('/nice/JP/servant/100');
+    expect(url.pathname).toBe('/nice/JP/svt/100');
     expect(url.searchParams.get('lang')).toBe('en');
     expect(details).toEqual({
       npName: 'Excalibur',
