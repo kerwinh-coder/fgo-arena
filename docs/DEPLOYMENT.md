@@ -37,7 +37,7 @@ Pull requests run the build but do not deploy. Pushes to `main` and manual workf
 ## Activation and verification
 
 - [x] Repository Settings → Pages → Build and deployment → **Source: GitHub Actions** is active (confirmed by successful Pages deployments).
-- [x] The **Build and deploy GitHub Pages** workflow has completed successful build, test, and deployment runs. Latest confirmed successful run at the time of this update: run #91; later commits are still awaiting CI.
+- [x] The **Build and deploy GitHub Pages** workflow has completed successful build, test, and deployment runs. Latest confirmed successful run at the time of this update: run #189, with 118 tests passing across 16 files; the dependency audit reported zero vulnerabilities.
 - [ ] Manually verify card selection, deck builder, AI difficulty, NP cut-ins, restart, and mobile layout in a browser.
 ## Alternative
 
