@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byId } from '../src/game/cards';
+import { byId, registerExternalServants } from '../src/game/cards';
 import { DEFAULT_DECK } from '../src/game/deck';
 import { advanceServantRespawns, processRespawnTick, resolveUnitDeaths } from '../src/game/respawn';
 import { createInitialMatch, type Unit } from '../src/game/state';
@@ -92,4 +92,25 @@ describe('respawn tick ordering', () => {
     expect(messages).toContain('Support is ready to redeploy.');
     expect(messages).toContain('Vanguard defeated; respawn in 30s.');
   });
+});
+
+it('returns an Atlas Servant card through the same respawn queue', () => {
+  registerExternalServants([
+    { id: 9011, name: 'Atlas Rider', className: 'Rider', rarity: 5 },
+  ], 'NA');
+  const deck = {
+    troops: [...DEFAULT_DECK.troops],
+    servants: ['atlas-NA-9011', 'vanguard', 'support'],
+  };
+  const match = createInitialMatch(deck);
+  const servant = makeUnit('vanguard');
+  servant.card = byId('atlas-NA-9011');
+  servant.hp = 0;
+  match.units.push(servant);
+  resolveUnitDeaths(match);
+  match.players[0].hand = ['saber'];
+  match.players[0].queue = [];
+  advanceServantRespawns(match, 30);
+  expect(match.players[0].servants['atlas-NA-9011']).toBe(0);
+  expect(match.players[0].hand).toContain('atlas-NA-9011');
 });
