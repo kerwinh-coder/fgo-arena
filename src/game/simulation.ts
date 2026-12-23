@@ -1,5 +1,5 @@
 import { byId, type CardDef } from './cards';
-import { applyDeployment, type CommandValidation } from './commands';
+import { applyBattleCommand, type CommandValidation } from './commands';
 import { applyShieldDamage, calculateDamage, isCoreUnlocked } from './combat';
 import { aiDecisionInterval, chooseThreatLane, scoreAiCard, shouldUseNoblePhantasm, type AiDifficulty } from './ai';
 import { resolveCoreWinner, resolveTimeoutWinner } from './match';
@@ -9,7 +9,7 @@ import { moveUnit } from './movement';
 import { selectTowerTarget, towerAttackDamage } from './towers';
 import { activateServantSkill } from './skills';
 import { processRespawnTick } from './respawn';
-import { resolveNoblePhantasm, type NoblePhantasmActivation } from './noble-phantasm';
+import type { NoblePhantasmActivation } from './noble-phantasm';
 import type { Match, Side, Target, Unit } from './state';
 import { classMultiplier } from './rules';
 
@@ -31,21 +31,26 @@ export class BattleSimulation {
   }
 
   deploy(owner: Side, card: CardDef, lane: 0 | 1, x: number, y: number, validationY = y): CommandValidation {
-    const result = applyDeployment(this.match, owner, card, lane, x, y, validationY);
-    if (result.valid) {
+    const result = applyBattleCommand(this.match, {
+      type: 'deploy',
+      owner,
+      cardId: card.id,
+      lane,
+      x,
+      y,
+      validationY,
+    });
+    if (result.accepted) {
       this.log(`${owner === 0 ? 'You' : 'AI'} deployed ${card.name} on ${lane === 0 ? 'left' : 'right'} lane.`);
     }
-    return result;
+    return { valid: result.accepted, reason: result.reason };
   }
 
-  releaseNoblePhantasm(unitId: number): boolean {
-    if (this.match.phase === 'ended') return false;
-    const servant = this.match.units.find((unit) => unit.id === unitId);
-    if (!servant) return false;
-    const activation = resolveNoblePhantasm(this.match, servant);
-    if (!activation.activated) return false;
-    this.pendingNoblePhantasms.push(activation);
-    this.log(`${activation.servantName} released Noble Phantasm!`);
+  releaseNoblePhantasm(owner: Side, unitId: number): boolean {
+    const result = applyBattleCommand(this.match, { type: 'release-np', owner, unitId });
+    if (!result.accepted || !result.activation) return false;
+    this.pendingNoblePhantasms.push(result.activation);
+    this.log(`${result.activation.servantName} released Noble Phantasm!`);
     return true;
   }
 
@@ -172,7 +177,7 @@ export class BattleSimulation {
           Math.hypot(tower.x - servant.x, tower.y - servant.y) <= 115,
       ).length;
       if (shouldUseNoblePhantasm(this.aiDifficulty, nearbyEnemies, nearbyTowers)) {
-        this.releaseNoblePhantasm(servant.id);
+        this.releaseNoblePhantasm(1, servant.id);
       }
     }
 
