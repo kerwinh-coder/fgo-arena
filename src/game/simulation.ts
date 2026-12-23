@@ -1,7 +1,7 @@
 import { byId, type CardDef } from './cards';
 import { applyBattleCommand, type BattleCommand, type BattleCommandResult, type CommandValidation } from './commands';
 import { applyShieldDamage, calculateDamage, isCoreUnlocked } from './combat';
-import { aiDecisionInterval, chooseThreatLane, countNoblePhantasmOpportunities, scoreAiCard, shouldUseNoblePhantasm, type AiDifficulty, type AiPersonality } from './ai';
+import { aiDecisionInterval, chooseThreatLane, countNoblePhantasmOpportunities, scoreAiCard, shouldUseNoblePhantasm, shouldUseServantSkill, type AiDifficulty, type AiPersonality } from './ai';
 import { resolveCoreWinner, resolveTimeoutWinner } from './match';
 import { regenerateMana } from './economy';
 import { findTarget } from './targeting';
@@ -157,9 +157,32 @@ export class BattleSimulation {
         unit.y += direction * unit.card.speed * deltaSeconds;
       }
 
-      if (this.aiEnabled && unit.owner === 1 && unit.card.kind === 'servant' && unit.hp > 0 && unit.skillCd <= 0) {
-        const message = activateServantSkill(match, unit);
-        if (message) this.log(message);
+      if (this.aiEnabled && unit.owner === 1 && unit.card.kind === 'servant' && unit.hp > 0 && unit.skillCd <= 0 && unit.card.skill) {
+        const nearbyEnemyCount = match.units.filter((candidate) =>
+          candidate.owner !== unit.owner &&
+          candidate.hp > 0 &&
+          candidate.lane === unit.lane &&
+          Math.hypot(candidate.x - unit.x, candidate.y - unit.y) <= 180,
+        ).length;
+        const mostInjuredAllyMissingHp = match.units
+          .filter((candidate) => candidate.owner === unit.owner && candidate.hp > 0)
+          .reduce((highest, candidate) => Math.max(highest, candidate.maxHp - candidate.hp), 0);
+        const inAttackRange = target !== null &&
+          Math.hypot(target.x - unit.x, target.y - unit.y) <= unit.card.range + (target.kind === 'tower' ? 22 : 10);
+
+        if (shouldUseServantSkill(unit.card.skill, {
+          hpRatio: unit.hp / Math.max(1, unit.maxHp),
+          shield: unit.shield,
+          shieldTime: unit.shieldTime,
+          nearbyEnemyCount,
+          mostInjuredAllyMissingHp,
+          inAttackRange,
+          attackCooldown: unit.attackCd,
+          damageBonus: unit.damageBonus,
+        })) {
+          const message = activateServantSkill(match, unit);
+          if (message) this.log(message);
+        }
       }
     }
 

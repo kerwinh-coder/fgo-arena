@@ -49,7 +49,7 @@ describe('framework-independent BattleSimulation', () => {
     expect(match.players[1].mana).toBeCloseTo(5.025);
   });
 
-  it('keeps player skills manual while the local AI uses its skills automatically', () => {
+  it('keeps player skills manual and makes the AI wait for a useful shield opportunity', () => {
     const match = createInitialMatch(DEFAULT_DECK);
     const card = byId('vanguard');
     const playerServant = { id: 801, owner: 0 as const, card, lane: 0 as const, x: 260, y: 500,
@@ -58,12 +58,22 @@ describe('framework-independent BattleSimulation', () => {
     const aiServant = { id: 802, owner: 1 as const, card, lane: 1 as const, x: 540, y: 200,
       hp: card.hp, maxHp: card.hp, shield: 0, shieldTime: 0, attackCd: 0, skillCd: 0,
       np: 0, damageBonus: 0, targetId: null };
+    match.players[1].hand = [];
     match.units.push(playerServant, aiServant);
     const simulation = new BattleSimulation(match);
     simulation.step(0.05);
     expect(playerServant.shield).toBe(0);
     expect(playerServant.skillCd).toBe(0);
+    expect(aiServant.shield).toBe(0);
+    expect(aiServant.skillCd).toBe(0);
+
+    match.units.push(
+      makeBattleUnit(803, 0, 'saber', 540, 290, { lane: 1, attackCd: 10 }),
+      makeBattleUnit(804, 0, 'lancer', 550, 300, { lane: 1, attackCd: 10 }),
+    );
+    simulation.step(0.05);
     expect(aiServant.shield).toBe(500);
+    expect(aiServant.shieldTime).toBe(4);
     expect(aiServant.skillCd).toBe(18);
   });
 

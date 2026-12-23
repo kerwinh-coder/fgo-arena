@@ -157,3 +157,49 @@ describe('AI Noble Phantasm policy', () => {
     expect(shouldUseNoblePhantasm('hard', 0, 0)).toBe(false);
   });
 });
+
+
+describe('AI Servant skill timing', () => {
+  const safeContext = {
+    hpRatio: 1, shield: 0, shieldTime: 0, nearbyEnemyCount: 0,
+    mostInjuredAllyMissingHp: 0, inAttackRange: false,
+    attackCooldown: 2, damageBonus: 0,
+  };
+
+  it('holds shield until there is pressure and a real defensive need', () => {
+    expect(shouldUseServantSkill('shield', safeContext)).toBe(false);
+    expect(shouldUseServantSkill('shield', {
+      ...safeContext, nearbyEnemyCount: 1, hpRatio: 0.85,
+    })).toBe(true);
+    expect(shouldUseServantSkill('shield', {
+      ...safeContext, nearbyEnemyCount: 2,
+    })).toBe(true);
+    expect(shouldUseServantSkill('shield', {
+      ...safeContext, nearbyEnemyCount: 2, shield: 500, shieldTime: 3.5,
+    })).toBe(false);
+  });
+
+  it('heals only when a living ally is missing at least 250 HP', () => {
+    expect(shouldUseServantSkill('heal', {
+      ...safeContext, mostInjuredAllyMissingHp: 249,
+    })).toBe(false);
+    expect(shouldUseServantSkill('heal', {
+      ...safeContext, mostInjuredAllyMissingHp: 250,
+    })).toBe(true);
+  });
+
+  it('prepares Focus only for an imminent attack without a pending bonus', () => {
+    expect(shouldUseServantSkill('burst', {
+      ...safeContext, inAttackRange: true, attackCooldown: 0.6,
+    })).toBe(true);
+    expect(shouldUseServantSkill('burst', {
+      ...safeContext, inAttackRange: true, attackCooldown: 0.61,
+    })).toBe(false);
+    expect(shouldUseServantSkill('burst', {
+      ...safeContext, inAttackRange: false, attackCooldown: 0,
+    })).toBe(false);
+    expect(shouldUseServantSkill('burst', {
+      ...safeContext, inAttackRange: true, attackCooldown: 0, damageBonus: 35,
+    })).toBe(false);
+  });
+});

@@ -8,6 +8,36 @@ import {
 
 export type AiDifficulty = 'easy' | 'normal' | 'hard';
 export type AiPersonality = 'balanced' | 'aggressive' | 'defensive';
+export type AiServantSkill = 'shield' | 'heal' | 'burst';
+export type AiServantSkillContext = {
+  hpRatio: number;
+  shield: number;
+  shieldTime: number;
+  nearbyEnemyCount: number;
+  mostInjuredAllyMissingHp: number;
+  inAttackRange: boolean;
+  attackCooldown: number;
+  damageBonus: number;
+};
+
+/** Use prototype skills only when the battlefield offers a clear, immediate benefit. */
+export function shouldUseServantSkill(skill: AiServantSkill, context: AiServantSkillContext): boolean {
+  if (skill === 'shield') {
+    const shieldNeedsRefresh =
+      context.shield <= 0 ||
+      context.shieldTime <= 0.5 ||
+      (context.shield < 200 && context.shieldTime <= 1.25);
+    return context.nearbyEnemyCount > 0 &&
+      shieldNeedsRefresh &&
+      (context.hpRatio <= 0.9 || context.nearbyEnemyCount >= 2);
+  }
+
+  if (skill === 'heal') return context.mostInjuredAllyMissingHp >= 250;
+
+  return context.inAttackRange &&
+    context.attackCooldown <= 0.6 &&
+    context.damageBonus <= 0;
+}
 export type AiCard = {
   cost: number;
   kind: 'troop' | 'servant';

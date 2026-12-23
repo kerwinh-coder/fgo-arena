@@ -95,7 +95,7 @@ Current implementation evaluates every ready AI Servant against the actual resol
 - Shield: only allies whose shield or shield duration can improve are counted; requires enemy pressure and at least two eligible allies, including the Servant.
 - Protected Core towers are excluded until a Lane Tower has fallen. All effects use the same resolver and values as player activation. Both the resolver and AI use the shared pure hit-geometry functions in `src/game/np-geometry.ts`, so their target boundaries cannot drift independently.
 
-Skills currently trigger automatically from the shared simulation; the AI does not yet choose skill timing or coordinate support effects. Advanced target-value scoring remains future work.
+Player-controlled skill use is manual through validated commands. Local AI chooses when to activate the same effects: Shield waits for same-lane enemy pressure plus a low or expiring shield; Mend waits until a living ally is missing at least 250 HP; Focus waits until a target is in attack range, the next attack is imminent, and no damage bonus is already pending. This remains a lightweight intent heuristic; cross-Servant cooldown coordination and deeper target-value scoring are future work.
 
 ## 10. Current implementation boundary
 
