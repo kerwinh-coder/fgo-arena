@@ -337,7 +337,7 @@ class Arena extends Phaser.Scene{
   if(!this.ui)return;const p=this.match.players[this.localSide],opponent=this.match.players[1-this.localSide];
   this.ui.replaceChildren();
   for(const id of p.hand){
-   const card=byId(id);const button=document.createElement('button');button.className=`card ${this.selected===id?'selected':''}`;button.dataset.id=id;button.disabled=p.mana<card.cost;
+   const card=byId(id);const button=document.createElement('button');button.className=`card ${card.kind} ${this.selected===id?'selected':''}`;button.dataset.id=id;button.disabled=p.mana<card.cost;button.style.setProperty('--card-color',`#${card.color.toString(16).padStart(6,'0')}`);button.title=`${card.name} · ${card.role}`;
    const name=document.createElement('b');name.textContent=card.name;
    const detail=document.createElement('small');detail.textContent=`${card.cost} Mana · ${card.cls}`;
    button.append(name,detail);button.addEventListener('click',()=>{this.selected=this.selected===id?null:id;this.refreshUi();});this.ui.append(button);
