@@ -98,6 +98,6 @@ export function createInitialMatch(
     towers: createTowerState(),
     players: [createPlayerState(playerDeck, 5, seed), createPlayerState(aiDeck, 5, aiSeed)],
     nextId: 1,
-    events: ['Match started. Deploy a card into either lane.'],
+    events: [`Match started · Seed ${seed}. Deploy a card into either lane.`],
   };
 }
