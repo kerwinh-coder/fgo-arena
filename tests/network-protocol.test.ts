@@ -54,6 +54,7 @@ describe('Peer room protocol', () => {
     expect(decodePeerMessage(command)?.type).toBe('command');
     expect(decodePeerMessage({ ...command, sequence: 0 })).toBeNull();
     expect(decodePeerMessage({ ...command, sequence: Number.MAX_SAFE_INTEGER + 1 })).toBeNull();
+    expect(decodePeerMessage({ ...command, sequence: 0x1_0000_0000 })).toBeNull();
     const { sequence: _sequence, ...missingSequence } = command;
     expect(decodePeerMessage(missingSequence)).toBeNull();
 
@@ -125,6 +126,6 @@ describe('Peer room protocol', () => {
   });
 
   it('rejects unknown message kinds', () => {
-    expect(decodePeerMessage({ type: 'teleport', protocolVersion: 1 })).toBeNull();
+    expect(decodePeerMessage({ type: 'teleport', protocolVersion: PEER_PROTOCOL_VERSION })).toBeNull();
   });
 });
