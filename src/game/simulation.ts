@@ -102,8 +102,6 @@ export class BattleSimulation {
     }
     if (match.phase === 'ended') return;
 
-    if (this.aiEnabled) this.aiStep(deltaSeconds);
-
     for (const unit of [...match.units]) {
       if (unit.hp <= 0) continue;
       unit.attackCd = Math.max(0, unit.attackCd - deltaSeconds);
@@ -156,7 +154,11 @@ export class BattleSimulation {
     for (const message of processRespawnTick(match, deltaSeconds)) this.log(message);
 
     const coreOutcome = resolveCoreWinner(match);
-    if (coreOutcome !== null) this.end(coreOutcome === 'draw' ? null : coreOutcome);
+    if (coreOutcome !== null) {
+      this.end(coreOutcome === 'draw' ? null : coreOutcome);
+      return;
+    }
+    if (this.aiEnabled) this.aiStep(deltaSeconds);
   }
 
   private aiStep(deltaSeconds: number): void {
