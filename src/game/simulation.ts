@@ -58,6 +58,11 @@ export class BattleSimulation {
   step(deltaSeconds: number): void {
     if (this.match.phase === 'ended') return;
     const match = this.match;
+    const initialCoreOutcome = resolveCoreWinner(match);
+    if (initialCoreOutcome !== null) {
+      this.end(initialCoreOutcome === 'draw' ? null : initialCoreOutcome);
+      return;
+    }
     match.time += deltaSeconds;
 
     if (match.time >= 180 && match.phase === 'battle') {
