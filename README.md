@@ -66,9 +66,9 @@ This is an early playable prototype, not a balanced release. The AI opponent sti
 
 ## Known gaps
 
-- Deck builder lets the player choose exactly 5 of 7 troop classes and 3 generic or loaded Atlas Servants. Atlas Servants inherit class-template combat stats; AI currently uses the default deck.
+- Deck builder lets the player choose exactly 5 of 7 troop classes and 3 generic or loaded Atlas Servants. Atlas Servants inherit class-template combat stats. The AI can use its default deck, mirror the player's deck, or generate a seeded random legal deck.
 - AI difficulty changes decision cadence and tactical scoring only; it does not modify combat stats or Mana.
-- AI has Easy / Normal / Hard difficulty plus Balanced / Aggressive / Defensive personalities. Prediction, coordinated skill use, and adaptive deck selection remain future work.
+- AI has Easy / Normal / Hard difficulty, Balanced / Aggressive / Defensive personalities, and Default / Mirror / Random legal deck modes. Prediction, coordinated skill use, and adaptive deck drafting remain future work.
 - Skills currently trigger automatically and use three reusable patterns (shield, one-hit burst, heal); Servant-specific skill kits and manual targeting are future work.
 - Noble Phantasms have seven class-template effects plus opposing-side text cut-ins and effect-colored impact rings; individual character mechanics, art, audio, and bespoke animations are not implemented.
 - Atlas Academy Basic roster is connected on demand for NA/JP; loaded Servants can be searched and selected in the deck builder. Portraits/audio, character-specific kits, and source-stat conversion remain unimplemented.
