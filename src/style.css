@@ -55,3 +55,5 @@ footer{padding:14px 4px;color:#7285a5;font-size:11px}
 .atlas-row{display:flex;flex-direction:column;gap:2px;padding:5px;border:1px solid #344762;border-radius:5px;background:#17243a;min-width:0}
 .atlas-row strong{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .atlas-row small{font-size:8px;color:#9fb0cb}
+
+#servant-options{max-height:240px;overflow:auto;padding-right:3px}
