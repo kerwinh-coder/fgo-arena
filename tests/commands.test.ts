@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { byId, registerExternalServants } from '../src/game/cards';
-import { applyDeployment, validateDeployment } from '../src/game/commands';
+import { applyBattleCommand, applyDeployment, validateDeployment } from '../src/game/commands';
 import { DEFAULT_DECK, type DeckConfig } from '../src/game/deck';
 import { createInitialMatch, createPlayerState } from '../src/game/state';
 
@@ -145,4 +145,65 @@ it('deploys a registered Atlas Servant using its class template', () => {
   expect(match.units[0].card.name).toBe('Atlas Archer');
   expect(match.units[0].card.cls).toBe('Archer');
   expect(match.players[0].servants['atlas-NA-9002']).toBe(-1);
+});
+
+describe('serializable BattleCommand envelope', () => {
+  it('accepts a deployment command and mutates the match through shared validation', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    const command = { type: 'deploy', owner: 0, cardId: 'saber', lane: 0, x: 260, y: 500 } as const;
+    const result = applyBattleCommand(match, command);
+    expect(result.accepted).toBe(true);
+    expect(match.units[0].card.id).toBe('saber');
+    expect(match.players[0].mana).toBe(2);
+  });
+
+  it('rejects unknown card IDs without mutating the match', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    const before = structuredClone(match);
+    const result = applyBattleCommand(match, {
+      type: 'deploy', owner: 0, cardId: 'unknown-card', lane: 0, x: 260, y: 500,
+    });
+    expect(result.accepted).toBe(false);
+    expect(match).toEqual(before);
+  });
+
+  it('prevents one side from activating the opposing Servant', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    const card = byId('vanguard');
+    match.units.push({
+      id: 900, owner: 0, card, lane: 0, x: 260, y: 500,
+      hp: card.hp, maxHp: card.hp, shield: 0, shieldTime: 0,
+      attackCd: 0, skillCd: 0, np: 100, damageBonus: 0, targetId: null,
+    });
+    const result = applyBattleCommand(match, { type: 'release-np', owner: 1, unitId: 900 });
+    expect(result.accepted).toBe(false);
+    expect(match.units[0].np).toBe(100);
+  });
+
+  it('accepts a valid NP command and returns a presentation payload', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    const card = byId('vanguard');
+    match.units.push({
+      id: 901, owner: 0, card, lane: 0, x: 260, y: 500,
+      hp: card.hp, maxHp: card.hp, shield: 0, shieldTime: 0,
+      attackCd: 0, skillCd: 0, np: 100, damageBonus: 0, targetId: null,
+    });
+    const result = applyBattleCommand(match, { type: 'release-np', owner: 0, unitId: 901 });
+    expect(result.accepted).toBe(true);
+    expect(result.activation?.servantName).toBe('Vanguard');
+    expect(match.units[0].np).toBe(0);
+  });
+
+  it('round-trips through JSON for future network transport', () => {
+    const command = {
+      type: 'deploy',
+      owner: 1,
+      cardId: 'atlas-NA-1234',
+      lane: 1,
+      x: 540,
+      y: 120,
+      validationY: 120,
+    } as const;
+    expect(JSON.parse(JSON.stringify(command))).toEqual(command);
+  });
 });
