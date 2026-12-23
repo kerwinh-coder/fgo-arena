@@ -80,3 +80,21 @@ describe('hand and draw queue cycle', () => {
     expect(returnServantCard(['saber', 'vanguard'], 'vanguard')).toEqual(['saber', 'vanguard']);
   });
 });
+
+describe('seeded deck shuffling', () => {
+  it('produces the same order for the same seed', () => {
+    expect(createDrawQueue(DEFAULT_DECK, 12345)).toEqual(createDrawQueue(DEFAULT_DECK, 12345));
+  });
+
+  it('produces a different deterministic order for a different seed', () => {
+    expect(createDrawQueue(DEFAULT_DECK, 12345)).not.toEqual(createDrawQueue(DEFAULT_DECK, 54321));
+  });
+
+  it('preserves every selected card exactly once after shuffling', () => {
+    const shuffled = createDrawQueue(DEFAULT_DECK, 77);
+    expect(shuffled).toHaveLength(8);
+    expect([...shuffled].sort()).toEqual(
+      [...DEFAULT_DECK.troops, ...DEFAULT_DECK.servants].sort(),
+    );
+  });
+});
