@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { byId } from '../src/game/cards';
-import { validateDeployment } from '../src/game/commands';
+import { applyDeployment, validateDeployment } from '../src/game/commands';
 import { DEFAULT_DECK } from '../src/game/deck';
 import { createPlayerState } from '../src/game/state';
 
@@ -53,5 +53,46 @@ describe('shared AI deployment validation', () => {
       valid: false,
       reason: 'Deploy only on your upper half.',
     });
+  });
+});
+
+describe('shared deployment command application', () => {
+  it('spends Mana, spawns a troop, and cycles its card', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    const result = applyDeployment(match, 0, byId('saber'), 0, 260, 500);
+    expect(result.valid).toBe(true);
+    expect(match.players[0].mana).toBe(2);
+    expect(match.units).toHaveLength(1);
+    expect(match.units[0].owner).toBe(0);
+    expect(match.players[0].hand).toEqual(['archer', 'lancer', 'caster', 'berserker']);
+    expect(match.players[0].queue.at(-1)).toBe('saber');
+  });
+
+  it('locks a deployed Servant until its death and respawn cycle', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    match.players[0].hand = ['vanguard'];
+    match.players[0].queue = [];
+    const result = applyDeployment(match, 0, byId('vanguard'), 1, 540, 500);
+    expect(result.valid).toBe(true);
+    expect(match.players[0].servants.vanguard).toBe(-1);
+    expect(match.units[0].card.id).toBe('vanguard');
+    expect(match.units[0].skillCd).toBe(7);
+  });
+
+  it('applies the same command rules to AI deployments', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    const result = applyDeployment(match, 1, byId('saber'), 1, 540, 120);
+    expect(result.valid).toBe(true);
+    expect(match.units[0].owner).toBe(1);
+    expect(match.players[1].mana).toBe(2);
+  });
+
+  it('has no side effects when a deployment command is invalid', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    match.players[0].mana = 2;
+    const before = structuredClone(match);
+    const result = applyDeployment(match, 0, byId('saber'), 0, 260, 500);
+    expect(result.valid).toBe(false);
+    expect(match).toEqual(before);
   });
 });
