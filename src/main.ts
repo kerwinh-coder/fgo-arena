@@ -85,11 +85,13 @@ class Arena extends Phaser.Scene{
  }
  handlePeerError(error:{message:string}){
   const message='Peer connection error: '+error.message;
-  this.connection?.close();this.peer?.destroy();
+  const connection=this.connection;
+  const peer=this.peer;
   this.connection=null;this.peer=null;this.remoteDeck=null;
   this.networkRole='offline';this.networkReady=false;this.localSide=0;
   this.inboundMessageLimiter.reset();this.inboundCommandLimiter.reset();this.guestCommandSequence.reset();
   this.outboundCommandSequence=0;this.lastAcknowledgedCommandSequence=0;
+  connection?.close();peer?.destroy();
   this.setOnlineUi(false);this.resetMatch();this.selected=null;this.refreshUi();
   this.setOnlineStatus(message+' The room was closed; local AI play is ready.');
  }
@@ -121,7 +123,7 @@ class Arena extends Phaser.Scene{
   const peer=new Peer();this.peer=peer;
   peer.on('open',(id)=>{(document.getElementById('room-code') as HTMLInputElement).value=id;this.setOnlineStatus('Room ready. Share the room code and wait for one friend.');});
   peer.on('connection',(connection)=>{if(this.connection){connection.close();this.setOnlineStatus('This room already has a connection attempt or player.');return;}this.attachPeerConnection(connection,'host');});
-  peer.on('error',(error)=>this.handlePeerError(error));
+  peer.on('error',(error)=>{if(this.peer===peer)this.handlePeerError(error);});
  }
  joinRoom(){
   if(this.benchmarkRunning){this.setOnlineStatus('Wait for the local balance benchmark to finish.');return;}
@@ -132,7 +134,7 @@ class Arena extends Phaser.Scene{
   this.setOnlineStatus('Connecting to the PeerJS signaling service…');
   const peer=new Peer();this.peer=peer;
   peer.on('open',()=>{const connection=peer.connect(roomId,{reliable:true});this.attachPeerConnection(connection,'guest');});
-  peer.on('error',(error)=>this.handlePeerError(error));
+  peer.on('error',(error)=>{if(this.peer===peer)this.handlePeerError(error);});
  }
  attachPeerConnection(connection:DataConnection,role:'host'|'guest'){
   const previousConnection=this.connection;
