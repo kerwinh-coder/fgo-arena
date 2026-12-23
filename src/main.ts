@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import './style.css';
+import { classMultiplier, type ClassName } from './game/rules';
 
-type ClassName = 'Saber'|'Archer'|'Lancer'|'Rider'|'Caster'|'Assassin'|'Berserker';
+
 type Side = 0|1;
 type CardDef = {id:string;name:string;kind:'troop'|'servant';cls:ClassName;cost:number;hp:number;damage:number;interval:number;range:number;speed:number;color:number;role:string;skill?:'shield'|'heal'|'burst'};
 type Unit = {id:number;owner:Side;card:CardDef;lane:0|1;x:number;y:number;hp:number;maxHp:number;shield:number;shieldTime:number;attackCd:number;skillCd:number;np:number;damageBonus:number;targetId:string|null};
@@ -26,14 +27,7 @@ const servants:CardDef[]=[
 ];
 const allCards=[...troopCards,...servants];
 const byId=(id:string)=>allCards.find(c=>c.id===id)!;
-const classMultiplier=(a:ClassName,d:ClassName)=>{
- const strong:Record<string,string>={Saber:'Lancer',Lancer:'Archer',Archer:'Saber',Rider:'Caster',Caster:'Assassin',Assassin:'Rider'};
- if(a==='Berserker'&&d!=='Berserker')return 1.2;
- if(d==='Berserker'&&a!=='Berserker')return 1.2;
- if(strong[a]===d)return 1.25;
- if(strong[d]===a)return .8;
- return 1;
-};
+
 const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
 
 class Arena extends Phaser.Scene{
