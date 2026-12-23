@@ -1,0 +1,104 @@
+# FGO Arena — Local AI Design
+
+Version: 0.1.0
+
+## 1. Requirements
+
+The AI must:
+- Play a full match using the same legal commands as a human.
+- Operate locally in the browser without a network connection.
+- Use the same deck, Mana rules, card hand, unit rules, and victory conditions.
+- Have no hidden HP, damage, Mana, cooldown, or information advantages.
+- Be deterministic when supplied the same match seed and decision inputs, except for explicitly seeded tie-breaking.
+
+## 2. Decision cycle
+
+Evaluate the battlefield every 0.5 seconds, and immediately after major events (tower destroyed, Servant deployed/died, NP ready, large push detected). Avoid deciding every render frame.
+
+Pipeline:
+1. Observe public battle state.
+2. Identify threats and opportunities per lane.
+3. Estimate the value of available cards.
+4. Select an action or wait.
+5. Submit the action through the same command validator used by the player.
+
+## 3. State features
+
+- Current / maximum Mana.
+- Available hand cards and next draw order (AI knows its own deck only).
+- Friendly and enemy units by lane, HP, class, distance, and role.
+- Tower HP and active targetability.
+- Servant availability, skill cooldown, NP gauge.
+- Current lane pressure and estimated time-to-tower.
+- Recent actions, to avoid repeated wasteful deployments.
+
+Do not give the AI hidden information about the player's future draw order or unobserved commands.
+
+## 4. Tactical scoring
+
+For each legal candidate action, calculate a weighted score:
+
+Score =
+- threat response value
+- lane pressure / tower damage opportunity
+- class matchup value
+- expected survival time
+- support synergy
+- Mana efficiency
+- objective urgency
+- minus overcommitment and redundancy penalties.
+
+Use simple, inspectable heuristics first. Log score components so poor decisions can be diagnosed.
+
+## 5. Tactical personalities
+
+Personality changes weights, not combat stats:
+- Aggressive: values tower pressure and fast deployment.
+- Defensive: values counter-push, tower protection, and efficient trades.
+- Control: values area damage, support, and grouping.
+- Assassin: values access to enemy ranged/support Servants.
+- Balanced: adjusts weights according to lane pressure.
+
+## 6. Difficulty
+
+- Easy: slower evaluation (1.5 s), basic legal deployment, weak threat response, some deliberate idle time.
+- Normal: 0.75 s evaluation, class-aware counters, protects towers, spends Mana sensibly.
+- Hard: 0.5 s evaluation, tracks card cycle and lane pressure, coordinates skills / NP, avoids overcommitment.
+- Expert: 0.35 s evaluation, stronger prediction of opponent options and better resource timing.
+
+All levels use identical unit stats and Mana regeneration. Higher difficulty must not read hidden player commands or future draws.
+
+## 7. Opening behavior
+
+The AI should not always make the same first move:
+- If starting Mana is low, wait for a useful card / resource threshold.
+- Prefer low-risk deployment when no threat exists.
+- Avoid spending all Mana on a slow, expensive unit without a plan.
+- Use seeded variation among near-equal opening actions.
+
+## 8. Defense and counterplay
+
+- Detect a developing push by counting enemy effective HP and threat value in a lane.
+- Select a counter with class advantage when available, but do not deploy a counter into an already lost fight without objective value.
+- Preserve enough Mana for a response when the enemy has a dangerous Servant or NP ready.
+- Avoid stacking fragile ranged units inside the same area-NP radius.
+- Defend the threatened tower before attacking the opposite lane unless a trade is clearly favorable.
+
+## 9. NP and Skill policy
+
+- Area NP: use when expected value across targets exceeds a threshold; prioritize multiple valuable targets.
+- Single-target NP: use against a high-value Servant or a tower that can be destroyed.
+- Defensive NP: use when it prevents substantial expected damage or saves a tower.
+- Heal/support NP: use when multiple allies can benefit and the healed HP will not be wasted.
+- Skills use the same principle, with cooldown and target constraints.
+
+## 10. Testing
+
+Run the AI against:
+- A passive opponent to validate basic deployment.
+- A mirror AI to identify deterministic loops.
+- Each tactical personality.
+- Random legal decks.
+- Scripted edge cases: no playable cards, full Mana, Servant dead / respawning, tower nearly destroyed, simultaneous tower destruction.
+
+Track win rate, average match time, invalid command count, unused Mana, card usage, NP usage, and tower damage. AI must never submit invalid actions repeatedly or freeze the match.
