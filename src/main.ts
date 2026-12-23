@@ -1,35 +1,35 @@
 import Phaser from 'phaser';
 import './style.css';
-import { classMultiplier } from './game/rules';
-import { byId, servants, troopCards, type CardDef } from './game/cards';
+import { byId, servants, troopCards } from './game/cards';
 import { DEFAULT_DECK, type DeckConfig, validateDeck } from './game/deck';
-import { createInitialMatch, type Match, type Side, type Target, type Unit } from './game/state';
-import { applyDeployment } from './game/commands';
-import { applyShieldDamage, calculateDamage, isCoreUnlocked } from './game/combat';
-import { aiDecisionInterval, chooseThreatLane, scoreAiCard, shouldUseNoblePhantasm, type AiDifficulty } from './game/ai';
-import { resolveCoreWinner, resolveTimeoutWinner } from './game/match';
-import { regenerateMana } from './game/economy';
-import { findTarget as selectTarget } from './game/targeting';
-import { moveUnit } from './game/movement';
-import { selectTowerTarget, towerAttackDamage } from './game/towers';
-import { activateServantSkill } from './game/skills';
-import { resolveNoblePhantasm } from './game/noble-phantasm';
-import { processRespawnTick } from './game/respawn';
-
+import { createInitialMatch, type Match, type Side } from './game/state';
+import { BattleSimulation } from './game/simulation';
+import type { AiDifficulty } from './game/ai';
+import type { NoblePhantasmActivation } from './game/noble-phantasm';
 
 const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
 
 class Arena extends Phaser.Scene{
- match:Match; selected:string|null=null; training=false; acc=0; lastUi=0; graphics!:Phaser.GameObjects.Graphics; labels:Phaser.GameObjects.Text[]=[]; ui!:HTMLElement; npEffects:{x:number;y:number;age:number;owner:Side}[]=[]; aiDifficulty:AiDifficulty='normal'; playerDeck:DeckConfig={troops:[...DEFAULT_DECK.troops],servants:[...DEFAULT_DECK.servants]};
- constructor(){super('arena');this.match=this.newMatch();}
+ match:Match; simulation:BattleSimulation; selected:string|null=null; acc=0; lastUi=0;
+ graphics!:Phaser.GameObjects.Graphics; ui!:HTMLElement;
+ npEffects:{x:number;y:number;age:number;owner:Side}[]=[];
+ aiDifficulty:AiDifficulty='normal';
+ playerDeck:DeckConfig={troops:[...DEFAULT_DECK.troops],servants:[...DEFAULT_DECK.servants]};
+ constructor(){super('arena');this.match=this.newMatch();this.simulation=new BattleSimulation(this.match,this.aiDifficulty);}
+ resetMatch(deck:DeckConfig=this.playerDeck){
+  const training=this.simulation.training;
+  this.match=this.newMatch(deck);
+  this.simulation=new BattleSimulation(this.match,this.aiDifficulty);
+  this.simulation.training=training;
+ }
  newMatch(deck:DeckConfig=this.playerDeck):Match{return createInitialMatch(deck,DEFAULT_DECK);}
  create(){
   this.graphics=this.add.graphics();this.ui=document.getElementById('hand')!;
   this.renderDeckBuilder();
   document.getElementById('apply-deck')!.addEventListener('click',()=>this.applyDeck());
-  document.getElementById('ai-difficulty')!.addEventListener('change',(event)=>{this.aiDifficulty=(event.target as HTMLSelectElement).value as AiDifficulty;this.log(`AI difficulty: ${this.aiDifficulty}.`);});
-  document.getElementById('restart')!.addEventListener('click',()=>{this.match=this.newMatch();this.selected=null;this.refreshUi();});
-  document.getElementById('training')!.addEventListener('click',()=>{this.training=!this.training;document.getElementById('training')!.textContent=`Training: ${this.training?'ON':'OFF'}`;});
+  document.getElementById('ai-difficulty')!.addEventListener('change',(event)=>{this.aiDifficulty=(event.target as HTMLSelectElement).value as AiDifficulty;this.simulation.aiDifficulty=this.aiDifficulty;this.log(`AI difficulty: ${this.aiDifficulty}.`);});
+  document.getElementById('restart')!.addEventListener('click',()=>{this.resetMatch();this.selected=null;this.refreshUi();});
+  document.getElementById('training')!.addEventListener('click',()=>{this.simulation.training=!this.simulation.training;document.getElementById('training')!.textContent=`Training: ${this.simulation.training?'ON':'OFF'}`;});
   this.input.on('pointerdown',(p:Phaser.Input.Pointer)=>this.onArenaClick(p.x,p.y));
   this.refreshUi();
  }
@@ -47,94 +47,48 @@ class Arena extends Phaser.Scene{
   const feedback=document.getElementById('deck-feedback')!;
   if(!validation.valid){feedback.textContent=validation.errors.join(' ');feedback.classList.add('error');return;}
   this.playerDeck={troops:[...candidate.troops],servants:[...candidate.servants]};
-  this.match=this.newMatch(this.playerDeck);this.selected=null;
+  this.resetMatch(this.playerDeck);this.selected=null;
   feedback.textContent='Deck applied. New match started.';feedback.classList.remove('error');
   this.refreshUi();
  }
  onArenaClick(x:number,y:number){
   if(this.match.phase==='ended')return;
-  if(!this.selected){const ready=this.match.units.find(u=>u.owner===0&&u.card.kind==='servant'&&u.np>=100&&Math.hypot(u.x-x,u.y-y)<28);if(ready){this.releaseNp(ready);return;}return;}
+  if(!this.selected){
+   const ready=this.match.units.find(u=>u.owner===0&&u.card.kind==='servant'&&u.np>=100&&Math.hypot(u.x-x,u.y-y)<28);
+   if(ready){this.simulation.releaseNoblePhantasm(ready.id);this.consumePresentationEvents();return;}
+   return;
+  }
   const lane=(x<400?0:1) as 0|1;
   const card=byId(this.selected);
-  const validation=applyDeployment(this.match,0,card,lane,clamp(x,140,660),clamp(y,380,660));
+  const validation=this.simulation.deploy(0,card,lane,clamp(x,140,660),clamp(y,380,660));
   if(!validation.valid){this.log(validation.reason||'Invalid deployment.');return;}
-  this.log(`You deployed ${card.name} on ${lane===0?'left':'right'} lane.`);
   this.selected=null;this.refreshUi();
  }
- releaseNp(u:Unit){const activation=resolveNoblePhantasm(this.match,u);if(!activation.activated)return;this.showNpCutin(u);this.npEffects.push({x:activation.x,y:activation.y,age:0,owner:activation.owner});this.log(`${activation.servantName} released Noble Phantasm!`);}
- showNpCutin(u:Unit){
+
+ showNpCutin(activation:NoblePhantasmActivation){
   const root=document.getElementById('np-cutin');
   if(!root)return;
-  root.innerHTML=`<div class="np-banner ${u.owner===0?'from-right':'from-left'}"><small>${u.owner===0?'PLAYER':'OPPONENT'} · NOBLE PHANTASM</small><strong>${u.card.name}</strong><span>${u.card.cls}</span></div>`;
+  root.innerHTML=`<div class="np-banner ${activation.owner===0?'from-right':'from-left'}"><small>${activation.owner===0?'PLAYER':'OPPONENT'} · NOBLE PHANTASM</small><strong>${activation.servantName}</strong><span>${activation.servantClass}</span></div>`;
   const banner=root.firstElementChild as HTMLElement|null;
   banner?.addEventListener('animationend',()=>banner.remove(),{once:true});
+ }
+ consumePresentationEvents(){
+  for(const activation of this.simulation.takeNoblePhantasmEvents()){
+   this.showNpCutin(activation);
+   this.npEffects.push({x:activation.x,y:activation.y,age:0,owner:activation.owner});
+  }
  }
 
  update(_:number,delta:number){
   this.npEffects=this.npEffects.map(effect=>({...effect,age:effect.age+Math.max(0,delta)/1000})).filter(effect=>effect.age<0.65);
   if(this.match.phase==='ended') {this.draw();return;}
   this.acc+=Math.min(delta,100);
-  while(this.acc>=50){this.step(.05);this.acc-=50;}
+  while(this.acc>=50){this.simulation.step(.05);this.consumePresentationEvents();this.acc-=50;}
   this.draw();
   if(this.time.now-this.lastUi>250){this.refreshUi();this.lastUi=this.time.now;}
  }
- step(dt:number){
-  if(this.match.phase==='ended')return;
-  const m=this.match;m.time+=dt;
-  if(m.time>=180&&m.phase==='battle'){m.phase='overtime';m.events.unshift('Overtime! Mana regeneration doubled.');}
-  for(const p of m.players)p.mana=regenerateMana(p.mana,dt,m.phase==='overtime');if(this.training)m.players[0].mana=10;
-  if(m.time>=240&&m.time-dt<240&&m.phase==='overtime'){
-   const c0=m.towers.find(t=>t.id==='0-core')!,c1=m.towers.find(t=>t.id==='1-core')!;
-   const result=resolveTimeoutWinner({
-    laneTowerHp:[m.towers.filter(t=>t.owner===0&&t.lane!=='core').map(t=>t.hp),m.towers.filter(t=>t.owner===1&&t.lane!=='core').map(t=>t.hp)],
-    coreHp:[c0.hp,c1.hp]
-   });
-   if(result!=='tied')this.end(result);
-  }
-  this.aiStep(dt);
-  for(const u of [...m.units]){
-   u.attackCd=Math.max(0,u.attackCd-dt);u.skillCd=Math.max(0,u.skillCd-dt);if(u.shieldTime>0){u.shieldTime=Math.max(0,u.shieldTime-dt);if(u.shieldTime===0)u.shield=0;}
-   const target=selectTarget(this.match,u);
-   if(target){u.targetId=target.id;const d=Math.hypot(target.x-u.x,target.y-u.y);
-    if(d<=u.card.range+(target.kind==='tower'?22:10)){
-     if(u.attackCd<=0){const dmg=calculateDamage(u.card.damage,target.kind==='unit'?classMultiplier(u.card.cls,target.unit.card.cls):1,u.damageBonus);this.damage(target,dmg);u.damageBonus=0;u.attackCd=u.card.interval;u.np=Math.min(100,u.np+(u.card.kind==='servant'?4:0));}
-    }else moveUnit(u,target.x,target.y,dt);
-   }else{u.targetId=null;const dir=u.owner===0?-1:1;u.y+=dir*u.card.speed*dt;}
-   if(u.card.kind==='servant'&&u.hp>0&&u.skillCd<=0){const skillMessage=activateServantSkill(m,u);if(skillMessage)this.log(skillMessage);}
-  }
-  for(const t of m.towers){if(t.hp<=0)continue;t.cd=Math.max(0,t.cd-dt);const enemy=selectTowerTarget(t,m.units);if(enemy&&t.cd<=0){this.damageUnit(enemy,towerAttackDamage(t));t.cd=1;}}
-  for(const message of processRespawnTick(m,dt))this.log(message);
-  const coreOutcome=resolveCoreWinner(m);if(coreOutcome!==null)this.end(coreOutcome==='draw'?null:coreOutcome);
- }
- damageUnit(unit:Unit,amount:number){const result=applyShieldDamage(unit,amount);unit.hp=result.hp;unit.shield=result.shield;}
- damage(target:Target,amount:number){if(target.kind==='unit')this.damageUnit(target.unit,amount);else{const t=this.match.towers.find(t=>t.id===target.id);if(t)t.hp-=amount;}}
+ log(message:string){this.simulation.log(message);this.refreshUi();}
 
- aiStep(dt:number){
-  const p=this.match.players[1];
-  const ready=this.match.units.filter(u=>u.owner===1&&u.card.kind==='servant'&&u.np>=100);
-  for(const servant of ready){
-   const nearbyEnemies=this.match.units.filter(u=>u.owner===0&&u.hp>0&&Math.hypot(u.x-servant.x,u.y-servant.y)<=115).length;
-   const coreUnlocked=isCoreUnlocked(this.match.towers.filter(t=>t.owner===0&&t.lane!=='core').map(t=>t.hp));
-   const nearbyTowers=this.match.towers.filter(t=>t.owner===0&&t.hp>0&&(t.lane!=='core'||coreUnlocked)&&Math.hypot(t.x-servant.x,t.y-servant.y)<=115).length;
-   if(shouldUseNoblePhantasm(this.aiDifficulty,nearbyEnemies,nearbyTowers))this.releaseNp(servant);
-  }
-  if(!p.hand.length||p.mana<2)return;
-  this.aiTimer-=dt;if(this.aiTimer>0)return;this.aiTimer=this.aiInterval();
-  const threats=this.match.units.filter(u=>u.owner===0&&u.y<350);
-  let candidates=p.hand.map(id=>byId(id)).filter(c=>p.mana>=c.cost&&!(c.kind==='servant'&&p.servants[c.id]!==0));
-  if(!candidates.length)return;
-  candidates.sort((a,b)=>this.aiScore(b,threats)-this.aiScore(a,threats));
-  const card=candidates[0],lane=threats.length?this.chooseThreatLane(threats):(Math.floor(this.match.time/8)%2 as 0|1);
-  const validation=applyDeployment(this.match,1,card,lane,lane===0?260:540,120);
-  if(!validation.valid){this.log(`AI command rejected: ${validation.reason||'invalid deployment'}`);return;}
-  this.log(`AI deployed ${card.name}.`);
- }
- aiTimer=1;
- aiInterval(){return aiDecisionInterval(this.aiDifficulty);}
- chooseThreatLane(threats:Unit[]):0|1{return chooseThreatLane(threats);}
- aiScore(c:CardDef,threats:Unit[]){return scoreAiCard(c,threats,this.match.players[1].mana,this.aiDifficulty);}
- end(winner:Side|null){if(this.match.phase==='ended')return;this.match.phase='ended';this.match.winner=winner;this.log(winner===null?'Draw.':winner===0?'You win!':'AI wins!');}
- log(message:string){this.match.events.unshift(message);this.match.events=this.match.events.slice(0,8);this.refreshUi();}
  refreshUi(){
   if(!this.ui)return;const p=this.match.players[0];
   this.ui.innerHTML=p.hand.map(id=>{const c=byId(id);return `<button class="card ${this.selected===id?'selected':''}" data-id="${id}" ${p.mana<c.cost?'disabled':''}><b>${c.name}</b><small>${c.cost} Mana · ${c.cls}</small></button>`;}).join('');
