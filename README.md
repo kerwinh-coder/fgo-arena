@@ -23,18 +23,49 @@ The same deterministic battle rules are intended to power both local AI matches 
 - [AI design](docs/AI_DESIGN.md)
 - [Battle core and simulation contract](docs/BATTLE_CORE.md)
 - [Servant data mapping](docs/SERVANT_DATA.md)
+- [Playtest checklist](docs/PLAYTEST_CHECKLIST.md)
+
+## Run locally
+
+Requirements: Node.js 22 or compatible recent LTS.
+
+```bash
+npm install
+npm run dev
+```
+
+Open the local Vite URL printed in the terminal. Production build:
+
+```bash
+npm run build
+npm run preview
+```
+
+## Current prototype status
+
+- Phaser 3 + TypeScript browser prototype is in place.
+- Two-lane arena, towers, Mana, card cycling, troop movement, targeting, class modifiers, Servant skills, NP charge/release, Servant respawn, local AI, match timer, overtime, result and restart are implemented as the first playable loop.
+- A GitHub Actions build workflow runs `npm run build`.
+- Latest checked build: **passed** (GitHub Actions run #4).
+
+This is a first implementation, not a balanced release. The current deck is fixed, AI has one baseline behavior, visual effects are placeholders, and the game has not yet been validated through human playtests.
+
+## Known gaps
+
+- No deck-builder UI yet; the prototype uses a fixed five-troop / three-Servant deck.
+- No selectable AI difficulty or tactical personality yet.
+- Skills currently trigger automatically.
+- Noble Phantasm cut-in presentation is not implemented.
+- Atlas Academy data mapping is documented but not yet connected.
+- Online multiplayer and public deployment are not implemented.
 
 ## Technology direction
 
-- Client/rendering: Phaser + TypeScript
-- Battle rules: framework-independent TypeScript simulation
+- Client/rendering: Phaser 3 + TypeScript
+- Battle rules: framework-independent TypeScript simulation (keep extracting rules from the scene as the prototype grows)
 - Local mode: browser-hosted AI, no server required
 - Online mode (later): authoritative server and room transport
 - Servant reference data: Atlas Academy DB, mapped into game-specific definitions
-
-## Status
-
-Design baseline only. Numeric values are hypotheses for the first playable prototype, not claims of tested balance. Keep balance changes versioned and validate them through repeatable simulations and human playtests.
 
 ## Scope guard
 
