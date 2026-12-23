@@ -24,6 +24,14 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 - [ ] Aggressive AI favors fast-pressure cards and the less-defended lane.
 - [ ] Defensive AI favors frontline / healer / anti-ranged responses and the more-threatened lane.
 
+## Visual readability
+
+- [ ] Both lanes, river, and bridges are visually distinct.
+- [ ] Player / opponent territory colors remain readable.
+- [ ] Tower HP bars and Core lock state are legible.
+- [ ] Unit class glyphs, HP bars, and Servant NP bars remain readable at normal browser zoom.
+- [ ] Class-colored cards and selected-card state remain legible on desktop and mobile widths.
+
 ## B. Card and economy loop
 
 - [ ] A troop can be selected and deployed in the player's half.
