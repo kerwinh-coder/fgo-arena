@@ -48,3 +48,23 @@ it('registers Atlas Servants using class-matched prototype combat values', () =>
   expect(card.rarity).toBe(5);
   expect(isKnownServantCardId('atlas-JP-777')).toBe(true);
 });
+
+it('rebuilds peer-supplied Atlas definitions from local balance templates', () => {
+  const template = byId('vanguard');
+  registerCardDefinitions([{
+    ...template,
+    id: 'atlas-NA-9050',
+    name: 'Spoofed Servant',
+    sourceId: 9050,
+    sourceRegion: 'NA',
+    rarity: 5,
+    cost: 0,
+    hp: 999999,
+    damage: 999999,
+  }]);
+  const card = byId('atlas-NA-9050');
+  expect(card.name).toBe('Spoofed Servant');
+  expect(card.cost).toBe(template.cost);
+  expect(card.hp).toBe(template.hp);
+  expect(card.damage).toBe(template.damage);
+});
