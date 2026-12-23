@@ -130,3 +130,7 @@ footer{padding:14px 4px;color:#7285a5;font-size:11px}
 .preset-actions button{min-width:0;padding:7px 4px;border:1px solid #526582;border-radius:6px;background:#263853;color:#e5efff;font-size:10px;cursor:pointer}
 .preset-actions button:disabled,#deck-preset-slot:disabled{opacity:.45;cursor:not-allowed}
 #deck-preset-status{margin:6px 0 0;font-size:10px;line-height:1.4;color:#91a6c4}
+
+
+#game-speed{min-width:112px;padding:6px 8px;border:1px solid #526582;border-radius:6px;background:#202e47;color:#edf4ff;font-size:11px}
+#game-speed:disabled{opacity:.45;cursor:not-allowed}
