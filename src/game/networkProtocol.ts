@@ -18,13 +18,34 @@ export type PeerMessage =
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const isSide = (value: unknown): value is 0 | 1 => value === 0 || value === 1;
-const isCard = (value: unknown): value is CardDef =>
-  isRecord(value) &&
-  typeof value.id === 'string' && value.id.length <= 100 &&
-  typeof value.name === 'string' && value.name.length <= 80 &&
-  (value.kind === 'troop' || value.kind === 'servant') &&
-  ['Saber', 'Archer', 'Lancer', 'Rider', 'Caster', 'Assassin', 'Berserker'].includes(String(value.cls)) &&
-  [value.cost, value.hp, value.damage].every((number) => typeof number === 'number' && Number.isFinite(number));
+const classes = ['Saber', 'Archer', 'Lancer', 'Rider', 'Caster', 'Assassin', 'Berserker'];
+const npTypes = ['single', 'line', 'heal', 'shield', 'area', 'charge', 'execute'];
+
+const isCard = (value: unknown): value is CardDef => {
+  if (!isRecord(value)) return false;
+  const hasSourceId = value.sourceId !== undefined;
+  const hasSourceRegion = value.sourceRegion !== undefined;
+  const sourceIdentityValid = hasSourceId
+    ? value.kind === 'servant' &&
+      Number.isSafeInteger(value.sourceId) &&
+      (value.sourceId as number) > 0 &&
+      (value.sourceRegion === 'NA' || value.sourceRegion === 'JP') &&
+      value.id === `atlas-${value.sourceRegion}-${value.sourceId}`
+    : !hasSourceRegion;
+  const rarityValid = value.rarity === undefined || value.rarity === null ||
+    (typeof value.rarity === 'number' && Number.isFinite(value.rarity) && value.rarity >= 0 && value.rarity <= 5);
+  const npTypeValid = value.npType === undefined || npTypes.includes(String(value.npType));
+  const npNameValid = value.npName === undefined || (typeof value.npName === 'string' && value.npName.length <= 100);
+  const npDescriptionValid = value.npDescription === undefined ||
+    (typeof value.npDescription === 'string' && value.npDescription.length <= 240);
+  return typeof value.id === 'string' && value.id.length > 0 && value.id.length <= 100 &&
+    typeof value.name === 'string' && value.name.length > 0 && value.name.length <= 80 &&
+    (value.kind === 'troop' || value.kind === 'servant') &&
+    classes.includes(String(value.cls)) &&
+    [value.cost, value.hp, value.damage].every((number) =>
+      typeof number === 'number' && Number.isFinite(number) && number > 0 && number <= 10_000) &&
+    sourceIdentityValid && rarityValid && npTypeValid && npNameValid && npDescriptionValid;
+};
 
 function isBattleCommand(value: unknown): value is BattleCommand {
   if (!isRecord(value) || !isSide(value.owner)) return false;
@@ -35,7 +56,7 @@ function isBattleCommand(value: unknown): value is BattleCommand {
       typeof value.y === 'number' && Number.isFinite(value.y) &&
       value.validationY === undefined;
   }
-  return value.type === 'release-np' && typeof value.unitId === 'number' && Number.isFinite(value.unitId);
+  return value.type === 'release-np' && Number.isSafeInteger(value.unitId) && (value.unitId as number) > 0;
 }
 
 export function decodePeerMessage(value: unknown): PeerMessage | null {
@@ -46,12 +67,14 @@ export function decodePeerMessage(value: unknown): PeerMessage | null {
     case 'join':
       if (
         !isRecord(value.deck) ||
-        !Array.isArray(value.deck.troops) || value.deck.troops.length > 7 ||
-        !value.deck.troops.every((id) => typeof id === 'string' && id.length <= 100) ||
-        !Array.isArray(value.deck.servants) || value.deck.servants.length > 3 ||
-        !value.deck.servants.every((id) => typeof id === 'string' && id.length <= 100) ||
+        !Array.isArray(value.deck.troops) || value.deck.troops.length !== 5 ||
+        !value.deck.troops.every((id) => typeof id === 'string' && id.length > 0 && id.length <= 100) ||
+        !Array.isArray(value.deck.servants) || value.deck.servants.length !== 3 ||
+        !value.deck.servants.every((id) => typeof id === 'string' && id.length > 0 && id.length <= 100) ||
+        new Set([...value.deck.troops, ...value.deck.servants]).size !== 8 ||
         !Array.isArray(value.cardCatalogue) || value.cardCatalogue.length > 32 ||
-        !value.cardCatalogue.every(isCard)
+        !value.cardCatalogue.every(isCard) ||
+        new Set(value.cardCatalogue.map((card) => (card as CardDef).id)).size !== value.cardCatalogue.length
       ) return null;
       return value as unknown as PeerMessage;
     case 'joined':
@@ -72,14 +95,14 @@ export function decodePeerMessage(value: unknown): PeerMessage | null {
         !isSide(activation.owner) ||
         typeof activation.servantName !== 'string' || activation.servantName.length > 80 ||
         typeof activation.npName !== 'string' || activation.npName.length > 100 ||
-        typeof activation.servantClass !== 'string' || activation.servantClass.length > 20 ||
+        typeof activation.servantClass !== 'string' || !classes.includes(activation.servantClass) ||
         (activation.effectType !== 'damage' && activation.effectType !== 'heal' && activation.effectType !== 'shield') ||
         typeof activation.x !== 'number' || !Number.isFinite(activation.x) ||
         typeof activation.y !== 'number' || !Number.isFinite(activation.y) ||
         !Array.isArray(activation.affectedUnitIds) || activation.affectedUnitIds.length > 100 ||
         !activation.affectedUnitIds.every((id) => typeof id === 'number' && Number.isFinite(id)) ||
         !Array.isArray(activation.affectedTowerIds) || activation.affectedTowerIds.length > 10 ||
-        !activation.affectedTowerIds.every((id) => typeof id === 'string')
+        !activation.affectedTowerIds.every((id) => typeof id === 'string' && id.length <= 40)
       ) return null;
       return value as unknown as PeerMessage;
     }
