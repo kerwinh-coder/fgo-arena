@@ -61,12 +61,12 @@ Personality changes weights, not combat stats:
 
 ## 6. Difficulty
 
-- Easy: slower evaluation (1.5 s), basic legal deployment, weak threat response, some deliberate idle time.
-- Normal: 0.75 s evaluation, class-aware counters, protects towers, spends Mana sensibly.
-- Hard: 0.5 s evaluation, tracks card cycle and lane pressure, coordinates skills / NP, avoids overcommitment.
-- Expert: 0.35 s evaluation, stronger prediction of opponent options and better resource timing.
+Implemented prototype settings:
+- Easy: 1.5 s decision cadence, weak counter scoring, avoids early Servant spending.
+- Normal: 0.75 s cadence, class-aware counters, ranged-role bonus, baseline Servant preference.
+- Hard: 0.4 s cadence, weights multiple counters, chooses the lane with greater weighted threat pressure, and penalizes expensive overcommitment when no threat exists.
 
-All levels use identical unit stats and Mana regeneration. Higher difficulty must not read hidden player commands or future draws.
+These are heuristic tiers, not a finished expert AI. All levels use identical unit stats and Mana regeneration. Higher difficulty must not read hidden player commands or future draws.
 
 ## 7. Opening behavior
 
@@ -92,7 +92,11 @@ The AI should not always make the same first move:
 - Heal/support NP: use when multiple allies can benefit and the healed HP will not be wasted.
 - Skills use the same principle, with cooldown and target constraints.
 
-## 10. Testing
+## 10. Current implementation boundary
+
+The decision scoring, cadence, and threat-lane selection are isolated in `src/game/ai.ts` and covered by Vitest. Deployment, NP timing, and battlefield observation still live in the Phaser scene and should be moved behind the same command interface as player actions during the battle-core extraction.
+
+## 11. Testing
 
 Run the AI against:
 - A passive opponent to validate basic deployment.
