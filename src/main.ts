@@ -50,7 +50,7 @@ class Arena extends Phaser.Scene{
   try{
    this.atlasServants=await fetchAtlasServants(region,controller.signal);
    registerExternalServants(this.atlasServants,region);
-   for(const servant of this.atlasServants){const id=`atlas-${region}-${servant.id}`;if(!this.atlasDeckOptions.some(option=>option.id===id))this.atlasDeckOptions.push({id,servant,region});}
+   for(const servant of this.atlasServants){const id=`atlas-${region}-${servant.id}`;const existing=this.atlasDeckOptions.find(option=>option.id===id);if(existing)existing.servant=servant;else this.atlasDeckOptions.push({id,servant,region});}
    this.captureDeckDraft();this.renderDeckBuilder();
    const counts=new Map<string,number>();
    for(const servant of this.atlasServants)counts.set(servant.className,(counts.get(servant.className)||0)+1);
