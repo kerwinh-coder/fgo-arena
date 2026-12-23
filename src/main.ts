@@ -482,6 +482,59 @@ class Arena extends Phaser.Scene{
   status.textContent=`Troops ${troopCount}/5 · Servants ${servantCount}/3`;
   status.classList.toggle('ready',troopCount===5&&servantCount===3);
  }
+ getSelectedPresetSlot():DeckPresetSlot{
+  const slot=Number((document.getElementById('deck-preset-slot') as HTMLSelectElement).value);
+  if(slot!==1&&slot!==2&&slot!==3)throw new RangeError('Choose preset slot 1, 2, or 3.');
+  return slot;
+ }
+ refreshDeckPresetSummary(message?:string){
+  const status=document.getElementById('deck-preset-status');
+  if(!status)return;
+  try{
+   const summary=formatDeckPresetSummary(window.localStorage);
+   status.textContent=message?`${message} ${summary}`:summary;
+  }catch{
+   status.textContent='Browser storage is unavailable in this session.';
+  }
+ }
+ saveCurrentDeckPreset(){
+  this.captureDeckDraft();
+  const status=document.getElementById('deck-preset-status')!;
+  try{
+   const slot=this.getSelectedPresetSlot();
+   saveDeckPreset(window.localStorage,slot,{
+    troops:this.draftTroops as DeckConfig['troops'],
+    servants:[...this.draftServants],
+   });
+   this.refreshDeckPresetSummary(`Saved slot ${slot} on this browser.`);
+  }catch(error){
+   status.textContent=error instanceof Error?error.message:'Could not save this deck preset.';
+  }
+ }
+ loadCurrentDeckPreset(){
+  const status=document.getElementById('deck-preset-status')!;
+  try{
+   const slot=this.getSelectedPresetSlot();
+   const result=loadDeckPreset(window.localStorage,slot);
+   if(!result.valid){status.textContent=result.error;return;}
+   this.draftTroops=[...result.deck.troops];
+   this.draftServants=[...result.deck.servants];
+   this.renderDeckBuilder();
+   this.refreshDeckPresetSummary(`Loaded slot ${slot} into the draft. Apply it when ready.`);
+  }catch(error){
+   status.textContent=error instanceof Error?error.message:'Could not load this deck preset.';
+  }
+ }
+ deleteCurrentDeckPreset(){
+  const status=document.getElementById('deck-preset-status')!;
+  try{
+   const slot=this.getSelectedPresetSlot();
+   deleteDeckPreset(window.localStorage,slot);
+   this.refreshDeckPresetSummary(`Deleted slot ${slot}.`);
+  }catch(error){
+   status.textContent=error instanceof Error?error.message:'Could not delete this deck preset.';
+  }
+ }
  exportDeckCode():boolean{
   this.captureDeckDraft();
   const feedback=document.getElementById('deck-code-status')!;
