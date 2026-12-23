@@ -106,11 +106,20 @@ it('rejects deployment commands after the match ends', () => {
   expect(match).toEqual(before);
 });
 
-it('validates the original pointer position before any presentation clamping', () => {
+it('rejects the actual spawn coordinate when a remote client supplies a spoofed legacy validation override', () => {
   const match = createInitialMatch(DEFAULT_DECK);
   const before = structuredClone(match);
-  const result = applyDeployment(match, 0, byId('saber'), 0, 260, 380, 300);
-  expect(result).toEqual({ valid: false, reason: 'Deploy only on your lower half.' });
+  const spoofedCommand = {
+    type: 'deploy',
+    owner: 1,
+    cardId: 'saber',
+    lane: 1,
+    x: 540,
+    y: 600,
+    validationY: 120,
+  } as never;
+  const result = applyBattleCommand(match, spoofedCommand);
+  expect(result).toEqual({ accepted: false, reason: 'Deploy only on your upper half.' });
   expect(match).toEqual(before);
 });
 
@@ -202,7 +211,6 @@ describe('serializable BattleCommand envelope', () => {
       lane: 1,
       x: 540,
       y: 120,
-      validationY: 120,
     } as const;
     expect(JSON.parse(JSON.stringify(command))).toEqual(command);
   });
