@@ -104,6 +104,10 @@ export function isKnownServantCardId(id: string): boolean {
   return servants.some((card) => card.id === id) || externalServantCards.has(id);
 }
 
+export function getAvailableServantIds(): string[] {
+  return [...servants.map((card) => card.id), ...externalServantCards.keys()];
+}
+
 export function getCardDefinitions(ids: string[]): CardDef[] {
   return Array.from(new Set(ids), (id) => byId(id));
 }
