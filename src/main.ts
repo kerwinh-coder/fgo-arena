@@ -77,6 +77,7 @@ class Arena extends Phaser.Scene{
   if(this.time.now-this.lastUi>250){this.refreshUi();this.lastUi=this.time.now;}
  }
  step(dt:number){
+  if(this.match.phase==='ended')return;
   const m=this.match;m.time+=dt;
   this.npEffects=this.npEffects.map(effect=>({...effect,age:effect.age+dt})).filter(effect=>effect.age<0.65);
   if(m.time>=180&&m.phase==='battle'){m.phase='overtime';m.events.unshift('Overtime! Mana regeneration doubled.');}
@@ -101,8 +102,8 @@ class Arena extends Phaser.Scene{
    if(u.card.kind==='servant'&&u.hp>0&&u.skillCd<=0){const skillMessage=activateServantSkill(m,u);if(skillMessage)this.log(skillMessage);}
   }
   for(const t of m.towers){if(t.hp<=0)continue;t.cd=Math.max(0,t.cd-dt);const enemy=selectTowerTarget(t,m.units);if(enemy&&t.cd<=0){this.damageUnit(enemy,towerAttackDamage(t));t.cd=1;}}
-  for(const message of resolveUnitDeaths(m))this.log(message);
   for(const message of advanceServantRespawns(m,dt))this.log(message);
+  for(const message of resolveUnitDeaths(m))this.log(message);
   for(const owner of [0,1] as Side[]){const core=m.towers.find(t=>t.id===`${owner}-core`)!;if(core.hp<=0)this.end((1-owner) as Side);}
  }
  damageUnit(unit:Unit,amount:number){const result=applyShieldDamage(unit,amount);unit.hp=result.hp;unit.shield=result.shield;}
