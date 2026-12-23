@@ -49,7 +49,7 @@ npm run preview
 - Phaser 3 + TypeScript browser prototype is in place.
 - Two-lane arena, towers, Mana, card cycling, troop movement, targeting, class modifiers, Servant skills, NP charge/release, Servant respawn, local AI, match timer, overtime, result and restart are implemented as the first playable loop.
 - GitHub Actions runs `npm run build` and `npm test` on pushes and pull requests.
-- Automated coverage currently includes class matchup, deck validation, shield absorption, and Core unlock rules. The latest build/test run after the deck-builder changes is still being processed.
+- Automated coverage currently includes class matchup, deck validation, AI decision heuristics, shield absorption, Core unlock, overtime tiebreaks, and Mana regeneration. The latest build/test run after the deck-builder changes is still being processed.
 
 This is a first implementation, not a balanced release. The current deck is fixed, AI has one baseline behavior, visual effects are placeholders, and the game has not yet been validated through human playtests.
 
