@@ -11,6 +11,7 @@ import { resolveTimeoutWinner } from './game/match';
 import { regenerateMana } from './game/economy';
 import { findTarget as selectTarget } from './game/targeting';
 import { moveUnit } from './game/movement';
+import { selectTowerTarget, towerAttackDamage } from './game/towers';
 
 
 const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
@@ -103,7 +104,7 @@ class Arena extends Phaser.Scene{
    }else{u.targetId=null;const dir=u.owner===0?-1:1;u.y+=dir*u.card.speed*dt;}
    if(u.card.kind==='servant'&&u.hp>0&&u.skillCd<=0)this.useSkill(u);
   }
-  for(const t of m.towers){if(t.hp<=0)continue;t.cd=Math.max(0,t.cd-dt);const enemy=m.units.filter(u=>u.owner!==t.owner&&u.hp>0&&Math.hypot(u.x-t.x,u.y-t.y)<(t.lane==='core'?175:155)).sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y))[0];if(enemy&&t.cd<=0){this.damageUnit(enemy,t.lane==='core'?150:120);t.cd=1;}}
+  for(const t of m.towers){if(t.hp<=0)continue;t.cd=Math.max(0,t.cd-dt);const enemy=selectTowerTarget(t,m.units);if(enemy&&t.cd<=0){this.damageUnit(enemy,towerAttackDamage(t));t.cd=1;}}
   m.units=m.units.filter(u=>{if(u.hp>0)return true;if(u.card.kind==='servant'){m.players[u.owner].servants[u.card.id]=30;m.events.unshift(`${u.card.name} defeated; respawn in 30s.`);}return false;});
   for(const p of m.players)for(const [id,t] of Object.entries(p.servants)){if(t>0){const next=Math.max(0,t-dt);p.servants[id]=next;if(next===0){p.queue=returnServantCard(p.queue,id);this.refillHand(p);m.events.unshift(`${byId(id).name} is ready to redeploy.`);}}}
   for(const owner of [0,1] as Side[]){const core=m.towers.find(t=>t.id===`${owner}-core`)!;if(core.hp<=0)this.end((1-owner) as Side);}
