@@ -84,7 +84,7 @@ export function decodePeerMessage(value: unknown): PeerMessage | null {
       return Number.isSafeInteger(value.sequence) && (value.sequence as number) > 0 && (value.sequence as number) <= 0xffffffff &&
         isBattleCommand(value.command) ? value as unknown as PeerMessage : null;
     case 'command-result':
-      return Number.isSafeInteger(value.sequence) && (value.sequence as number) > 0 &&
+      return Number.isSafeInteger(value.sequence) && (value.sequence as number) > 0 && (value.sequence as number) <= 0xffffffff &&
         typeof value.accepted === 'boolean' &&
         (value.reason === undefined || (typeof value.reason === 'string' && value.reason.length <= 200))
         ? value as unknown as PeerMessage
