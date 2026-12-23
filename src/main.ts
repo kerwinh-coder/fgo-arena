@@ -21,6 +21,8 @@ class Arena extends Phaser.Scene{
   this.match=this.newMatch(deck);
   this.simulation=new BattleSimulation(this.match,this.aiDifficulty);
   this.simulation.training=training;
+  this.npEffects=[];this.acc=0;
+  const overlay=document.getElementById('np-cutin');if(overlay)overlay.innerHTML='';
  }
  newMatch(deck:DeckConfig=this.playerDeck):Match{return createInitialMatch(deck,DEFAULT_DECK);}
  create(){
