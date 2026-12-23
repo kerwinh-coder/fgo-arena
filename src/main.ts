@@ -6,7 +6,7 @@ import { DEFAULT_DECK, type DeckConfig, validateDeck } from './game/deck';
 import { createInitialMatch, type Match, type Side } from './game/state';
 import { BattleSimulation } from './game/simulation';
 import type { AiDifficulty, AiPersonality } from './game/ai';
-import type { NoblePhantasmActivation } from './game/noble-phantasm';
+import type { NoblePhantasmActivation, NoblePhantasmEffect } from './game/noble-phantasm';
 import type { BattleCommand } from './game/commands';
 import { PEER_PROTOCOL_VERSION, decodePeerMessage, type PeerMessage } from './game/networkProtocol';
 import { deserializeMatchSnapshot, serializeMatchSnapshot } from './game/snapshot';
@@ -17,7 +17,7 @@ const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
 class Arena extends Phaser.Scene{
  match:Match; simulation:BattleSimulation; selected:string|null=null; acc=0; lastUi=0;
  graphics!:Phaser.GameObjects.Graphics; ui!:HTMLElement; unitLabels=new Map<number,Phaser.GameObjects.Text>();
- npEffects:{x:number;y:number;age:number;owner:Side}[]=[];
+ npEffects:{x:number;y:number;age:number;owner:Side;effectType:NoblePhantasmEffect}[]=[];
  atlasServants:AtlasServant[]=[]; atlasDeckOptions:{id:string;servant:AtlasServant;region:AtlasRegion}[]=[]; atlasAbort:AbortController|null=null;
  aiDifficulty:AiDifficulty='normal';aiPersonality:AiPersonality='balanced';
  networkRole:'offline'|'host'|'guest'='offline';networkReady=false;localSide:Side=0;peer:Peer|null=null;connection:DataConnection|null=null;remoteDeck:DeckConfig|null=null;snapshotTimer=0;finalSnapshotSent=false;
@@ -152,7 +152,7 @@ class Arena extends Phaser.Scene{
   }
   if(message.type==='np-event'){
    const activation=message.activation;this.showNpCutin(activation);
-   this.npEffects.push({x:activation.x,y:activation.y,age:0,owner:activation.owner});return;
+   this.npEffects.push({x:activation.x,y:activation.y,age:0,owner:activation.owner,effectType:activation.effectType});return;
   }
   if(message.type==='error')this.setOnlineStatus(message.message);
  }
@@ -306,8 +306,8 @@ class Arena extends Phaser.Scene{
   if(!root)return;
   const banner=document.createElement('div');banner.className=`np-banner ${activation.owner===0?'from-right':'from-left'}`;
   const label=document.createElement('small');label.textContent=`${activation.owner===0?'PLAYER':'OPPONENT'} · NOBLE PHANTASM`;
-  const name=document.createElement('strong');name.textContent=activation.servantName;
-  const cls=document.createElement('span');cls.textContent=activation.servantClass;
+  const name=document.createElement('strong');name.textContent=activation.npName;
+  const cls=document.createElement('span');cls.textContent=`${activation.servantName} · ${activation.servantClass}`;
   banner.append(label,name,cls);root.replaceChildren(banner);
   banner.addEventListener('animationend',()=>banner.remove(),{once:true});
  }
@@ -409,9 +409,10 @@ class Arena extends Phaser.Scene{
   for(const [id,label] of this.unitLabels){if(!activeIds.has(id)){label.destroy();this.unitLabels.delete(id);}}
   for(const effect of this.npEffects){
    const progress=effect.age/.65;const alpha=1-progress;
-   g.lineStyle(4,effect.owner===0?0xffd166:0x91a9ff,alpha);g.strokeCircle(effect.x,effect.y,24+progress*105);
+   const effectColor=effect.effectType==='heal'?0x6fe0b1:effect.effectType==='shield'?0x72d9ed:effect.owner===0?0xffd166:0x91a9ff;
+   g.lineStyle(4,effectColor,alpha);g.strokeCircle(effect.x,effect.y,24+progress*105);
    g.lineStyle(2,0xffffff,.7*alpha);g.strokeCircle(effect.x,effect.y,12+progress*70);
-   g.fillStyle(effect.owner===0?0xffd166:0x91a9ff,.08*alpha);g.fillCircle(effect.x,effect.y,20+progress*65);
+   g.fillStyle(effectColor,.08*alpha);g.fillCircle(effect.x,effect.y,20+progress*65);
   }
  }
 }
