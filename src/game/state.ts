@@ -40,6 +40,7 @@ export type Target =
   | { kind: 'unit'; id: string; x: number; y: number; unit: Unit }
   | { kind: 'tower'; id: string; x: number; y: number };
 export type Match = {
+  seed: number;
   time: number;
   phase: 'battle' | 'overtime' | 'ended';
   winner: Side | null;
@@ -50,8 +51,8 @@ export type Match = {
   events: string[];
 };
 
-export function createPlayerState(deck: DeckConfig, startingMana = 5): Player {
-  const queue = createDrawQueue(deck);
+export function createPlayerState(deck: DeckConfig, startingMana = 5, seed = 0): Player {
+  const queue = createDrawQueue(deck, seed === 0 ? undefined : seed);
   const hand = queue.splice(0, 4);
   return {
     mana: startingMana,
@@ -85,14 +86,17 @@ export function createTowerState(): Tower[] {
 export function createInitialMatch(
   playerDeck: DeckConfig,
   aiDeck: DeckConfig = DEFAULT_DECK,
+  seed = 0,
 ): Match {
+  const aiSeed = seed === 0 ? 0 : (seed ^ 0x9e3779b9) >>> 0;
   return {
+    seed,
     time: 0,
     phase: 'battle',
     winner: null,
     units: [],
     towers: createTowerState(),
-    players: [createPlayerState(playerDeck), createPlayerState(aiDeck)],
+    players: [createPlayerState(playerDeck, 5, seed), createPlayerState(aiDeck, 5, aiSeed)],
     nextId: 1,
     events: ['Match started. Deploy a card into either lane.'],
   };
