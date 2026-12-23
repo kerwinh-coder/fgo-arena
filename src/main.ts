@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import './style.css';
-import { classMultiplier, type ClassName } from './game/rules';
+import { classMultiplier } from './game/rules';
 import { byId, servants, troopCards, type CardDef } from './game/cards';
 import { createDrawQueue, cycleTroopCard, DEFAULT_DECK, drawCards, returnServantCard, type DeckConfig, validateDeck } from './game/deck';
 import { applyShieldDamage, isCoreUnlocked } from './game/combat';
