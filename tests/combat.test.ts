@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyShieldDamage, isCoreUnlocked } from '../src/game/combat';
+import { applyShieldDamage, calculateDamage, isCoreUnlocked } from '../src/game/combat';
 
 describe('shield damage', () => {
   it('absorbs incoming damage before HP', () => {
@@ -24,5 +24,21 @@ describe('Core Tower unlock', () => {
   it('unlocks when either Lane Tower is destroyed', () => {
     expect(isCoreUnlocked([0, 3000])).toBe(true);
     expect(isCoreUnlocked([3000, -1])).toBe(true);
+  });
+});
+
+describe('attack damage calculation', () => {
+  it('applies class multipliers and rounds to an integer', () => {
+    expect(calculateDamage(110, 1.25)).toBe(138);
+    expect(calculateDamage(110, 0.8)).toBe(88);
+  });
+
+  it('applies a temporary flat bonus before the multiplier', () => {
+    expect(calculateDamage(230, 1, 35)).toBe(265);
+    expect(calculateDamage(230, 1.25, 35)).toBe(331);
+  });
+
+  it('does not return negative damage', () => {
+    expect(calculateDamage(-10, 1)).toBe(0);
   });
 });
