@@ -124,7 +124,7 @@ describe('versioned match snapshots', () => {
     const baseline = JSON.parse(serializeMatchSnapshot(createInitialMatch(DEFAULT_DECK)));
 
     const spoofedBuiltin = structuredClone(baseline);
-    spoofedBuiltin.cardCatalogue.find((card: { id: string }) => card.id === 'saber').hp = 99_999;
+    spoofedBuiltin.cardCatalogue.find((card) => card.id === 'saber').hp = 99_999;
     expect(validateMatchSnapshot(spoofedBuiltin)).toBe(false);
 
     const extraAtlas = structuredClone(baseline);
