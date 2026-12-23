@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import {
+  createDrawQueue,
+  DEFAULT_DECK,
+  SERVANT_CARD_IDS,
+  TROOP_CARD_IDS,
+  validateDeck,
+  type DeckConfig,
+} from '../src/game/deck';
+
+describe('deck validation', () => {
+  it('accepts the default five-troop, three-Servant deck', () => {
+    expect(validateDeck(DEFAULT_DECK)).toEqual({ valid: true, errors: [] });
+    expect(createDrawQueue(DEFAULT_DECK)).toHaveLength(8);
+  });
+
+  it('allows any five of the seven basic classes', () => {
+    const deck: DeckConfig = {
+      troops: ['rider', 'archer', 'lancer', 'assassin', 'berserker'],
+      servants: [...DEFAULT_DECK.servants],
+    };
+    expect(validateDeck(deck).valid).toBe(true);
+    expect(TROOP_CARD_IDS).toHaveLength(7);
+  });
+
+  it('requires exactly five unique troop cards and three unique Servants', () => {
+    expect(validateDeck({
+      troops: ['saber', 'archer', 'lancer', 'rider'],
+      servants: [...DEFAULT_DECK.servants],
+    }).valid).toBe(false);
+    expect(validateDeck({
+      troops: [...DEFAULT_DECK.troops],
+      servants: ['vanguard', 'vanguard', 'support'],
+    }).valid).toBe(false);
+  });
+
+  it('rejects unknown card identifiers and refuses to create an invalid queue', () => {
+    const invalid = {
+      troops: ['saber', 'archer', 'lancer', 'rider', 'unknown'],
+      servants: [...DEFAULT_DECK.servants],
+    } as unknown as DeckConfig;
+    expect(validateDeck(invalid).valid).toBe(false);
+    expect(() => createDrawQueue(invalid)).toThrow();
+    expect(SERVANT_CARD_IDS).toHaveLength(7);
+  });
+
+  it('returns all selected cards in a stable, reproducible order', () => {
+    const first = createDrawQueue(DEFAULT_DECK);
+    const second = createDrawQueue(DEFAULT_DECK);
+    expect(first).toEqual(second);
+    expect(first.slice(0, 5)).toEqual(DEFAULT_DECK.troops);
+    expect(first.slice(5)).toEqual(DEFAULT_DECK.servants);
+  });
+});
