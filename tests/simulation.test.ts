@@ -74,6 +74,52 @@ describe('framework-independent BattleSimulation', () => {
     expect(firstAiDeployment('aggressive')).toBe('rider');
   });
 
+  it('AI uses a healing NP when an ally is injured', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    const simulation = new BattleSimulation(match);
+    const support = {
+      id: 70, owner: 1 as const, card: byId('support'), lane: 0 as const,
+      x: 540, y: 200, hp: 1600, maxHp: 1600, shield: 0, shieldTime: 0,
+      attackCd: 0, skillCd: 10, np: 100, damageBonus: 0, targetId: null,
+    };
+    const ally = {
+      id: 71, owner: 1 as const, card: byId('saber'), lane: 0 as const,
+      x: 540, y: 210, hp: 500, maxHp: 900, shield: 0, shieldTime: 0,
+      attackCd: 0, skillCd: 10, np: 0, damageBonus: 0, targetId: null,
+    };
+    match.units.push(support, ally);
+    simulation.step(0.05);
+    expect(support.np).toBe(0);
+    expect(ally.hp).toBe(900);
+    expect(simulation.takeNoblePhantasmEvents()[0].effectType).toBe('heal');
+  });
+
+  it('AI uses a shield NP when enemies pressure a nearby group', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    const simulation = new BattleSimulation(match);
+    const vanguard = {
+      id: 72, owner: 1 as const, card: byId('vanguard'), lane: 0 as const,
+      x: 540, y: 200, hp: 2200, maxHp: 2200, shield: 0, shieldTime: 0,
+      attackCd: 0, skillCd: 10, np: 100, damageBonus: 0, targetId: null,
+    };
+    const ally = {
+      id: 73, owner: 1 as const, card: byId('saber'), lane: 0 as const,
+      x: 540, y: 210, hp: 900, maxHp: 900, shield: 0, shieldTime: 0,
+      attackCd: 0, skillCd: 10, np: 0, damageBonus: 0, targetId: null,
+    };
+    const enemy = {
+      id: 74, owner: 0 as const, card: byId('lancer'), lane: 0 as const,
+      x: 540, y: 300, hp: 700, maxHp: 700, shield: 0, shieldTime: 0,
+      attackCd: 2, skillCd: 0, np: 0, damageBonus: 0, targetId: null,
+    };
+    match.units.push(vanguard, ally, enemy);
+    simulation.step(0.05);
+    expect(vanguard.np).toBe(0);
+    expect(ally.shield).toBe(650);
+    expect(ally.shieldTime).toBe(5);
+    expect(simulation.takeNoblePhantasmEvents()[0].effectType).toBe('shield');
+  });
+
   it('emits a presentation event when a ready Servant releases NP', () => {
     const match = createInitialMatch(DEFAULT_DECK);
     const simulation = new BattleSimulation(match);
