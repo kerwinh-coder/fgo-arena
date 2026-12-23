@@ -1,0 +1,91 @@
+import type { BattleCommand } from './commands';
+import type { CardDef } from './cards';
+import type { DeckConfig } from './deck';
+import type { NoblePhantasmActivation } from './noble-phantasm';
+
+export const PEER_PROTOCOL_VERSION = 1 as const;
+
+export type PeerMessage =
+  | { type: 'join'; protocolVersion: 1; deck: DeckConfig; cardCatalogue: CardDef[] }
+  | { type: 'joined'; protocolVersion: 1; snapshot: string }
+  | { type: 'command'; protocolVersion: 1; command: BattleCommand }
+  | { type: 'command-result'; protocolVersion: 1; accepted: boolean; reason?: string }
+  | { type: 'snapshot'; protocolVersion: 1; snapshot: string }
+  | { type: 'np-event'; protocolVersion: 1; activation: NoblePhantasmActivation }
+  | { type: 'error'; protocolVersion: 1; message: string }
+  | { type: 'leave'; protocolVersion: 1 };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isSide = (value: unknown): value is 0 | 1 => value === 0 || value === 1;
+const isCard = (value: unknown): value is CardDef =>
+  isRecord(value) &&
+  typeof value.id === 'string' &&
+  typeof value.name === 'string' &&
+  (value.kind === 'troop' || value.kind === 'servant') &&
+  typeof value.cls === 'string' &&
+  typeof value.cost === 'number' &&
+  typeof value.hp === 'number' &&
+  typeof value.damage === 'number';
+
+function isBattleCommand(value: unknown): value is BattleCommand {
+  if (!isRecord(value) || !isSide(value.owner)) return false;
+  if (value.type === 'deploy') {
+    return typeof value.cardId === 'string' &&
+      (value.lane === 0 || value.lane === 1) &&
+      typeof value.x === 'number' &&
+      typeof value.y === 'number' &&
+      (value.validationY === undefined || typeof value.validationY === 'number');
+  }
+  return value.type === 'release-np' && typeof value.unitId === 'number';
+}
+
+export function decodePeerMessage(value: unknown): PeerMessage | null {
+  if (!isRecord(value) || value.protocolVersion !== PEER_PROTOCOL_VERSION || typeof value.type !== 'string') {
+    return null;
+  }
+  switch (value.type) {
+    case 'join':
+      if (
+        !isRecord(value.deck) ||
+        !Array.isArray(value.deck.troops) ||
+        !value.deck.troops.every((id) => typeof id === 'string') ||
+        !Array.isArray(value.deck.servants) ||
+        !value.deck.servants.every((id) => typeof id === 'string') ||
+        !Array.isArray(value.cardCatalogue) ||
+        !value.cardCatalogue.every(isCard)
+      ) return null;
+      return value as unknown as PeerMessage;
+    case 'joined':
+    case 'snapshot':
+      return typeof value.snapshot === 'string' ? value as unknown as PeerMessage : null;
+    case 'command':
+      return isBattleCommand(value.command) ? value as unknown as PeerMessage : null;
+    case 'command-result':
+      return typeof value.accepted === 'boolean' &&
+        (value.reason === undefined || typeof value.reason === 'string')
+        ? value as unknown as PeerMessage
+        : null;
+    case 'np-event': {
+      const activation = value.activation;
+      if (
+        !isRecord(activation) ||
+        typeof activation.activated !== 'boolean' ||
+        !isSide(activation.owner) ||
+        typeof activation.servantName !== 'string' ||
+        typeof activation.servantClass !== 'string' ||
+        typeof activation.x !== 'number' ||
+        typeof activation.y !== 'number' ||
+        !Array.isArray(activation.affectedUnitIds) ||
+        !Array.isArray(activation.affectedTowerIds)
+      ) return null;
+      return value as unknown as PeerMessage;
+    }
+    case 'error':
+      return typeof value.message === 'string' ? value as unknown as PeerMessage : null;
+    case 'leave':
+      return value as unknown as PeerMessage;
+    default:
+      return null;
+  }
+}
