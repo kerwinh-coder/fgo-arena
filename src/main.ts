@@ -13,6 +13,7 @@ import { deserializeMatchSnapshot, serializeMatchSnapshot } from './game/snapsho
 import { SlidingWindowRateLimiter } from './game/rate-limit';
 import { MonotonicSequenceGuard } from './game/sequence-guard';
 import { parseMatchSeed } from './game/match-seed';
+import { parseSimulationSpeed, scaledFrameDelta, type SimulationSpeed } from './game/simulation-speed';
 import { buildMatchReport } from './game/match-report';
 import { encodeDeckCode, decodeDeckCode } from './game/deck-code';
 import { saveDeckPreset, loadDeckPreset, deleteDeckPreset, formatDeckPresetSummary, type DeckPresetSlot } from './game/deck-presets';
@@ -32,6 +33,7 @@ class Arena extends Phaser.Scene{
  inboundMessageLimiter=new SlidingWindowRateLimiter(60,1000);inboundCommandLimiter=new SlidingWindowRateLimiter(12,1000);outboundCommandSequence=0;lastAcknowledgedCommandSequence=0;guestCommandSequence=new MonotonicSequenceGuard();
  playerDeck:DeckConfig={troops:[...DEFAULT_DECK.troops],servants:[...DEFAULT_DECK.servants]};
  benchmarkRunning=false;lastBenchmarkReport:string|null=null;
+ simulationSpeed:SimulationSpeed=1;
  draftTroops:string[]=[...DEFAULT_DECK.troops];draftServants:string[]=[...DEFAULT_DECK.servants];
  constructor(){super('arena');this.match=this.newMatch();this.simulation=new BattleSimulation(this.match,this.aiDifficulty);this.simulation.aiPersonality=this.aiPersonality;}
  resetMatch(deck:DeckConfig=this.playerDeck){
@@ -84,6 +86,7 @@ class Arena extends Phaser.Scene{
   document.getElementById('run-benchmark')!.addEventListener('click',()=>void this.runBalanceBenchmark());
   document.getElementById('copy-benchmark')!.addEventListener('click',()=>void this.copyBenchmarkReport());
   document.getElementById('random-seed')!.addEventListener('click',()=>{(document.getElementById('match-seed') as HTMLInputElement).value='';this.resetMatch();this.selected=null;this.refreshUi();});
+  (document.getElementById('game-speed') as HTMLSelectElement).addEventListener('change',()=>this.setSimulationSpeed((document.getElementById('game-speed') as HTMLSelectElement).value));
   document.getElementById('training')!.addEventListener('click',()=>{if(this.networkRole!=='offline'){this.setOnlineStatus('Training mode is unavailable during a friend match.');return;}this.simulation.training=!this.simulation.training;document.getElementById('training')!.textContent=`Training: ${this.simulation.training?'ON':'OFF'}`;});
   this.input.on('pointerdown',(p:Phaser.Input.Pointer)=>this.onArenaClick(p.x,p.y));
   const inviteRoom=parseRoomInviteUrl(window.location.href);
@@ -110,7 +113,22 @@ class Arena extends Phaser.Scene{
   this.setOnlineUi(false);this.resetMatch();this.selected=null;this.refreshUi();
   this.setOnlineStatus(message+' The room was closed; local AI play is ready.');
  }
+ setSimulationSpeed(value:string){
+  const selected=parseSimulationSpeed(value);
+  const control=document.getElementById('game-speed') as HTMLSelectElement;
+  if(this.networkRole!=='offline'){
+   this.simulationSpeed=1;control.value='1';return;
+  }
+  this.simulationSpeed=selected??1;
+  control.value=String(this.simulationSpeed);
+  if(!selected)this.setOnlineStatus('Unsupported speed. Returned to 1×.');
+  this.refreshUi();
+ }
  setOnlineUi(active:boolean){
+  const speedControl=document.getElementById('game-speed') as HTMLSelectElement;
+  if(active)this.simulationSpeed=1;
+  speedControl.value=String(this.simulationSpeed);
+  speedControl.disabled=active;
   (document.getElementById('host-room') as HTMLButtonElement).disabled=active;
   (document.getElementById('join-room') as HTMLButtonElement).disabled=active;
   (document.getElementById('leave-room') as HTMLButtonElement).disabled=!active;
@@ -659,7 +677,7 @@ class Arena extends Phaser.Scene{
   this.npEffects=this.npEffects.map(effect=>({...effect,age:effect.age+Math.max(0,delta)/1000})).filter(effect=>effect.age<0.65);
   if(this.networkRole==='guest'||(this.networkRole==='host'&&!this.remoteDeck)){this.draw();if(this.time.now-this.lastUi>250){this.refreshUi();this.lastUi=this.time.now;}return;}
   if(this.match.phase==='ended'){if(this.networkRole==='host'&&!this.finalSnapshotSent){this.sendNetworkSnapshot();this.finalSnapshotSent=true;}this.draw();return;}
-  this.acc+=Math.min(delta,100);
+  this.acc+=scaledFrameDelta(delta,this.simulationSpeed);
   while(this.acc>=50){
    this.simulation.step(.05);this.consumePresentationEvents();this.acc-=50;
    if(this.networkRole==='host'&&this.connection?.open){this.snapshotTimer+=.05;if(this.snapshotTimer>=.1){this.sendNetworkSnapshot();this.snapshotTimer=0;}}
