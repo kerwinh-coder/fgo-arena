@@ -40,3 +40,18 @@ describe('deployment command validation', () => {
     expect(validateDeployment(player, byId('vanguard'), 500).valid).toBe(false);
   });
 });
+
+describe('shared AI deployment validation', () => {
+  it('accepts an AI card in the upper deployment zone', () => {
+    const aiPlayer = createPlayerState(DEFAULT_DECK);
+    expect(validateDeployment(aiPlayer, byId('saber'), 120, 1).valid).toBe(true);
+  });
+
+  it('rejects an AI deployment in the player half', () => {
+    const aiPlayer = createPlayerState(DEFAULT_DECK);
+    expect(validateDeployment(aiPlayer, byId('saber'), 500, 1)).toEqual({
+      valid: false,
+      reason: 'Deploy only on your upper half.',
+    });
+  });
+});
