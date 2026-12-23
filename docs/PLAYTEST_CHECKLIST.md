@@ -7,7 +7,10 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 ## A. Start-up
 
 - [ ] Deck builder defaults to five troops and three Servants.
+- [ ] Loading Atlas Academy NA or JP data populates real Servant options.
+- [ ] Atlas roster search filters by name, class, or ID without losing unsaved selections.
 - [ ] Selecting anything other than exactly five troops and three unique Servants is rejected.
+- [ ] The same Atlas source Servant cannot be selected twice through different regions.
 - [ ] Applying a valid deck starts a fresh match with that deck.
 
 - [ ] `npm install` completes.
@@ -21,7 +24,8 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 
 - [ ] A troop can be selected and deployed in the player's half.
 - [ ] Each selected troop card cycles through the 4-card hand.
-- [ ] The player can select any 5 of the 7 basic classes and any 3 of the 7 generic Servant templates.
+- [ ] The player can select any 5 of the 7 basic troop classes and any 3 generic or loaded Atlas Servants.
+- [ ] An Atlas Servant uses its real name and class but inherits the matching generic class template's prototype combat values.
 - [ ] A deployment in the opponent's half is rejected.
 - [ ] Insufficient Mana rejects the deployment without consuming the card.
 - [ ] Playing a troop cycles it to the back of the queue.
@@ -55,7 +59,7 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 - [ ] Clicking a ready player Servant releases its area NP.
 - [ ] Player NP cut-ins enter from the right; AI NP cut-ins enter from the left.
 - [ ] NP impact rings render without pausing the battle simulation.
-- [ ] AI releases a ready NP when an enemy is close.
+- [ ] AI evaluates every ready Servant and uses NP according to its difficulty policy.
 
 ## E. Match end
 
@@ -97,6 +101,7 @@ Do not change several unrelated values after one match. Identify the dominant pr
 - The deck builder and three AI difficulty tiers are implemented, but need human playtesting and balance validation.
 - AI uses a default deck; player deck selection does not yet configure the AI opponent.
 - Skills trigger automatically; manual skill targeting is not implemented.
-- NP presentation is a placeholder area effect; the cinematic left/right cut-in is not implemented.
-- Atlas Academy data is documented as a future mapping source but is not yet imported.
-- Online multiplayer is not implemented. GitHub Pages has a deployment workflow; the first successful deployment is available at https://kerwinh-coder.github.io/fgo-arena/.
+- Atlas Academy metadata is loaded on demand; portraits, audio, source ATK/HP conversion, and character-specific NP/skill kits are not implemented.
+- Atlas Servants currently inherit balanced class-template stats and one of three generic skill patterns.
+- Online multiplayer is not implemented; the extracted BattleSimulation is the foundation for a later authoritative server.
+- GitHub Pages deployment is active at https://kerwinh-coder.github.io/fgo-arena/.
