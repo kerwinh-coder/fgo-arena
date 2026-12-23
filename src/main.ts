@@ -12,6 +12,7 @@ import { regenerateMana } from './game/economy';
 import { findTarget as selectTarget } from './game/targeting';
 import { moveUnit } from './game/movement';
 import { selectTowerTarget, towerAttackDamage } from './game/towers';
+import { activateServantSkill } from './game/skills';
 
 
 const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
@@ -102,7 +103,7 @@ class Arena extends Phaser.Scene{
      if(u.attackCd<=0){const dmg=Math.round((u.card.damage+u.damageBonus)*(target.kind==='unit'?classMultiplier(u.card.cls,target.unit.card.cls):1));this.damage(target,dmg);u.damageBonus=0;u.attackCd=u.card.interval;u.np=Math.min(100,u.np+(u.card.kind==='servant'?4:0));}
     }else moveUnit(u,target.x,target.y,dt);
    }else{u.targetId=null;const dir=u.owner===0?-1:1;u.y+=dir*u.card.speed*dt;}
-   if(u.card.kind==='servant'&&u.hp>0&&u.skillCd<=0)this.useSkill(u);
+   if(u.card.kind==='servant'&&u.hp>0&&u.skillCd<=0){const skillMessage=activateServantSkill(m,u);if(skillMessage)this.log(skillMessage);}
   }
   for(const t of m.towers){if(t.hp<=0)continue;t.cd=Math.max(0,t.cd-dt);const enemy=selectTowerTarget(t,m.units);if(enemy&&t.cd<=0){this.damageUnit(enemy,towerAttackDamage(t));t.cd=1;}}
   m.units=m.units.filter(u=>{if(u.hp>0)return true;if(u.card.kind==='servant'){m.players[u.owner].servants[u.card.id]=30;m.events.unshift(`${u.card.name} defeated; respawn in 30s.`);}return false;});
@@ -111,11 +112,7 @@ class Arena extends Phaser.Scene{
  }
  damageUnit(unit:Unit,amount:number){const result=applyShieldDamage(unit,amount);unit.hp=result.hp;unit.shield=result.shield;}
  damage(target:Target,amount:number){if(target.kind==='unit')this.damageUnit(target.unit,amount);else{const t=this.match.towers.find(t=>t.id===target.id);if(t)t.hp-=amount;}}
- useSkill(u:Unit){
-  if(u.card.skill==='shield'){u.shield=500;u.shieldTime=4;u.skillCd=18;this.log(`${u.card.name} used Aegis.`);}
-  else if(u.card.skill==='heal'){const ally=this.match.units.filter(a=>a.owner===u.owner&&a.hp<a.maxHp).sort((a,b)=>(b.maxHp-b.hp)-(a.maxHp-a.hp))[0];if(ally){ally.hp=Math.min(ally.maxHp,ally.hp+350);u.skillCd=18;}}
-  else if(u.card.skill==='burst'){u.damageBonus=35;u.skillCd=18;this.log(`${u.card.name} used Focus.`);}
- }
+
  aiStep(dt:number){
   const p=this.match.players[1];const ready=this.match.units.find(u=>u.owner===1&&u.card.kind==='servant'&&u.np>=100);if(ready){const nearby=this.match.units.filter(u=>u.owner===0&&Math.hypot(u.x-ready.x,u.y-ready.y)<115);if(nearby.length>=1)this.releaseNp(ready);}if(!p.hand.length||p.mana<2)return;
   this.aiTimer-=dt;if(this.aiTimer>0)return;this.aiTimer=this.aiInterval();
