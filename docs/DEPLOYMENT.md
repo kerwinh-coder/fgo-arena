@@ -37,8 +37,8 @@ Pull requests run the build but do not deploy. Pushes to `main` and manual workf
 ## Activation and verification
 
 - [x] Repository Settings → Pages → Build and deployment → **Source: GitHub Actions** is active (confirmed by successful Pages deployments).
-- [x] The **Build and deploy GitHub Pages** workflow has completed successful build, test, and deployment runs. Latest confirmed successful run at the time of this update: run #259, with 135 tests passing across 18 files; the dependency audit reported zero vulnerabilities.
-- [ ] Manually verify card selection, deck builder, AI difficulty, NP cut-ins, restart, and mobile layout in a browser.
+- [x] The **Build and deploy GitHub Pages** workflow has completed successful build, test, and deployment runs. Latest confirmed successful run before the current command-coordinate hardening: run #284, with 139 tests passing across 18 files; dependency audit, production build, and Pages deployment all succeeded. The coordinate-hardening changes are being revalidated by the next push workflow.
+- [ ] Manually verify card selection, deck builder, AI difficulty, NP cut-ins, restart, mobile layout, and a two-browser friend match.
 ## Alternative
 
 If the repository must remain private and the account plan does not include private-repository Pages, use a static hosting provider that supports private GitHub repositories, such as Cloudflare Pages. This still only hosts the frontend; online multiplayer later needs a separate server.
