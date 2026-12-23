@@ -314,7 +314,7 @@ class Arena extends Phaser.Scene{
  consumePresentationEvents(){
   for(const activation of this.simulation.takeNoblePhantasmEvents()){
    this.showNpCutin(activation);
-   this.npEffects.push({x:activation.x,y:activation.y,age:0,owner:activation.owner});
+   this.npEffects.push({x:activation.x,y:activation.y,age:0,owner:activation.owner,effectType:activation.effectType});
    if(this.networkRole==='host'&&this.connection?.open)this.connection.send({type:'np-event',protocolVersion:PEER_PROTOCOL_VERSION,activation} satisfies PeerMessage);
   }
  }
