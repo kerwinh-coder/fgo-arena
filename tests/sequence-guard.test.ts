@@ -8,7 +8,8 @@ describe('MonotonicSequenceGuard', () => {
     expect(guard.accept(2)).toBe(true);
     expect(guard.accept(2)).toBe(false);
     expect(guard.accept(1)).toBe(false);
-    expect(guard.accept(4)).toBe(true);
+    expect(guard.accept(4)).toBe(false);
+    expect(guard.accept(3)).toBe(true);
   });
 
   it('rejects malformed and out-of-range sequence numbers', () => {
@@ -21,9 +22,9 @@ describe('MonotonicSequenceGuard', () => {
 
   it('can reset for a new host match or guest connection', () => {
     const guard = new MonotonicSequenceGuard();
-    expect(guard.accept(9)).toBe(true);
+    expect(guard.accept(1)).toBe(true);
+    expect(guard.accept(2)).toBe(true);
     guard.reset();
     expect(guard.accept(1)).toBe(true);
-    expect(guard.accept(9)).toBe(true);
   });
 });
