@@ -84,11 +84,11 @@ class Arena extends Phaser.Scene{
  step(dt:number){
   const m=this.match;m.time+=dt;
   if(m.time>=180&&m.phase==='battle'){m.phase='overtime';m.events.unshift('Overtime! Mana regeneration doubled.');}
-  for(const p of m.players)p.mana=Math.min(10,p.mana+(m.phase==='overtime'?1:.5)*dt);
-  if(m.time>=240&&m.phase==='overtime'){
-   const hp=(owner:Side)=>m.towers.filter(t=>t.owner===owner&&t.lane!=='core'&&t.hp<=0).length;
-   if(hp(0)!==hp(1))this.end(hp(0)>hp(1)?0:1);
-   else {const c0=m.towers.find(t=>t.id==='0-core')!,c1=m.towers.find(t=>t.id==='1-core')!;if(c0.hp!==c1.hp)this.end(c0.hp>c1.hp?1:0);else this.end(null);}
+  for(const p of m.players)p.mana=Math.min(10,p.mana+(m.phase==='overtime'?1:.5)*dt);if(this.training)m.players[0].mana=10;
+  if(m.time>=240&&m.time-dt<240&&m.phase==='overtime'){
+   const lost=(owner:Side)=>m.towers.filter(t=>t.owner===owner&&t.lane!=='core'&&t.hp<=0).length;
+   if(lost(0)!==lost(1))this.end(lost(0)>lost(1)?1:0);
+   else {const c0=m.towers.find(t=>t.id==='0-core')!,c1=m.towers.find(t=>t.id==='1-core')!;if(c0.hp!==c1.hp)this.end(c0.hp>c1.hp?0:1);}
   }
   this.aiStep(dt);
   for(const u of [...m.units]){
@@ -126,7 +126,7 @@ class Arena extends Phaser.Scene{
   else if(u.card.skill==='burst'){u.damageBonus+=35;u.skillCd=18;this.log('Marksman used Focus.');}
  }
  aiStep(dt:number){
-  const p=this.match.players[1];if(!p.hand.length||p.mana<2)return;
+  const p=this.match.players[1];const ready=this.match.units.find(u=>u.owner===1&&u.card.kind==='servant'&&u.np>=100);if(ready){const nearby=this.match.units.filter(u=>u.owner===0&&Math.hypot(u.x-ready.x,u.y-ready.y)<115);if(nearby.length>=1)this.releaseNp(ready);}if(!p.hand.length||p.mana<2)return;
   this.aiTimer-=dt;if(this.aiTimer>0)return;this.aiTimer=.75;
   const threats=this.match.units.filter(u=>u.owner===0&&u.y<350);
   let candidates=p.hand.map(id=>byId(id)).filter(c=>p.mana>=c.cost&&!(c.kind==='servant'&&p.servants[c.id]!==0));
@@ -146,7 +146,7 @@ class Arena extends Phaser.Scene{
   this.ui.innerHTML=p.hand.map(id=>{const c=byId(id);return `<button class="card ${this.selected===id?'selected':''}" data-id="${id}" ${p.mana<c.cost?'disabled':''}><b>${c.name}</b><small>${c.cost} Mana · ${c.cls}</small></button>`;}).join('');
   this.ui.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{this.selected=(b as HTMLButtonElement).dataset.id||null;this.refreshUi();}));
   const status=document.getElementById('status')!;status.textContent=`${this.match.phase.toUpperCase()} · ${Math.floor(this.match.time)}s · Mana ${p.mana.toFixed(1)} · AI ${this.match.players[1].mana.toFixed(1)}`;
-  document.getElementById('hint')!.textContent=this.match.phase==='ended'?(this.match.winner===null?'Draw — restart to play again.':this.match.winner===0?'Victory — restart for another match.':'Defeat — restart and try a new deck.'):(this.selected?'Selected '+byId(this.selected).name+' — click a lane in your lower half.':'Select a card, then click your half of a lane to deploy.');
+  document.getElementById('hint')!.textContent=this.match.phase==='ended'?(this.match.winner===null?'Draw — restart to play again.':this.match.winner===0?'Victory — restart for another match.':'Defeat — restart and try a new deck.'):(this.selected?'Selected '+byId(this.selected).name+' — click a lane in your lower half.':'Select a card, then click your half of a lane to deploy. Click a glowing Servant when its NP is ready.');
   document.getElementById('log')!.innerHTML=this.match.events.map(e=>`<li>${e}</li>`).join('');
  }
  draw(){
