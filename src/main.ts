@@ -4,7 +4,7 @@ import './style.css';
 type ClassName = 'Saber'|'Archer'|'Lancer'|'Rider'|'Caster'|'Assassin'|'Berserker';
 type Side = 0|1;
 type CardDef = {id:string;name:string;kind:'troop'|'servant';cls:ClassName;cost:number;hp:number;damage:number;interval:number;range:number;speed:number;color:number;role:string;skill?:'shield'|'heal'|'burst'};
-type Unit = {id:number;owner:Side;card:CardDef;lane:0|1;x:number;y:number;hp:number;maxHp:number;shield:number;attackCd:number;skillCd:number;np:number;damageBonus:number;targetId:number|null};
+type Unit = {id:number;owner:Side;card:CardDef;lane:0|1;x:number;y:number;hp:number;maxHp:number;shield:number;attackCd:number;skillCd:number;np:number;damageBonus:number;targetId:string|null};
 type Tower = {id:string;owner:Side;lane:0|1|'core';x:number;y:number;hp:number;maxHp:number;cd:number};
 type Player = {mana:number;hand:string[];queue:string[];servants:Record<string,number>};
 type Target = {kind:'unit';id:string;x:number;y:number;unit:Unit}|{kind:'tower';id:string;x:number;y:number};
@@ -101,7 +101,7 @@ class Arena extends Phaser.Scene{
    }else{u.targetId=null;const dir=u.owner===0?-1:1;u.y+=dir*u.card.speed*dt;}
    if(u.card.kind==='servant'&&u.hp>0&&u.skillCd<=0)this.useSkill(u);
   }
-  for(const t of m.towers){if(t.hp<=0)continue;t.cd=Math.max(0,t.cd-dt);const enemy=m.units.filter(u=>u.owner!==t.owner&&u.hp>0&&Math.hypot(u.x-t.x,u.y-t.y)<155).sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y))[0];if(enemy&&t.cd<=0){enemy.hp-=120;t.cd=1;}}
+  for(const t of m.towers){if(t.hp<=0)continue;t.cd=Math.max(0,t.cd-dt);const enemy=m.units.filter(u=>u.owner!==t.owner&&u.hp>0&&Math.hypot(u.x-t.x,u.y-t.y)<(t.lane==='core'?175:155)).sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y))[0];if(enemy&&t.cd<=0){enemy.hp-=t.lane==='core'?150:120;t.cd=1;}}
   m.units=m.units.filter(u=>{if(u.hp>0)return true;if(u.card.kind==='servant'){m.players[u.owner].servants[u.card.id]=30;m.events.unshift(`${u.card.name} defeated; respawn in 30s.`);}return false;});
   for(const p of m.players)for(const [id,t] of Object.entries(p.servants)){if(t>0){const next=Math.max(0,t-dt);p.servants[id]=next;if(next===0){p.queue.push(id);this.refillHand(p);m.events.unshift(`${byId(id).name} is ready to redeploy.`);}}}
   const dead=m.towers.filter(t=>t.hp<=0);for(const t of dead){if(t.lane!=='core'){const core=m.towers.find(c=>c.owner===t.owner&&c.lane==='core')!;core.hp=Math.min(core.hp,core.maxHp);}}
