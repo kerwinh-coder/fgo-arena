@@ -12,9 +12,9 @@ Build one complete match loop before expanding the roster:
 4. Units navigate, acquire targets, attack, take class modifiers, and die.
 5. Servants charge and release Noble Phantasms; defeated Servants return after a respawn delay.
 6. Win by destroying the enemy Core Tower, or by tower count / Core HP at time limit.
-7. Play against a local AI without a network connection; restart and play again.
+7. Play against a local AI or create / join an experimental friend room; restart and play again.
 
-A framework-independent `BattleSimulation` now runs the fixed-step battle loop; Phaser is the input and presentation layer. The same simulation is the basis for future authoritative online matches.
+A framework-independent `BattleSimulation` runs the fixed-step battle loop; Phaser is the input and presentation layer. PeerJS / WebRTC friend rooms use one host browser as the authoritative simulation, while guests send validated commands and receive versioned snapshots.
 
 ## Documents
 
@@ -62,14 +62,15 @@ This is an early playable prototype, not a balanced release. The AI opponent sti
 - Noble Phantasm has opposing-side text cut-ins and impact rings; individual character art, audio, and bespoke animations are not implemented.
 - Atlas Academy Basic roster is connected on demand for NA/JP; loaded Servants can be searched and selected in the deck builder. Portraits/audio, character-specific kits, and source-stat conversion remain unimplemented.
 - GitHub Pages is active at https://kerwinh-coder.github.io/fgo-arena/; latest confirmed deployment is run #204.
-- Online multiplayer is not implemented: no room service, network transport, authoritative server, reconnection, or anti-cheat yet.
+- Experimental friend matches use PeerJS Cloud signaling and a direct WebRTC data channel. The host browser is authoritative; there is no dedicated server, reconnect flow, command sequencing / deduplication, or anti-cheat. NAT / firewall conditions may prevent some peers from connecting.
 
 ## Technology direction
 
 - Client/rendering: Phaser 3 + TypeScript
 - Battle rules: framework-independent `BattleSimulation` and pure TypeScript modules under `src/game/`; each match records a seed and uses deterministic deck shuffling; shared serializable commands and versioned snapshots now define the network boundary; Phaser handles input, presentation, and rendering
 - Local mode: browser-hosted AI, no server required
-- Online mode (later): authoritative server and room transport
+- Friend matches (experimental): PeerJS / WebRTC, host-authoritative browser simulation, versioned snapshots and validated commands
+- Production online (later): dedicated authoritative server, room service, reconnect, anti-cheat and server-side roster verification
 - Servant reference data: Atlas Academy DB, mapped into game-specific definitions
 
 ## Scope guard
