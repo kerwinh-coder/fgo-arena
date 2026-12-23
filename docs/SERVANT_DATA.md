@@ -44,7 +44,7 @@ The prototype now has an on-demand read-only adapter in `src/data/atlasAcademy.t
 - Requests the seven basic classes through four small `className` batches to avoid oversized responses; JP requests English names with `lang=en`.
 - Normalizes `id`, `collectionNo`, `name`, `className`, `rarity`, and `type` into a small internal record.
 - The deck-builder panel can load and display the metadata roster and add selected entries to the playable deck; it does not download portraits, audio, or other copyrighted game assets.
-- Loaded Atlas Servants can now be selected as the three Servant cards in the deck builder. Each selected record becomes a runtime card named after the source Servant and inherits combat values, skill pattern, and NP archetype from the generic template matching its class. Rarity is display metadata only; source ATK/HP are not copied into PvP balance. The current adapter does not yet import source skill / NP descriptions.
+- Loaded Atlas Servants can now be selected as the three Servant cards in the deck builder. Each selected record becomes a runtime card named after the source Servant and inherits combat values, skill pattern, and NP effect archetype from the generic template matching its class. Canonical NP name / description are display metadata only; they do not change the class-template effect. Rarity is display metadata only; source ATK/HP are not copied into PvP balance. Skill descriptions and character-specific gameplay effects remain future work.
 
 Official endpoint reference: https://atlasacademy.readme.io/reference/find_svt_basic__region__svt_search_get
 
