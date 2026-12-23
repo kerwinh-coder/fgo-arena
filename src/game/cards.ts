@@ -50,6 +50,8 @@ export type ExternalServantRecord = {
   name: string;
   className: ClassName;
   rarity: number | null;
+  npName?: string;
+  npDescription?: string;
 };
 
 /** Register metadata-backed Servants using the matching generic class template for game balance. */
@@ -68,6 +70,8 @@ export function registerExternalServants(
       sourceId: record.id,
       sourceRegion: region,
       rarity: record.rarity,
+      npName: record.npName?.slice(0, 100) ?? template.npName,
+      npDescription: record.npDescription?.slice(0, 240),
     });
   }
 }
@@ -91,6 +95,8 @@ export function registerCardDefinitions(definitions: CardDef[]): void {
       sourceId: card.sourceId,
       sourceRegion: card.sourceRegion,
       rarity: typeof card.rarity === 'number' && Number.isFinite(card.rarity) ? card.rarity : null,
+      npName: typeof card.npName === 'string' ? card.npName.slice(0, 100) : template.npName,
+      npDescription: typeof card.npDescription === 'string' ? card.npDescription.slice(0, 240) : undefined,
     });
   }
 }
