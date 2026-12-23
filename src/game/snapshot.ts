@@ -24,13 +24,15 @@ function isCard(value: unknown): value is CardDef {
     ? value.sourceRegion === undefined
     : sourceRegionValid && value.id === `atlas-${value.sourceRegion}-${value.sourceId}`;
   const skillValid = value.skill === undefined || value.skill === 'shield' || value.skill === 'heal' || value.skill === 'burst';
+  const npTypeValid = value.npType === undefined || ['single', 'line', 'heal', 'shield', 'area', 'charge', 'execute'].includes(String(value.npType));
+  const npNameValid = value.npName === undefined || (typeof value.npName === 'string' && value.npName.length <= 100);
   return typeof value.id === 'string' &&
     typeof value.name === 'string' &&
     typeof value.role === 'string' &&
     (value.kind === 'troop' || value.kind === 'servant') &&
     classes.includes(value.cls as ClassName) &&
     ['cost', 'hp', 'damage', 'interval', 'range', 'speed', 'color'].every((key) => isNumber(value[key])) &&
-    sourceIdValid && sourceRegionValid && rarityValid && sourceIdentityValid && skillValid;
+    sourceIdValid && sourceRegionValid && rarityValid && sourceIdentityValid && skillValid && npTypeValid && npNameValid;
 }
 
 function isUnit(value: unknown): value is Unit {
