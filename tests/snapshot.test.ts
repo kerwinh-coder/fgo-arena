@@ -45,3 +45,13 @@ describe('versioned match snapshots', () => {
     expect(validateMatchSnapshot({ schemaVersion: 1, match: { time: 1 } })).toBe(false);
   });
 });
+
+it('rejects incomplete or duplicate card catalogues', () => {
+  const envelope = JSON.parse(serializeMatchSnapshot(createInitialMatch(DEFAULT_DECK)));
+  const incomplete = structuredClone(envelope);
+  incomplete.cardCatalogue.pop();
+  expect(validateMatchSnapshot(incomplete)).toBe(false);
+  const duplicate = structuredClone(envelope);
+  duplicate.cardCatalogue.push(duplicate.cardCatalogue[0]);
+  expect(validateMatchSnapshot(duplicate)).toBe(false);
+});
