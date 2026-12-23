@@ -125,6 +125,7 @@ class Arena extends Phaser.Scene{
   if(this.peer)return;
   this.networkRole='host';this.networkReady=false;this.localSide=0;this.remoteDeck=null;this.selected=null;this.setOnlineUi(true);
   (document.getElementById('room-code') as HTMLInputElement).value='';
+  (document.getElementById('invite-link') as HTMLInputElement).value='';
   this.setOnlineStatus('Connecting to the PeerJS signaling service…');
   const peer=new Peer();this.peer=peer;
   peer.on('open',(id)=>{(document.getElementById('room-code') as HTMLInputElement).value=id;this.setOnlineStatus('Room ready. Share the room code and wait for one friend.');});
