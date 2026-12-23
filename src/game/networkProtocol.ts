@@ -13,7 +13,7 @@ export type PeerMessage =
   | { type: 'snapshot'; protocolVersion: 3; snapshot: string }
   | { type: 'np-event'; protocolVersion: 3; activation: NoblePhantasmActivation }
   | { type: 'error'; protocolVersion: 3; message: string }
-  | { type: 'leave'; protocolVersion: 2 };
+  | { type: 'leave'; protocolVersion: 3 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);

@@ -15,6 +15,7 @@ describe('Peer room protocol', () => {
   });
 
   it('rejects unsupported protocol versions and malformed commands', () => {
+    expect(decodePeerMessage({ type: 'leave', protocolVersion: PEER_PROTOCOL_VERSION })?.type).toBe('leave');
     expect(decodePeerMessage({ type: 'leave', protocolVersion: 99 })).toBeNull();
     expect(decodePeerMessage({
       type: 'command',
