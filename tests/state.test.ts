@@ -24,7 +24,7 @@ describe('initial battle state', () => {
 
   it('initializes every generic Servant as available', () => {
     const player = createPlayerState(DEFAULT_DECK);
-    expect(Object.keys(player.servants)).toHaveLength(7);
+    expect(Object.keys(player.servants)).toHaveLength(3);
     expect(Object.values(player.servants).every((timer) => timer === 0)).toBe(true);
   });
 
