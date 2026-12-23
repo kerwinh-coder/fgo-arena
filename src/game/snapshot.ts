@@ -116,7 +116,7 @@ function isPlayer(value: unknown): value is Player {
 export function validateMatchSnapshot(value: unknown): value is MatchSnapshotEnvelope {
   if (!isRecord(value) || value.schemaVersion !== 1 ||
       !Array.isArray(value.cardCatalogue) || value.cardCatalogue.length > 16 ||
-      !value.cardCatalogue.every(isCard) || !isRecord(value.match)) return false;
+      !value.cardCatalogue.every((card) => isCard(card)) || !isRecord(value.match)) return false;
 
   const match = value.match;
   if (
