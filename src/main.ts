@@ -12,6 +12,7 @@ import { PEER_PROTOCOL_VERSION, decodePeerMessage, type PeerMessage } from './ga
 import { deserializeMatchSnapshot, serializeMatchSnapshot } from './game/snapshot';
 import { SlidingWindowRateLimiter } from './game/rate-limit';
 import { MonotonicSequenceGuard } from './game/sequence-guard';
+import { parseMatchSeed } from './game/match-seed';
 import { fetchAtlasServantDetails, fetchAtlasServants, type AtlasRegion, type AtlasServant } from './data/atlasAcademy';
 
 const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
@@ -36,7 +37,17 @@ class Arena extends Phaser.Scene{
   this.npEffects=[];this.acc=0;
   const overlay=document.getElementById('np-cutin');if(overlay)overlay.innerHTML='';
  }
- newMatch(deck:DeckConfig=this.playerDeck):Match{const seed=Date.now()>>>0;return createInitialMatch(deck,createAiDeck(this.aiDeckMode,deck,seed^0x9e3779b9),seed);}
+ readMatchSeed():number{
+  const input=document.getElementById('match-seed') as HTMLInputElement|null;
+  const raw=input?.value??'';
+  const parsed=parseMatchSeed(raw);
+  const seed=parsed??(Date.now()>>>0);
+  if(input)input.value=String(seed);
+  const feedback=document.getElementById('seed-feedback');
+  if(feedback)feedback.textContent=parsed===null&&raw.trim()!==''?'Invalid seed; generated a new random seed.':'Use this seed to reproduce the same starting decks.';
+  return seed;
+ }
+ newMatch(deck:DeckConfig=this.playerDeck):Match{const seed=this.readMatchSeed();return createInitialMatch(deck,createAiDeck(this.aiDeckMode,deck,seed^0x9e3779b9),seed);}
  create(){
   this.graphics=this.add.graphics();this.ui=document.getElementById('hand')!;
   this.add.text(400,12,'OPPONENT TERRITORY',{fontFamily:'Arial',fontSize:'10px',color:'#9eb3d3',letterSpacing:3}).setOrigin(.5);
@@ -54,6 +65,7 @@ class Arena extends Phaser.Scene{
   document.getElementById('join-room')!.addEventListener('click',()=>this.joinRoom());
   document.getElementById('leave-room')!.addEventListener('click',()=>this.leaveRoom());
   document.getElementById('copy-room')!.addEventListener('click',()=>void this.copyRoomCode());
+  document.getElementById('random-seed')!.addEventListener('click',()=>{(document.getElementById('match-seed') as HTMLInputElement).value='';this.resetMatch();this.selected=null;this.refreshUi();});
   document.getElementById('training')!.addEventListener('click',()=>{if(this.networkRole!=='offline'){this.setOnlineStatus('Training mode is unavailable during a friend match.');return;}this.simulation.training=!this.simulation.training;document.getElementById('training')!.textContent=`Training: ${this.simulation.training?'ON':'OFF'}`;});
   this.input.on('pointerdown',(p:Phaser.Input.Pointer)=>this.onArenaClick(p.x,p.y));
   this.refreshUi();
@@ -71,6 +83,8 @@ class Arena extends Phaser.Scene{
   (document.getElementById('ai-personality') as HTMLSelectElement).disabled=active;
   (document.getElementById('ai-deck-mode') as HTMLSelectElement).disabled=active;
   (document.getElementById('training') as HTMLButtonElement).disabled=active;
+  (document.getElementById('match-seed') as HTMLInputElement).disabled=active;
+  (document.getElementById('random-seed') as HTMLButtonElement).disabled=active;
   (document.getElementById('join-code') as HTMLInputElement).disabled=active;
   document.querySelectorAll<HTMLInputElement>('#troop-options input,#servant-options input').forEach(input=>input.disabled=active);
  }
@@ -192,7 +206,7 @@ class Arena extends Phaser.Scene{
  startHostMatch(){
   if(!this.remoteDeck)return;
   this.inboundMessageLimiter.reset();this.inboundCommandLimiter.reset();this.guestCommandSequence.reset();
-  this.match=createInitialMatch(this.playerDeck,this.remoteDeck,Date.now()>>>0);
+  this.match=createInitialMatch(this.playerDeck,this.remoteDeck,this.readMatchSeed());
   this.simulation=new BattleSimulation(this.match,this.aiDifficulty);
   this.simulation.aiPersonality=this.aiPersonality;
   this.simulation.aiEnabled=false;this.simulation.training=false;
