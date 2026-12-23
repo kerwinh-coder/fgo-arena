@@ -62,12 +62,12 @@ This is an early playable prototype, not a balanced release. The AI opponent sti
 - Noble Phantasm has opposing-side text cut-ins and impact rings; individual character art, audio, and bespoke animations are not implemented.
 - Atlas Academy Basic roster is connected on demand for NA/JP; loaded Servants can be searched and selected in the deck builder. Portraits/audio, character-specific kits, and source-stat conversion remain unimplemented.
 - GitHub Pages is active at https://kerwinh-coder.github.io/fgo-arena/; latest confirmed deployment is run #204.
-- Online multiplayer is not implemented.
+- Online multiplayer is not implemented: no room service, network transport, authoritative server, reconnection, or anti-cheat yet.
 
 ## Technology direction
 
 - Client/rendering: Phaser 3 + TypeScript
-- Battle rules: framework-independent `BattleSimulation` and pure TypeScript modules under `src/game/`; each match records a seed and uses deterministic deck shuffling; Phaser handles input, presentation, and rendering
+- Battle rules: framework-independent `BattleSimulation` and pure TypeScript modules under `src/game/`; each match records a seed and uses deterministic deck shuffling; shared serializable commands and versioned snapshots now define the network boundary; Phaser handles input, presentation, and rendering
 - Local mode: browser-hosted AI, no server required
 - Online mode (later): authoritative server and room transport
 - Servant reference data: Atlas Academy DB, mapped into game-specific definitions
