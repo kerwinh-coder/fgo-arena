@@ -97,3 +97,14 @@ footer{padding:14px 4px;color:#7285a5;font-size:11px}
 #report-output[hidden]{display:none}
 .actions button{min-width:0}
 @media(max-width:520px){.actions{flex-wrap:wrap}.actions button{min-width:calc(50% - 4px)}}
+
+
+.balance-lab{margin:12px 0;padding:10px;border:1px solid #2c3a55;border-radius:8px;background:#101b2d}
+.balance-lab summary{cursor:pointer;font-size:12px;font-weight:700;color:#c6d5ef}
+.balance-lab p{font-size:10px;line-height:1.45;margin:8px 0;color:#91a6c4}
+.benchmark-count{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;font-size:11px;color:#c6d5ef}
+#benchmark-count{width:76px;min-width:0;padding:6px;border:1px solid #526582;border-radius:6px;background:#202e47;color:#edf4ff;font:inherit}
+#run-benchmark,#copy-benchmark{width:100%;margin-top:6px;padding:8px;border:1px solid #526582;border-radius:6px;background:#263853;color:#e5efff;font-size:11px;cursor:pointer}
+#run-benchmark:disabled,#copy-benchmark:disabled{opacity:.45;cursor:not-allowed}
+#benchmark-output{display:block;width:100%;max-width:100%;resize:vertical;margin-top:8px;padding:9px;border:1px solid #526582;border-radius:7px;background:#0e192a;color:#dce8f8;font:10px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
+#benchmark-output[hidden]{display:none}
