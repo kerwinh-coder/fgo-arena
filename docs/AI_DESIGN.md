@@ -52,12 +52,12 @@ Use simple, inspectable heuristics first. Log score components so poor decisions
 
 ## 5. Tactical personalities
 
-Personality changes weights, not combat stats:
-- Aggressive: values tower pressure and fast deployment.
-- Defensive: values counter-push, tower protection, and efficient trades.
-- Control: values area damage, support, and grouping.
-- Assassin: values access to enemy ranged/support Servants.
-- Balanced: adjusts weights according to lane pressure.
+Personality changes weights, not combat stats. Implemented:
+- Aggressive: values fast pressure roles and chooses the less-defended lane when responding to a push.
+- Defensive: values frontline, healer, and anti-ranged responses; chooses the lane with greater threat pressure.
+- Balanced: uses the baseline class-counter and threat-pressure scoring.
+
+Control and Assassin personalities remain future work.
 
 ## 6. Difficulty
 
@@ -96,7 +96,7 @@ Per-Servant NP effects and advanced target-value scoring remain future work.
 
 ## 10. Current implementation boundary
 
-The decision scoring, cadence, threat-lane selection, and NP policy are isolated in `src/game/ai.ts`. The framework-independent `BattleSimulation` owns AI decisions and battlefield observation. Player and AI deployments use the same `applyDeployment` command in `src/game/commands.ts`; invalid commands do not consume Mana or alter the queue. AI NP activations use the same pure NP resolver as player activations. The AI still uses one fixed default deck; tactical personalities and skill coordination are not implemented.
+The decision scoring, cadence, threat-lane selection, three implemented personalities, and NP policy are isolated in `src/game/ai.ts`. The framework-independent `BattleSimulation` owns AI decisions and battlefield observation. Player and AI actions use the same serializable `BattleCommand` resolver in `src/game/commands.ts`; invalid commands do not consume Mana or alter the queue. AI NP activations use the same pure NP resolver as player activations. The AI still uses one fixed default deck; skill coordination, Control / Assassin personalities, and adaptive deck selection are not implemented.
 
 ## 11. Testing
 
