@@ -20,7 +20,11 @@ export class BattleSimulation {
   aiPersonality: AiPersonality = 'balanced';
   training = false;
   aiEnabled = true;
-  private aiTimer = 1;
+  /** Sides controlled by the built-in AI. Default preserves player-vs-AI behavior. */
+  aiControlledSides: Side[] = [1];
+  /** Optional per-side profiles used by deterministic balance simulations. */
+  aiProfiles: Partial<Record<Side, { difficulty: AiDifficulty; personality: AiPersonality }>> = {};
+  private readonly aiTimers: [number, number] = [1, 1];
   private pendingNoblePhantasms: NoblePhantasmActivation[] = [];
   private suddenDeathTowerHp: Map<string, number> | null = null;
   private readonly npGauge = new NoblePhantasmGaugeTracker();
@@ -157,7 +161,7 @@ export class BattleSimulation {
         unit.y += direction * unit.card.speed * deltaSeconds;
       }
 
-      if (this.aiEnabled && unit.owner === 1 && unit.card.kind === 'servant' && unit.hp > 0 && unit.skillCd <= 0 && unit.card.skill) {
+      if (this.aiEnabled && this.aiControlledSides.includes(unit.owner) && unit.card.kind === 'servant' && unit.hp > 0 && unit.skillCd <= 0 && unit.card.skill) {
         const nearbyEnemyCount = match.units.filter((candidate) =>
           candidate.owner !== unit.owner &&
           candidate.hp > 0 &&
@@ -217,13 +221,18 @@ export class BattleSimulation {
       }
     }
 
-    if (this.aiEnabled) this.aiStep(deltaSeconds);
+    if (this.aiEnabled) {
+      for (const owner of this.aiControlledSides) this.aiStep(owner, deltaSeconds);
+    }
   }
 
-  private aiStep(deltaSeconds: number): void {
-    const player = this.match.players[1];
+  private aiStep(owner: Side, deltaSeconds: number): void {
+    const profile = this.aiProfiles[owner];
+    const difficulty = profile?.difficulty ?? this.aiDifficulty;
+    const personality = profile?.personality ?? this.aiPersonality;
+    const player = this.match.players[owner];
     const readyServants = this.match.units.filter(
-      (unit) => unit.owner === 1 && unit.card.kind === 'servant' && unit.np >= 100,
+      (unit) => unit.owner === owner && unit.card.kind === 'servant' && unit.np >= 100,
     );
 
     for (const servant of readyServants) {
@@ -234,7 +243,7 @@ export class BattleSimulation {
       );
       if (
         shouldUseNoblePhantasm(
-          this.aiDifficulty,
+          difficulty,
           opportunities.nearbyEnemyCount,
           opportunities.nearbyTowerCount,
           servant.card.npType,
@@ -242,16 +251,20 @@ export class BattleSimulation {
           opportunities.injuredAllyCount,
         )
       ) {
-        this.releaseNoblePhantasm(1, servant.id);
+        this.releaseNoblePhantasm(owner, servant.id);
       }
     }
 
     if (!player.hand.length || player.mana < 2) return;
-    this.aiTimer -= deltaSeconds;
-    if (this.aiTimer > 0) return;
-    this.aiTimer = aiDecisionInterval(this.aiDifficulty);
+    this.aiTimers[owner] -= deltaSeconds;
+    if (this.aiTimers[owner] > 0) return;
+    this.aiTimers[owner] = aiDecisionInterval(difficulty);
 
-    const threats = this.match.units.filter((unit) => unit.owner === 0 && unit.hp > 0 && unit.y < 350);
+    const threats = this.match.units.filter((unit) =>
+      unit.owner !== owner &&
+      unit.hp > 0 &&
+      (owner === 0 ? unit.y > 350 : unit.y < 350),
+    );
     const candidates = player.hand
       .map((id) => byId(id))
       .filter((card) => player.mana >= card.cost && !(card.kind === 'servant' && player.servants[card.id] !== 0));
@@ -259,15 +272,16 @@ export class BattleSimulation {
 
     candidates.sort(
       (a, b) =>
-        scoreAiCard(b, threats, player.mana, this.aiDifficulty, this.aiPersonality) -
-        scoreAiCard(a, threats, player.mana, this.aiDifficulty, this.aiPersonality),
+        scoreAiCard(b, threats, player.mana, difficulty, personality) -
+        scoreAiCard(a, threats, player.mana, difficulty, personality),
     );
     const card = candidates[0];
     const lane = threats.length > 0
-      ? chooseThreatLane(threats, this.aiPersonality)
+      ? chooseThreatLane(threats, personality)
       : (Math.floor(this.match.time / 8) % 2 as 0 | 1);
-    const result = this.deploy(1, card, lane, lane === 0 ? 260 : 540, 120);
-    if (!result.valid) this.log(`AI command rejected: ${result.reason || 'invalid deployment'}`);
+    const spawnY = owner === 0 ? 580 : 120;
+    const result = this.deploy(owner, card, lane, lane === 0 ? 260 : 540, spawnY);
+    if (!result.valid) this.log(`AI (side ${owner}) command rejected: ${result.reason || 'invalid deployment'}`);
   }
 
   private damageUnit(unit: Unit, amount: number, attacker?: Unit): void {
