@@ -144,9 +144,9 @@ class Arena extends Phaser.Scene{
  damageUnit(unit:Unit,amount:number){const result=applyShieldDamage(unit,amount);unit.hp=result.hp;unit.shield=result.shield;}
  damage(target:Target,amount:number){if(target.kind==='unit')this.damageUnit(target.unit,amount);else{const t=this.match.towers.find(t=>t.id===target.id);if(t)t.hp-=amount;}}
  useSkill(u:Unit){
-  if(u.card.skill==='shield'){u.shield=500;u.shieldTime=4;u.skillCd=18;this.log('Vanguard used Aegis.');}
+  if(u.card.skill==='shield'){u.shield=500;u.shieldTime=4;u.skillCd=18;this.log(`${u.card.name} used Aegis.`);}
   else if(u.card.skill==='heal'){const ally=this.match.units.filter(a=>a.owner===u.owner&&a.hp<a.maxHp).sort((a,b)=>(b.maxHp-b.hp)-(a.maxHp-a.hp))[0];if(ally){ally.hp=Math.min(ally.maxHp,ally.hp+250);u.skillCd=18;}}
-  else if(u.card.skill==='burst'){u.damageBonus=35;u.skillCd=18;this.log('Marksman used Focus.');}
+  else if(u.card.skill==='burst'){u.damageBonus=35;u.skillCd=18;this.log(`${u.card.name} used Focus.`);}
  }
  aiStep(dt:number){
   const p=this.match.players[1];const ready=this.match.units.find(u=>u.owner===1&&u.card.kind==='servant'&&u.np>=100);if(ready){const nearby=this.match.units.filter(u=>u.owner===0&&Math.hypot(u.x-ready.x,u.y-ready.y)<115);if(nearby.length>=1)this.releaseNp(ready);}if(!p.hand.length||p.mana<2)return;
@@ -169,7 +169,7 @@ class Arena extends Phaser.Scene{
  refreshUi(){
   if(!this.ui)return;const p=this.match.players[0];
   this.ui.innerHTML=p.hand.map(id=>{const c=byId(id);return `<button class="card ${this.selected===id?'selected':''}" data-id="${id}" ${p.mana<c.cost?'disabled':''}><b>${c.name}</b><small>${c.cost} Mana · ${c.cls}</small></button>`;}).join('');
-  this.ui.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{this.selected=(b as HTMLButtonElement).dataset.id||null;this.refreshUi();}));
+  this.ui.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{const id=(b as HTMLButtonElement).dataset.id||null;this.selected=this.selected===id?null:id;this.refreshUi();}));
   const status=document.getElementById('status')!;status.textContent=`${this.match.phase.toUpperCase()} · ${Math.floor(this.match.time)}s · Mana ${p.mana.toFixed(1)} · AI ${this.match.players[1].mana.toFixed(1)}`;
   document.getElementById('hint')!.textContent=this.match.phase==='ended'?(this.match.winner===null?'Draw — restart to play again.':this.match.winner===0?'Victory — restart for another match.':'Defeat — restart and try a new deck.'):(this.selected?'Selected '+byId(this.selected).name+' — click a lane in your lower half.':'Select a card, then click your half of a lane to deploy. Click a glowing Servant when its NP is ready.');
   document.getElementById('log')!.innerHTML=this.match.events.map(e=>`<li>${e}</li>`).join('');
