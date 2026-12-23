@@ -350,13 +350,69 @@ class Arena extends Phaser.Scene{
   const log=document.getElementById('log')!;const logItems=document.createDocumentFragment();for(const event of this.match.events){const item=document.createElement('li');item.textContent=event;logItems.append(item);}log.replaceChildren(logItems);
  }
  draw(){
-  const g=this.graphics;g.clear();g.fillStyle(0x111d31,1);g.fillRect(0,0,800,700);g.fillStyle(0x263b4d,1);g.fillRect(70,35,660,630);g.fillStyle(0x35506a,1);g.fillRect(70,340,660,20);g.lineStyle(2,0x66809d,.6);g.lineBetween(400,35,400,665);
-  for(const x of [260,540]){g.fillStyle(0x3e5d71,.35);g.fillRect(x-82,35,164,630);}
-  for(const t of this.match.towers){const col=t.owner===0?0x4f9fe8:0xd66d79;g.fillStyle(t.hp>0?col:0x333b49,1);g.fillRoundedRect(t.x-22,t.y-19,44,38,6);g.fillStyle(0x101827,1);g.fillRect(t.x-23,t.y-27,46,5);g.fillStyle(0x78d6a5,1);g.fillRect(t.x-23,t.y-27,46*clamp(t.hp/t.maxHp,0,1),5);g.fillStyle(0xffffff,1);g.fillCircle(t.x,t.y,4);}
-  for(const u of this.match.units){g.fillStyle(u.card.color,1);g.fillCircle(u.x,u.y,u.card.kind==='servant'?13:9);g.lineStyle(2,u.owner===0?0xffffff:0x1b2030,1);g.strokeCircle(u.x,u.y,u.card.kind==='servant'?13:9);g.fillStyle(0x111827,1);g.fillRect(u.x-15,u.y-21,30,3);g.fillStyle(0x65d69b,1);g.fillRect(u.x-15,u.y-21,30*clamp(u.hp/u.maxHp,0,1),3);if(u.np>=100){g.fillStyle(0xffd166,1);g.fillCircle(u.x+12,u.y-12,4);g.lineStyle(2,0xfff0a8,1);g.strokeCircle(u.x,u.y,u.card.kind==='servant'?18:13);}}
-  for(const effect of this.npEffects){const progress=effect.age/.65;g.lineStyle(4,effect.owner===0?0xffd166:0x91a9ff,1-progress);g.strokeCircle(effect.x,effect.y,24+progress*105);g.lineStyle(2,0xffffff,.7*(1-progress));g.strokeCircle(effect.x,effect.y,12+progress*70);}
-  g.fillStyle(0xffffff,1);g.fillRect(80,346,640,2);
-
+  const g=this.graphics;g.clear();
+  g.fillStyle(0x0a1220,1);g.fillRect(0,0,800,700);
+  g.fillStyle(0x15253a,1);g.fillRoundedRect(48,24,704,652,18);
+  g.lineStyle(2,0x49617e,.9);g.strokeRoundedRect(48,24,704,652,18);
+  g.fillStyle(0x1b3045,1);g.fillRoundedRect(70,35,660,630,10);
+  g.fillStyle(0x7a3447,.16);g.fillRect(72,37,656,298);
+  g.fillStyle(0x28608a,.16);g.fillRect(72,365,656,298);
+  for(const x of [260,540]){
+   g.fillStyle(0x314b63,.34);g.fillRoundedRect(x-82,42,164,616,8);
+   g.lineStyle(1,0x7790aa,.22);g.strokeRoundedRect(x-82,42,164,616,8);
+   for(let y=64;y<330;y+=32){g.lineStyle(1,0x8ca5bf,.18);g.lineBetween(x,y,x,y+10);}
+   for(let y=372;y<645;y+=32){g.lineStyle(1,0x8ca5bf,.18);g.lineBetween(x,y,x,y+10);}
+  }
+  g.lineStyle(2,0x8aa0b8,.3);g.lineBetween(400,42,400,658);
+  g.fillStyle(0x28506a,1);g.fillRect(72,335,656,30);
+  g.lineStyle(2,0x75a5c2,.75);g.lineBetween(72,335,728,335);g.lineBetween(72,365,728,365);
+  for(const x of [260,540]){
+   g.fillStyle(0x6d8496,1);g.fillRoundedRect(x-39,337,78,26,4);
+   g.lineStyle(1,0xc1d0dc,.55);g.strokeRoundedRect(x-39,337,78,26,4);
+   for(let plank=-2;plank<=2;plank++){g.lineStyle(1,0x273c50,.8);g.lineBetween(x+plank*14,339,x+plank*14,361);}
+  }
+  for(const t of this.match.towers){
+   const core=t.lane==='core';const w=core?54:46,h=core?48:40;
+   const col=t.owner===0?0x4f9fe8:0xd66d79;
+   g.fillStyle(0x0c1727,.65);g.fillRoundedRect(t.x-w/2-4,t.y-h/2-4,w+8,h+8,8);
+   g.fillStyle(t.hp>0?col:0x343e4e,1);g.fillRoundedRect(t.x-w/2,t.y-h/2,w,h,core?10:7);
+   g.lineStyle(core?3:2,t.owner===0?0xb5dcff:0xffc1c8,.9);g.strokeRoundedRect(t.x-w/2,t.y-h/2,w,h,core?10:7);
+   if(core){g.lineStyle(2,0xffe5a8,.8);g.strokeCircle(t.x,t.y,10);g.fillStyle(0xffe5a8,1);g.fillCircle(t.x,t.y,3);}
+   else{g.fillStyle(0xffffff,.85);g.fillCircle(t.x,t.y,4);g.lineStyle(1,0xffffff,.6);g.lineBetween(t.x-10,t.y,t.x+10,t.y);}
+   g.fillStyle(0x091321,1);g.fillRoundedRect(t.x-w/2-1,t.y-h/2-12,w+2,5,2);
+   g.fillStyle(t.owner===0?0x71d7ae:0xffa0a8,1);g.fillRoundedRect(t.x-w/2,t.y-h/2-11,(w)*clamp(t.hp/t.maxHp,0,1),3,2);
+   if(core){
+    const unlocked=this.match.towers.some(other=>other.owner===t.owner&&other.lane!=='core'&&other.hp<=0);
+    if(!unlocked){g.lineStyle(2,0xffd889,.95);g.strokeCircle(t.x,t.y+2,8);g.fillStyle(0xffd889,1);g.fillRoundedRect(t.x-5,t.y-1,10,9,2);}
+   }
+  }
+  const activeIds=new Set<number>();
+  const symbols:Record<string,string>={Saber:'S',Archer:'A',Lancer:'L',Rider:'R',Caster:'C',Assassin:'As',Berserker:'B'};
+  for(const u of this.match.units){
+   activeIds.add(u.id);
+   const servant=u.card.kind==='servant',radius=servant?14:10;
+   g.fillStyle(0x07111e,.55);g.fillCircle(u.x+2,u.y+3,radius+3);
+   g.fillStyle(u.card.color,1);g.fillCircle(u.x,u.y,radius);
+   g.lineStyle(servant?3:2,u.owner===0?0xe6f5ff:0x1c2635,1);g.strokeCircle(u.x,u.y,radius);
+   if(servant){g.lineStyle(1,u.owner===0?0x9ed5ff:0xffb7c1,.9);g.strokeCircle(u.x,u.y,radius+4);}
+   g.fillStyle(0x081321,.9);g.fillRoundedRect(u.x-17,u.y-radius-10,34,4,2);
+   g.fillStyle(u.owner===0?0x6fe0b1:0xff9aa6,1);g.fillRoundedRect(u.x-16,u.y-radius-9,32*clamp(u.hp/u.maxHp,0,1),2,1);
+   if(servant){
+    g.fillStyle(0x081321,.9);g.fillRoundedRect(u.x-16,u.y+radius+4,32,3,1);
+    g.fillStyle(0xffd166,1);g.fillRoundedRect(u.x-16,u.y+radius+4,32*clamp(u.np/100,0,1),3,1);
+   }
+   let label=this.unitLabels.get(u.id);
+   if(!label){label=this.add.text(u.x,u.y,symbols[u.card.cls]||'?',{fontFamily:'Arial',fontSize:servant?'10px':'9px',fontStyle:'bold',color:'#ffffff',stroke:'#102033',strokeThickness:2}).setOrigin(.5).setDepth(5);this.unitLabels.set(u.id,label);}
+   label.setPosition(u.x,u.y);label.setText(symbols[u.card.cls]||'?');
+   if(u.np>=100){g.lineStyle(2,0xffe49a,1);g.strokeCircle(u.x,u.y,radius+8);g.fillStyle(0xffd166,1);g.fillCircle(u.x+radius-1,u.y-radius+1,4);}
+  }
+  for(const [id,label] of this.unitLabels){if(!activeIds.has(id)){label.destroy();this.unitLabels.delete(id);}}
+  for(const effect of this.npEffects){
+   const progress=effect.age/.65;const alpha=1-progress;
+   g.lineStyle(4,effect.owner===0?0xffd166:0x91a9ff,alpha);g.strokeCircle(effect.x,effect.y,24+progress*105);
+   g.lineStyle(2,0xffffff,.7*alpha);g.strokeCircle(effect.x,effect.y,12+progress*70);
+   g.fillStyle(effect.owner===0?0xffd166:0x91a9ff,.08*alpha);g.fillCircle(effect.x,effect.y,20+progress*65);
+  }
  }
 }
 const config:Phaser.Types.Core.GameConfig={type:Phaser.AUTO,parent:'game',width:800,height:700,backgroundColor:'#111d31',scene:[Arena],scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH}};
