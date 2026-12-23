@@ -92,6 +92,10 @@ export function isKnownServantCardId(id: string): boolean {
   return servants.some((card) => card.id === id) || externalServantCards.has(id);
 }
 
+export function getCardDefinitions(ids: string[]): CardDef[] {
+  return Array.from(new Set(ids), (id) => byId(id));
+}
+
 export function byId(id: string): CardDef {
   const card = allCards.find((candidate) => candidate.id === id) ?? externalServantCards.get(id);
   if (!card) throw new Error(`Unknown card id: ${id}`);
