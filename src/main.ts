@@ -4,6 +4,7 @@ import { classMultiplier, type ClassName } from './game/rules';
 import { createDrawQueue, DEFAULT_DECK, type DeckConfig, validateDeck } from './game/deck';
 import { applyShieldDamage, isCoreUnlocked } from './game/combat';
 import { aiDecisionInterval, chooseThreatLane, scoreAiCard, type AiDifficulty } from './game/ai';
+import { resolveTimeoutWinner } from './game/match';
 
 
 type Side = 0|1;
@@ -109,9 +110,12 @@ class Arena extends Phaser.Scene{
   if(m.time>=180&&m.phase==='battle'){m.phase='overtime';m.events.unshift('Overtime! Mana regeneration doubled.');}
   for(const p of m.players)p.mana=Math.min(10,p.mana+(m.phase==='overtime'?1:.5)*dt);if(this.training)m.players[0].mana=10;
   if(m.time>=240&&m.time-dt<240&&m.phase==='overtime'){
-   const lost=(owner:Side)=>m.towers.filter(t=>t.owner===owner&&t.lane!=='core'&&t.hp<=0).length;
-   if(lost(0)!==lost(1))this.end(lost(0)>lost(1)?1:0);
-   else {const c0=m.towers.find(t=>t.id==='0-core')!,c1=m.towers.find(t=>t.id==='1-core')!;if(c0.hp!==c1.hp)this.end(c0.hp>c1.hp?0:1);}
+   const c0=m.towers.find(t=>t.id==='0-core')!,c1=m.towers.find(t=>t.id==='1-core')!;
+   const result=resolveTimeoutWinner({
+    laneTowerHp:[m.towers.filter(t=>t.owner===0&&t.lane!=='core').map(t=>t.hp),m.towers.filter(t=>t.owner===1&&t.lane!=='core').map(t=>t.hp)],
+    coreHp:[c0.hp,c1.hp]
+   });
+   if(result!=='tied')this.end(result);
   }
   this.aiStep(dt);
   for(const u of [...m.units]){
