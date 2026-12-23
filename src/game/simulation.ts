@@ -203,8 +203,8 @@ export class BattleSimulation {
 
     candidates.sort(
       (a, b) =>
-        scoreAiCard(b, threats, player.mana, this.aiDifficulty) -
-        scoreAiCard(a, threats, player.mana, this.aiDifficulty),
+        scoreAiCard(b, threats, player.mana, this.aiDifficulty, this.aiPersonality) -
+        scoreAiCard(a, threats, player.mana, this.aiDifficulty, this.aiPersonality),
     );
     const card = candidates[0];
     const lane = threats.length > 0
