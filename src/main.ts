@@ -301,7 +301,13 @@ class Arena extends Phaser.Scene{
   if(!Number.isSafeInteger(count)||count<1||count>20){status.textContent='Choose between 1 and 20 matches.';return;}
   const parsedSeed=parseMatchSeed((document.getElementById('match-seed') as HTMLInputElement).value);
   const baseSeed=parsedSeed??this.match.seed;
-  const playerDeck:DeckConfig={troops:[...this.playerDeck.troops],servants:[...this.playerDeck.servants]};
+  this.captureDeckDraft();
+  const playerDeck:DeckConfig={
+   troops:[...this.draftTroops] as DeckConfig['troops'],
+   servants:[...this.draftServants] as DeckConfig['servants'],
+  };
+  const deckValidation=validateDeck(playerDeck);
+  if(!deckValidation.valid){status.textContent=deckValidation.errors.join(' ');return;}
   const aiMode=this.aiDeckMode;
   const aiDifficulty=this.aiDifficulty;
   const aiPersonality=this.aiPersonality;
