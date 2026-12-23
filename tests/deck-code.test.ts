@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_DECK } from '../src/game/deck';
+import { registerExternalServants } from '../src/game/cards';
 import { decodeDeckCode, encodeDeckCode } from '../src/game/deck-code';
 
 describe('deck sharing codes', () => {
@@ -26,6 +27,29 @@ describe('deck sharing codes', () => {
     expect(decodeDeckCode('OLD1:abc').valid).toBe(false);
     expect(decodeDeckCode('FGOA1:%E0%A4%A').valid).toBe(false);
     expect(decodeDeckCode('FGOA1:' + 'x'.repeat(2_050)).valid).toBe(false);
+  });
+
+  it('requires the recipient to load the matching Atlas region before importing its Servant', () => {
+    const atlasDeck = {
+      troops: [...DEFAULT_DECK.troops],
+      servants: ['atlas-NA-987654', 'marksman', 'support'],
+    };
+    const code = 'FGOA1:' + encodeURIComponent(JSON.stringify(atlasDeck));
+
+    const beforeRoster = decodeDeckCode(code);
+    expect(beforeRoster.valid).toBe(false);
+    if (!beforeRoster.valid) expect(beforeRoster.error).toContain('Load the same NA / JP roster');
+
+    registerExternalServants([{
+      id: 987654,
+      name: 'Atlas Test Servant',
+      className: 'Saber',
+      rarity: 5,
+    }], 'NA');
+
+    const afterRoster = decodeDeckCode(code);
+    expect(afterRoster.valid).toBe(true);
+    if (afterRoster.valid) expect(afterRoster.deck).toEqual(atlasDeck);
   });
 
   it('rejects malformed identifiers and illegal deck shapes', () => {
