@@ -58,6 +58,46 @@ describe('Peer room protocol', () => {
     expect(decodePeerMessage({ type: 'np-event', protocolVersion: 1, activation: { ...activation, effectType: 'fire' } })).toBeNull();
   });
 
+  it('rejects duplicate card catalogue ids and malformed deck selections', () => {
+    const card = { id: 'vanguard', name: 'Vanguard', kind: 'servant', cls: 'Saber', cost: 5, hp: 2200, damage: 180 };
+    const base = {
+      type: 'join',
+      protocolVersion: PEER_PROTOCOL_VERSION,
+      deck: { troops: ['saber', 'archer', 'lancer', 'rider', 'caster'], servants: ['vanguard', 'marksman', 'support'] },
+      cardCatalogue: [card],
+    };
+    expect(decodePeerMessage({ ...base, cardCatalogue: [card, card] })).toBeNull();
+    expect(decodePeerMessage({
+      ...base,
+      deck: { ...base.deck, troops: ['saber', 'saber', 'lancer', 'rider', 'caster'] },
+    })).toBeNull();
+    expect(decodePeerMessage({
+      ...base,
+      deck: { ...base.deck, servants: ['vanguard', 'marksman'] },
+    })).toBeNull();
+  });
+
+  it('accepts a well-formed Atlas identity and rejects spoofed source metadata', () => {
+    const base = {
+      type: 'join',
+      protocolVersion: PEER_PROTOCOL_VERSION,
+      deck: { troops: ['saber', 'archer', 'lancer', 'rider', 'caster'], servants: ['atlas-NA-1234', 'marksman', 'support'] },
+      cardCatalogue: [{
+        id: 'atlas-NA-1234', name: 'Atlas Example', kind: 'servant', cls: 'Saber',
+        cost: 5, hp: 2200, damage: 180, sourceId: 1234, sourceRegion: 'NA', rarity: 5,
+      }],
+    };
+    expect(decodePeerMessage(base)?.type).toBe('join');
+    expect(decodePeerMessage({
+      ...base,
+      cardCatalogue: [{ ...base.cardCatalogue[0], id: 'atlas-JP-1234' }],
+    })).toBeNull();
+    expect(decodePeerMessage({
+      ...base,
+      cardCatalogue: [{ ...base.cardCatalogue[0], sourceId: 1.5 }],
+    })).toBeNull();
+  });
+
   it('rejects unknown message kinds', () => {
     expect(decodePeerMessage({ type: 'teleport', protocolVersion: 1 })).toBeNull();
   });
