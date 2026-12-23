@@ -93,15 +93,23 @@ Core Tower is invulnerable / not targetable while both Lane Towers remain standi
 
 This is a deliberately simple first implementation. Gauge gain needs match telemetry before tuning.
 
-## 7. Current Noble Phantasm placeholder
+## 7. Class-template Noble Phantasms
 
-All generic Servants currently use the same prototype area attack:
-- Enemy units within 115 px take 350 base damage, modified by class matchup and reduced by shields.
-- Enemy towers within 115 px take 180 damage.
-- The Core Tower can only be damaged after either Lane Tower has been destroyed.
-- A side-specific text cut-in and expanding impact ring play for both player and AI. The player enters from the right; the opponent enters from the left. The simulation does not pause.
+Each generic Servant class template has a distinct prototype NP. Atlas Servants inherit the matching class template's NP; these are gameplay archetypes, not canonical Fate character effects.
 
-Single-target, defensive, support, and character-specific NP effects remain future work.
+| Template | NP archetype | Prototype effect |
+|---|---|---|
+| Vanguard (Saber) | Shield | Allies within 145 px gain at least 650 shield for 5 s. |
+| Marksman (Archer) | Single target | Nearest enemy within 165 px takes 760 base damage; if no enemy is in range, a valid tower takes 360. |
+| Dragoon (Lancer) | Line | Same-lane enemies within a 58 px corridor and 220 px forward take 520 base damage; a valid lane tower takes 280. |
+| Courier (Rider) | Charge | Same-lane enemies within an 82 px corridor and 260 px forward take 560 base damage; a valid lane tower takes 320. |
+| Support (Caster) | Heal | Allies within 145 px recover up to 450 HP. |
+| Shade (Assassin) | Execute | Lowest-HP enemy within 165 px takes 760 base damage, or 980 if already at 35% HP or lower; if no enemy is in range, a valid tower takes 320. |
+| Mad Knight (Berserker) | Area | Enemy units within 115 px take 350 base damage; enemy towers within 115 px take 180. |
+
+Damage NPs apply the attacker's class multiplier and shield absorption. The Core Tower remains protected until at least one Lane Tower has been destroyed. Healing and shield NPs affect living allies in range. All NPs consume 100 gauge, including activations that find no valid target.
+
+A side-specific cut-in displays the Servant's NP name and an expanding impact ring. The player enters from the right; the opponent enters from the left. The simulation does not pause.
 
 ## 8. Damage and combat rules
 
