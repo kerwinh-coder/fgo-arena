@@ -89,7 +89,7 @@ class Arena extends Phaser.Scene{
   const options=[
    ...servants.map(card=>({id:card.id,name:card.name,cls:card.cls,detail:'Prototype template'})),
    ...this.atlasDeckOptions.map(option=>({id:option.id,name:option.servant.name,cls:option.servant.className,detail:`${option.region} · ★${option.servant.rarity??'?'} · ID ${option.servant.id}`})),
-  ].filter(option=>!filter||`${option.name} ${option.cls} ${option.detail}`.toLowerCase().includes(filter));
+  ].filter(option=>this.playerDeck.servants.includes(option.id)||!filter||`${option.name} ${option.cls} ${option.detail}`.toLowerCase().includes(filter));
   for(const option of options){
    const label=document.createElement('label');label.className='deck-option';
    const input=document.createElement('input');input.type='checkbox';input.value=option.id;input.checked=this.playerDeck.servants.includes(option.id);
