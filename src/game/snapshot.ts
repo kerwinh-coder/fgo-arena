@@ -56,25 +56,25 @@ function isTower(value: unknown): value is Tower {
 
 function isPlayer(value: unknown): value is Player {
   if (!isRecord(value) || !isNumber(value.mana)) return false;
-  if (!Array.isArray(value.hand) || !value.hand.every((id) => typeof id === 'string')) return false;
-  if (!Array.isArray(value.queue) || !value.queue.every((id) => typeof id === 'string')) return false;
-  if (!isRecord(value.servants)) return false;
+  if (!Array.isArray(value.hand) || value.hand.length > 4 || !value.hand.every((id) => typeof id === 'string')) return false;
+  if (!Array.isArray(value.queue) || value.queue.length > 8 || !value.queue.every((id) => typeof id === 'string')) return false;
+  if (!isRecord(value.servants) || Object.keys(value.servants).length > 3) return false;
   return Object.values(value.servants).every(isNumber);
 }
 
 export function validateMatchSnapshot(value: unknown): value is MatchSnapshotEnvelope {
-  if (!isRecord(value) || value.schemaVersion !== 1 || !Array.isArray(value.cardCatalogue) || !value.cardCatalogue.every(isCard) || !isRecord(value.match)) return false;
+  if (!isRecord(value) || value.schemaVersion !== 1 || !Array.isArray(value.cardCatalogue) || value.cardCatalogue.length > 32 || !value.cardCatalogue.every(isCard) || !isRecord(value.match)) return false;
   const match = value.match;
   if (
     !isNumber(match.seed) ||
     !isNumber(match.time) ||
     (match.phase !== 'battle' && match.phase !== 'overtime' && match.phase !== 'ended') ||
     (match.winner !== null && !isSide(match.winner)) ||
-    !Array.isArray(match.units) || !match.units.every(isUnit) ||
-    !Array.isArray(match.towers) || !match.towers.every(isTower) ||
+    !Array.isArray(match.units) || match.units.length > 256 || !match.units.every(isUnit) ||
+    !Array.isArray(match.towers) || match.towers.length !== 6 || !match.towers.every(isTower) ||
     !Array.isArray(match.players) || match.players.length !== 2 || !match.players.every(isPlayer) ||
     !isNumber(match.nextId) ||
-    !Array.isArray(match.events) || !match.events.every((event) => typeof event === 'string')
+    !Array.isArray(match.events) || match.events.length > 32 || !match.events.every((event) => typeof event === 'string' && event.length <= 240)
   ) return false;
 
   const catalogue = value.cardCatalogue as CardDef[];

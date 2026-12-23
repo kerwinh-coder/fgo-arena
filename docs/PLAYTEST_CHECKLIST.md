@@ -94,10 +94,12 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 - [ ] The host starts the match with the AI disabled and controls the lower side.
 - [ ] The guest controls the upper side and both command paths use the same battle validator.
 - [ ] A guest command with the wrong owner, an unknown card, insufficient Mana, or an out-of-zone spawn is rejected without changing state.
+- [ ] More than 12 guest commands inside one second closes the offending connection without applying further commands.
+- [ ] A malformed or oversized host snapshot causes the guest to leave the room and return to offline play.
 - [ ] Disconnecting the guest leaves the host room open; leaving returns each client to offline play.
 - [ ] NP cut-ins and match snapshots remain synchronized during a match.
 
-This is a casual experimental PeerJS / WebRTC room, not a secure competitive service. Manual browser-to-browser testing is still required.
+This is a casual experimental PeerJS / WebRTC room, not a secure competitive service. The host has a basic command burst limit and snapshots have structural size caps, but manual browser-to-browser testing is still required.
 
 ## G. Balance observation sheet
 
@@ -132,5 +134,5 @@ Do not change several unrelated values after one match. Identify the dominant pr
 - Skills trigger automatically; manual skill targeting is not implemented.
 - Atlas Academy metadata is loaded on demand; portraits, audio, source ATK/HP conversion, and character-specific NP/skill kits are not implemented.
 - Atlas Servants currently inherit balanced class-template stats and one of three generic skill patterns.
-- Friend matches are experimental PeerJS / WebRTC with a host-authoritative browser simulation; there is no dedicated server, reconnect, rate limiting, or anti-cheat.
+- Friend matches are experimental PeerJS / WebRTC with a host-authoritative browser simulation and a basic host-side command burst limit; there is no dedicated server, reconnect, sequence/deduplication, or anti-cheat.
 - GitHub Pages deployment is active at https://kerwinh-coder.github.io/fgo-arena/.

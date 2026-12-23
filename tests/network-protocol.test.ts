@@ -33,6 +33,14 @@ describe('Peer room protocol', () => {
     expect(decodePeerMessage({ type: 'snapshot', protocolVersion: 1, snapshot: 42 })).toBeNull();
   });
 
+  it('rejects legacy deployment commands with a second validation coordinate', () => {
+    expect(decodePeerMessage({
+      type: 'command',
+      protocolVersion: 1,
+      command: { type: 'deploy', owner: 1, cardId: 'saber', lane: 1, x: 540, y: 600, validationY: 120 },
+    })).toBeNull();
+  });
+
   it('validates class-specific NP presentation events', () => {
     const activation = {
       activated: true,

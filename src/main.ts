@@ -10,6 +10,7 @@ import type { NoblePhantasmActivation, NoblePhantasmEffect } from './game/noble-
 import type { BattleCommand } from './game/commands';
 import { PEER_PROTOCOL_VERSION, decodePeerMessage, type PeerMessage } from './game/networkProtocol';
 import { deserializeMatchSnapshot, serializeMatchSnapshot } from './game/snapshot';
+import { SlidingWindowRateLimiter } from './game/rate-limit';
 import { fetchAtlasServantDetails, fetchAtlasServants, type AtlasRegion, type AtlasServant } from './data/atlasAcademy';
 
 const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
@@ -21,6 +22,7 @@ class Arena extends Phaser.Scene{
  atlasServants:AtlasServant[]=[]; atlasDeckOptions:{id:string;servant:AtlasServant;region:AtlasRegion}[]=[]; atlasAbort:AbortController|null=null;
  aiDifficulty:AiDifficulty='normal';aiPersonality:AiPersonality='balanced';aiDeckMode:AiDeckMode='default';
  networkRole:'offline'|'host'|'guest'='offline';networkReady=false;localSide:Side=0;peer:Peer|null=null;connection:DataConnection|null=null;remoteDeck:DeckConfig|null=null;snapshotTimer=0;finalSnapshotSent=false;
+ inboundCommandLimiter=new SlidingWindowRateLimiter(12,1000);
  playerDeck:DeckConfig={troops:[...DEFAULT_DECK.troops],servants:[...DEFAULT_DECK.servants]};
  draftTroops:string[]=[...DEFAULT_DECK.troops];draftServants:string[]=[...DEFAULT_DECK.servants];
  constructor(){super('arena');this.match=this.newMatch();this.simulation=new BattleSimulation(this.match,this.aiDifficulty);this.simulation.aiPersonality=this.aiPersonality;}
@@ -110,7 +112,7 @@ class Arena extends Phaser.Scene{
    if(this.connection===connection)this.connection=null;
    if(this.networkRole==='offline')return;
    this.networkReady=false;
-   if(role==='host'){this.remoteDeck=null;this.setOnlineStatus('Friend disconnected. Room remains open for another guest.');}
+   if(role==='host'){this.remoteDeck=null;this.inboundCommandLimiter.reset();this.setOnlineStatus('Friend disconnected. Room remains open for another guest.');}
    else this.setOnlineStatus('Connection lost. Leave the room to return to local play.');
   });
   connection.on('error',(error)=>this.setOnlineStatus(`Room connection error: ${error.message}`));
@@ -132,17 +134,28 @@ class Arena extends Phaser.Scene{
   if(message.type==='command'){
    if(!this.remoteDeck)return;
    if(message.command.owner!==1){this.connection?.send({type:'command-result',protocolVersion:PEER_PROTOCOL_VERSION,accepted:false,reason:'Guest commands must target the top side.'} satisfies PeerMessage);return;}
+   if(!this.inboundCommandLimiter.tryAcquire(Date.now())){
+    this.setOnlineStatus('Friend exceeded the command rate limit. Room connection closed.');
+    this.connection?.close();this.remoteDeck=null;this.networkReady=false;this.inboundCommandLimiter.reset();return;
+   }
    const result=this.simulation.executeCommand(message.command);
    this.connection?.send({type:'command-result',protocolVersion:PEER_PROTOCOL_VERSION,accepted:result.accepted,reason:result.reason} satisfies PeerMessage);
    if(result.accepted)this.sendNetworkSnapshot();
    return;
   }
-  if(message.type==='leave'){this.remoteDeck=null;this.networkReady=false;this.setOnlineStatus('Friend left. Room remains open for another guest.');}
+  if(message.type==='leave'){this.remoteDeck=null;this.networkReady=false;this.inboundCommandLimiter.reset();this.setOnlineStatus('Friend left. Room remains open for another guest.');}
  }
  handleGuestMessage(message:PeerMessage){
   if(this.networkRole!=='guest')return;
   if(message.type==='joined'||message.type==='snapshot'){
-   this.match=deserializeMatchSnapshot(message.snapshot);
+   let incomingMatch:Match;
+   try{incomingMatch=deserializeMatchSnapshot(message.snapshot);}
+   catch{
+    this.leaveRoom();
+    this.setOnlineStatus('Host sent an invalid match snapshot. The room was closed; you are back offline.');
+    return;
+   }
+   this.match=incomingMatch;
    this.simulation=new BattleSimulation(this.match,this.aiDifficulty);
    this.simulation.aiEnabled=false;this.localSide=1;this.selected=null;
    if(message.type==='joined'){this.networkReady=true;this.setOnlineStatus('Match started. You are the top-side player.');}
@@ -160,6 +173,7 @@ class Arena extends Phaser.Scene{
  }
  startHostMatch(){
   if(!this.remoteDeck)return;
+  this.inboundCommandLimiter.reset();
   this.match=createInitialMatch(this.playerDeck,this.remoteDeck,Date.now()>>>0);
   this.simulation=new BattleSimulation(this.match,this.aiDifficulty);
   this.simulation.aiPersonality=this.aiPersonality;

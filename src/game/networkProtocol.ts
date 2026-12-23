@@ -33,7 +33,7 @@ function isBattleCommand(value: unknown): value is BattleCommand {
       (value.lane === 0 || value.lane === 1) &&
       typeof value.x === 'number' && Number.isFinite(value.x) &&
       typeof value.y === 'number' && Number.isFinite(value.y) &&
-      (value.validationY === undefined || (typeof value.validationY === 'number' && Number.isFinite(value.validationY)));
+      value.validationY === undefined;
   }
   return value.type === 'release-np' && typeof value.unitId === 'number' && Number.isFinite(value.unitId);
 }

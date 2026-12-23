@@ -34,6 +34,37 @@ describe('versioned match snapshots', () => {
     expect(restored.units[0].card.sourceRegion).toBe('NA');
   });
 
+  it('rejects snapshots with unbounded battlefield and player collections', () => {
+    const baseline = JSON.parse(serializeMatchSnapshot(createInitialMatch(DEFAULT_DECK)));
+    const tooManyUnits = structuredClone(baseline);
+    tooManyUnits.match.units = Array.from({ length: 257 }, (_, index) => ({
+      id: index + 1,
+      owner: 0,
+      card: byId('saber'),
+      lane: 0,
+      x: 260,
+      y: 500,
+      hp: 900,
+      maxHp: 900,
+      shield: 0,
+      shieldTime: 0,
+      attackCd: 0,
+      skillCd: 0,
+      np: 0,
+      damageBonus: 0,
+      targetId: null,
+    }));
+    expect(validateMatchSnapshot(tooManyUnits)).toBe(false);
+
+    const tooManyTowers = structuredClone(baseline);
+    tooManyTowers.match.towers.pop();
+    expect(validateMatchSnapshot(tooManyTowers)).toBe(false);
+
+    const oversizedHand = structuredClone(baseline);
+    oversizedHand.match.players[0].hand = Array.from({ length: 5 }, () => 'saber');
+    expect(validateMatchSnapshot(oversizedHand)).toBe(false);
+  });
+
   it('rejects unsupported snapshot schema versions', () => {
     const envelope = JSON.parse(serializeMatchSnapshot(createInitialMatch(DEFAULT_DECK)));
     envelope.schemaVersion = 2;
