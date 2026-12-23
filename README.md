@@ -51,7 +51,7 @@ npm run preview
 - GitHub Actions runs `npm run build` and `npm test` on pushes and pull requests.
 - Automated coverage includes class matchup, card catalogue integrity, deck validation/cycling, AI heuristics, initial match state, deployment validation, targeting/movement, tower behavior, Servant skills/respawns, damage/shields, Core unlock, overtime tiebreaks, and Mana regeneration, plus seeded replay determinism. Last confirmed full run: 67 tests passed across 12 files, with build and deployment successful; later commits are awaiting CI.
 
-This is an early playable prototype, not a balanced release. The AI opponent still uses a fixed default deck, the combat simulation is not yet independent from Phaser, and the game has not yet been validated through human playtests.
+This is an early playable prototype, not a balanced release. The AI opponent still uses a fixed default deck, the simulation is now framework-independent but still needs human playtesting and deeper balance validation, and the game has not yet been validated through human playtests.
 
 ## Known gaps
 
@@ -60,7 +60,7 @@ This is an early playable prototype, not a balanced release. The AI opponent sti
 - AI now has Easy / Normal / Hard heuristic tiers; no tactical personalities, prediction, or coordinated NP/Skill policy yet.
 - Skills currently trigger automatically and use three reusable patterns (shield, one-hit burst, heal); Servant-specific skill kits and manual targeting are future work.
 - Noble Phantasm has opposing-side text cut-ins and impact rings; individual character art, audio, and bespoke animations are not implemented.
-- Atlas Academy data mapping is documented but not yet connected.
+- Atlas Academy Basic roster is connected on demand for NA/JP metadata browsing; actual Servant selection, portrait assets, and source-to-game stat mapping are not yet integrated.
 - GitHub Pages is active at https://kerwinh-coder.github.io/fgo-arena/. The last confirmed deployment succeeded; commits after that run are awaiting the next successful Actions deployment.
 - Online multiplayer is not implemented.
 
