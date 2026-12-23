@@ -32,7 +32,7 @@ This uses PeerJS Cloud for signaling and a direct WebRTC data channel for match 
 
 The **Match seed** field displays the current 32-bit seed. Enter a seed and restart to reproduce the same opening draw order and seeded AI deck; use **New random seed** to generate another test case. This is intended for repeatable balance checks and bug reports.
 
-After a match, use **Copy match report** to export the seed, mode / AI settings, both decks, tower HP, active units, and recent battle events. If browser clipboard access is unavailable, the report appears in a selectable text area. The report contains no account identifiers or player names.
+After a match, use **Copy match report** to export the seed, mode / AI settings, both decks, FGOA1 share codes for both decks, tower HP, active units, and recent battle events. The deck codes can be imported by the other player (after loading the same Atlas roster when needed). If browser clipboard access is unavailable, the report appears in a selectable text area. The report contains no account identifiers or player names.
 
 The **Share / import deck** tools create a versioned `FGOA1:` code from the current 5+3 draft. Import checks the deck shape, uniqueness, known troop IDs, and the currently loaded Servant catalogue; it changes only the draft until you apply it. Load the correct NA / JP Atlas roster before importing a deck that contains those Servants. **Browser-local presets** provide three save slots for the same 5+3 deck code. Presets remain in this browser's local storage, are not uploaded, and restore into the draft only; load the matching Atlas roster before loading a preset that uses Atlas Servants.
 
