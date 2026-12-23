@@ -241,7 +241,7 @@ class Arena extends Phaser.Scene{
    ...this.atlasDeckOptions.map(option=>({id:option.id,name:option.servant.name,cls:option.servant.className,detail:`${option.region} · ★${option.servant.rarity??'?'} · NP: ${byId(option.id).npName??'Class NP'} · ID ${option.servant.id}`,description:byId(option.id).npDescription??''})),
   ].filter(option=>this.draftServants.includes(option.id)||!filter||`${option.name} ${option.cls} ${option.detail}`.toLowerCase().includes(filter));
   for(const option of options){
-   const label=document.createElement('label');label.className='deck-option';label.title=option.description||option.detail;
+   const label=document.createElement('label');label.className='deck-option';label.title=option.description?`Atlas NP reference (gameplay uses class template): ${option.description}`:option.detail;
    const input=document.createElement('input');input.type='checkbox';input.value=option.id;input.checked=this.draftServants.includes(option.id);
    const name=document.createElement('span');name.textContent=option.name;
    const detail=document.createElement('small');detail.textContent=`${option.cls} · ${option.detail}`;
@@ -358,7 +358,7 @@ class Arena extends Phaser.Scene{
   if(!this.ui)return;const p=this.match.players[this.localSide],opponent=this.match.players[1-this.localSide];
   this.ui.replaceChildren();
   for(const id of p.hand){
-   const card=byId(id);const button=document.createElement('button');button.className=`card ${card.kind} ${this.selected===id?'selected':''}`;button.dataset.id=id;button.disabled=p.mana<card.cost;button.style.setProperty('--card-color',`#${card.color.toString(16).padStart(6,'0')}`);button.title=`${card.name} · ${card.role}${card.npName?` · NP: ${card.npName}`:''}${card.npDescription?` — ${card.npDescription}`:''}`;
+   const card=byId(id);const button=document.createElement('button');button.className=`card ${card.kind} ${this.selected===id?'selected':''}`;button.dataset.id=id;button.disabled=p.mana<card.cost;button.style.setProperty('--card-color',`#${card.color.toString(16).padStart(6,'0')}`);button.title=`${card.name} · ${card.role}${card.npName?` · NP: ${card.npName}`:''}${card.npDescription?` · Atlas NP reference (gameplay uses class template): ${card.npDescription}`:''}`;
    const name=document.createElement('b');name.textContent=card.name;
    const detail=document.createElement('small');detail.textContent=`${card.cost} Mana · ${card.cls}`;
    button.append(name,detail);button.addEventListener('click',()=>{this.selected=this.selected===id?null:id;this.refreshUi();});this.ui.append(button);
