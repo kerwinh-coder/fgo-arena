@@ -42,3 +42,12 @@ describe('initial battle state', () => {
     expect(match.players[1].hand).toHaveLength(4);
   });
 });
+
+it('records the seed and creates reproducible player and AI queues', () => {
+  const first = createInitialMatch(DEFAULT_DECK, DEFAULT_DECK, 12345);
+  const second = createInitialMatch(DEFAULT_DECK, DEFAULT_DECK, 12345);
+  expect(first.seed).toBe(12345);
+  expect(first.players[0].hand).toEqual(second.players[0].hand);
+  expect(first.players[1].hand).toEqual(second.players[1].hand);
+  expect(first.players[0].hand).not.toEqual(first.players[1].hand);
+});
