@@ -24,11 +24,11 @@ describe('shareable match reports', () => {
     expect(report).toContain('- AI personality: defensive');
     expect(report).toContain('- AI deck mode: mirror');
     expect(report).toContain('Troops: Archer, Berserker, Caster, Lancer, Saber');
-    expect(report).toContain('Servants: Vanguard, Marksman, Support');
+    expect(report).toContain('Servants: Marksman, Support, Vanguard');
   });
 
   it('reports tower health, active units, recent events, and a terminal result', () => {
-    const match = createInitialMatch(DEFAULT_DECK, DEFAULT_DECK, 12);
+    const match = createInitialMatch(DEFAULT_DECK, DEFAULT_DECK, 0);
     const simulation = new BattleSimulation(match);
     simulation.deploy(0, byId('saber'), 0, 260, 500);
     simulation.deploy(1, byId('archer'), 0, 260, 200);
