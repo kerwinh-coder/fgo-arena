@@ -90,7 +90,7 @@ class Arena extends Phaser.Scene{
   this.selected=null;this.refreshUi();
  }
  refillHand(p:Player){while(p.hand.length<4&&p.queue.length>0)p.hand.push(p.queue.shift()!);}
- releaseNp(u:Unit){if(u.np<100||u.hp<=0)return;u.np=0;const enemies=this.match.units.filter(e=>e.owner!==u.owner&&Math.hypot(e.x-u.x,e.y-u.y)<=115);for(const e of enemies)e.hp-=Math.round(350*classMultiplier(u.card.cls,e.card.cls));for(const t of this.match.towers.filter(t=>t.owner!==u.owner&&Math.hypot(t.x-u.x,t.y-u.y)<=115))t.hp-=180;this.log(`${u.card.name} released Noble Phantasm!`);}
+ releaseNp(u:Unit){if(u.np<100||u.hp<=0)return;u.np=0;const enemies=this.match.units.filter(e=>e.owner!==u.owner&&Math.hypot(e.x-u.x,e.y-u.y)<=115);for(const e of enemies)this.damageUnit(e,Math.round(350*classMultiplier(u.card.cls,e.card.cls)));const coreUnlocked=this.match.towers.some(t=>t.owner!==u.owner&&t.lane!=='core'&&t.hp<=0);for(const t of this.match.towers.filter(t=>t.owner!==u.owner&&(t.lane!=='core'||coreUnlocked)&&Math.hypot(t.x-u.x,t.y-u.y)<=115))t.hp-=180;this.log(`${u.card.name} released Noble Phantasm!`);}
  spawn(owner:Side,card:CardDef,lane:0|1,x:number,y:number){
   this.match.units.push({id:this.match.nextId++,owner,card,lane,x,y,hp:card.hp,maxHp:card.hp,shield:0,shieldTime:0,attackCd:0,skillCd:card.kind==='servant'?7:0,np:0,damageBonus:0,targetId:null});
  }
@@ -121,11 +121,10 @@ class Arena extends Phaser.Scene{
    }else{u.targetId=null;const dir=u.owner===0?-1:1;u.y+=dir*u.card.speed*dt;}
    if(u.card.kind==='servant'&&u.hp>0&&u.skillCd<=0)this.useSkill(u);
   }
-  for(const t of m.towers){if(t.hp<=0)continue;t.cd=Math.max(0,t.cd-dt);const enemy=m.units.filter(u=>u.owner!==t.owner&&u.hp>0&&Math.hypot(u.x-t.x,u.y-t.y)<(t.lane==='core'?175:155)).sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y))[0];if(enemy&&t.cd<=0){enemy.hp-=t.lane==='core'?150:120;t.cd=1;}}
+  for(const t of m.towers){if(t.hp<=0)continue;t.cd=Math.max(0,t.cd-dt);const enemy=m.units.filter(u=>u.owner!==t.owner&&u.hp>0&&Math.hypot(u.x-t.x,u.y-t.y)<(t.lane==='core'?175:155)).sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y))[0];if(enemy&&t.cd<=0){this.damageUnit(enemy,t.lane==='core'?150:120);t.cd=1;}}
   m.units=m.units.filter(u=>{if(u.hp>0)return true;if(u.card.kind==='servant'){m.players[u.owner].servants[u.card.id]=30;m.events.unshift(`${u.card.name} defeated; respawn in 30s.`);}return false;});
   for(const p of m.players)for(const [id,t] of Object.entries(p.servants)){if(t>0){const next=Math.max(0,t-dt);p.servants[id]=next;if(next===0){p.queue.push(id);this.refillHand(p);m.events.unshift(`${byId(id).name} is ready to redeploy.`);}}}
-  const dead=m.towers.filter(t=>t.hp<=0);for(const t of dead){if(t.lane!=='core'){const core=m.towers.find(c=>c.owner===t.owner&&c.lane==='core')!;core.hp=Math.min(core.hp,core.maxHp);}}
-  for(const owner of [0,1] as Side[]){const core=m.towers.find(t=>t.id===`${owner}-core`)!;const laneDead=m.towers.some(t=>t.owner===owner&&t.lane!=='core'&&t.hp<=0);if(laneDead){const attackers=m.units.filter(u=>u.owner!==owner&&Math.hypot(u.x-core.x,u.y-core.y)<u.card.range+30);if(attackers.length&&attackers[0].attackCd<=0){core.hp-=attackers[0].card.damage;attackers[0].attackCd=attackers[0].card.interval;}}if(core.hp<=0)this.end((1-owner) as Side);}
+  for(const owner of [0,1] as Side[]){const core=m.towers.find(t=>t.id===`${owner}-core`)!;if(core.hp<=0)this.end((1-owner) as Side);}
  }
  findTarget(u:Unit):Target|null{
   const enemies=this.match.units.filter(e=>e.owner!==u.owner&&e.hp>0&&e.lane===u.lane);
@@ -139,7 +138,8 @@ class Arena extends Phaser.Scene{
   return null;
  }
  move(u:Unit,x:number,y:number,dt:number){const dx=x-u.x,dy=y-u.y,d=Math.hypot(dx,dy)||1;u.x+=dx/d*u.card.speed*dt;u.y+=dy/d*u.card.speed*dt;}
- damage(target:Target,amount:number){if(target.kind==='unit'){const u=target.unit as Unit;const absorbed=Math.min(u.shield,amount);u.shield-=absorbed;u.hp-=amount-absorbed;}else{const t=this.match.towers.find(t=>t.id===target.id);if(t)t.hp-=amount;}}
+ damageUnit(unit:Unit,amount:number){const absorbed=Math.min(unit.shield,amount);unit.shield-=absorbed;unit.hp-=amount-absorbed;}
+ damage(target:Target,amount:number){if(target.kind==='unit')this.damageUnit(target.unit,amount);else{const t=this.match.towers.find(t=>t.id===target.id);if(t)t.hp-=amount;}}
  useSkill(u:Unit){
   if(u.card.skill==='shield'){u.shield=500;u.shieldTime=4;u.skillCd=18;this.log('Vanguard used Aegis.');}
   else if(u.card.skill==='heal'){const ally=this.match.units.filter(a=>a.owner===u.owner&&a.hp<a.maxHp).sort((a,b)=>(b.maxHp-b.hp)-(a.maxHp-a.hp))[0];if(ally){ally.hp=Math.min(ally.maxHp,ally.hp+250);u.skillCd=18;}}
