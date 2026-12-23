@@ -35,7 +35,6 @@ export function applyDeployment(
   lane: 0 | 1,
   x: number,
   y: number,
-  validationY = y,
 ): CommandValidation {
   if (match.phase === 'ended') return { valid: false, reason: 'The match has ended.' };
   if (!Number.isFinite(x) || x < 140 || x > 660 || (lane === 0 && x >= 400) || (lane === 1 && x < 400)) {
@@ -43,7 +42,7 @@ export function applyDeployment(
   }
   if (!Number.isFinite(y)) return { valid: false, reason: 'Invalid deployment coordinates.' };
   const player = match.players[owner];
-  const validation = validateDeployment(player, card, validationY, owner);
+  const validation = validateDeployment(player, card, y, owner);
   if (!validation.valid) return validation;
 
   player.mana -= card.cost;
@@ -87,7 +86,6 @@ export type BattleCommand =
       lane: 0 | 1;
       x: number;
       y: number;
-      validationY?: number;
     }
   | {
       type: 'release-np';
@@ -119,7 +117,6 @@ export function applyBattleCommand(match: Match, command: BattleCommand): Battle
       command.lane,
       command.x,
       command.y,
-      command.validationY,
     );
     return { accepted: result.valid, reason: result.reason };
   }
