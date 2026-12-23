@@ -14,6 +14,7 @@ import { SlidingWindowRateLimiter } from './game/rate-limit';
 import { MonotonicSequenceGuard } from './game/sequence-guard';
 import { parseMatchSeed } from './game/match-seed';
 import { buildMatchReport } from './game/match-report';
+import { formatAiBenchmarkReport, runAiBenchmarkBatch } from './game/ai-benchmark';
 import { fetchAtlasServantDetails, fetchAtlasServants, type AtlasRegion, type AtlasServant } from './data/atlasAcademy';
 
 const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
@@ -27,6 +28,7 @@ class Arena extends Phaser.Scene{
  networkRole:'offline'|'host'|'guest'='offline';networkReady=false;localSide:Side=0;peer:Peer|null=null;connection:DataConnection|null=null;remoteDeck:DeckConfig|null=null;snapshotTimer=0;finalSnapshotSent=false;
  inboundMessageLimiter=new SlidingWindowRateLimiter(60,1000);inboundCommandLimiter=new SlidingWindowRateLimiter(12,1000);outboundCommandSequence=0;lastAcknowledgedCommandSequence=0;guestCommandSequence=new MonotonicSequenceGuard();
  playerDeck:DeckConfig={troops:[...DEFAULT_DECK.troops],servants:[...DEFAULT_DECK.servants]};
+ benchmarkRunning=false;lastBenchmarkReport:string|null=null;
  draftTroops:string[]=[...DEFAULT_DECK.troops];draftServants:string[]=[...DEFAULT_DECK.servants];
  constructor(){super('arena');this.match=this.newMatch();this.simulation=new BattleSimulation(this.match,this.aiDifficulty);this.simulation.aiPersonality=this.aiPersonality;}
  resetMatch(deck:DeckConfig=this.playerDeck){
@@ -67,6 +69,8 @@ class Arena extends Phaser.Scene{
   document.getElementById('leave-room')!.addEventListener('click',()=>this.leaveRoom());
   document.getElementById('copy-room')!.addEventListener('click',()=>void this.copyRoomCode());
   document.getElementById('copy-report')!.addEventListener('click',()=>void this.copyMatchReport());
+  document.getElementById('run-benchmark')!.addEventListener('click',()=>void this.runBalanceBenchmark());
+  document.getElementById('copy-benchmark')!.addEventListener('click',()=>void this.copyBenchmarkReport());
   document.getElementById('random-seed')!.addEventListener('click',()=>{(document.getElementById('match-seed') as HTMLInputElement).value='';this.resetMatch();this.selected=null;this.refreshUi();});
   document.getElementById('training')!.addEventListener('click',()=>{if(this.networkRole!=='offline'){this.setOnlineStatus('Training mode is unavailable during a friend match.');return;}this.simulation.training=!this.simulation.training;document.getElementById('training')!.textContent=`Training: ${this.simulation.training?'ON':'OFF'}`;});
   this.input.on('pointerdown',(p:Phaser.Input.Pointer)=>this.onArenaClick(p.x,p.y));
@@ -97,10 +101,15 @@ class Arena extends Phaser.Scene{
   (document.getElementById('training') as HTMLButtonElement).disabled=active;
   (document.getElementById('match-seed') as HTMLInputElement).disabled=active;
   (document.getElementById('random-seed') as HTMLButtonElement).disabled=active;
+  (document.getElementById('run-benchmark') as HTMLButtonElement).disabled=active||this.benchmarkRunning;
+  (document.getElementById('benchmark-count') as HTMLInputElement).disabled=active||this.benchmarkRunning;
+  (document.getElementById('run-benchmark') as HTMLButtonElement).disabled=active||this.benchmarkRunning;
+  (document.getElementById('benchmark-count') as HTMLInputElement).disabled=active||this.benchmarkRunning;
   (document.getElementById('join-code') as HTMLInputElement).disabled=active;
   document.querySelectorAll<HTMLInputElement>('#troop-options input,#servant-options input').forEach(input=>input.disabled=active);
  }
  hostRoom(){
+  if(this.benchmarkRunning){this.setOnlineStatus('Wait for the local balance benchmark to finish.');return;}
   if(this.peer)return;
   this.networkRole='host';this.networkReady=false;this.localSide=0;this.remoteDeck=null;this.selected=null;this.setOnlineUi(true);
   (document.getElementById('room-code') as HTMLInputElement).value='';
@@ -269,6 +278,66 @@ class Arena extends Phaser.Scene{
   }catch{
    output.value=report;output.hidden=false;output.focus();output.select();
    status.textContent='Clipboard unavailable. The report is shown below; select and copy it manually.';
+  }
+ }
+ async runBalanceBenchmark(){
+  const button=document.getElementById('run-benchmark') as HTMLButtonElement;
+  const countInput=document.getElementById('benchmark-count') as HTMLInputElement;
+  const copyButton=document.getElementById('copy-benchmark') as HTMLButtonElement;
+  const status=document.getElementById('benchmark-status')!;
+  const output=document.getElementById('benchmark-output') as HTMLTextAreaElement;
+  if(this.networkRole!=='offline'){status.textContent='The balance lab is unavailable during a friend match.';return;}
+  const count=Number(countInput.value);
+  if(!Number.isSafeInteger(count)||count<1||count>20){status.textContent='Choose between 1 and 20 matches.';return;}
+  const parsedSeed=parseMatchSeed((document.getElementById('match-seed') as HTMLInputElement).value);
+  const baseSeed=parsedSeed??this.match.seed;
+  const playerDeck:DeckConfig={troops:[...this.playerDeck.troops],servants:[...this.playerDeck.servants]};
+  const aiMode=this.aiDeckMode;
+  const aiDifficulty=this.aiDifficulty;
+  const aiPersonality=this.aiPersonality;
+  const profiles=[
+   {difficulty:'normal' as const,personality:'aggressive' as const},
+   {difficulty:aiDifficulty,personality:aiPersonality},
+  ] as const;
+  this.benchmarkRunning=true;this.lastBenchmarkReport=null;
+  button.disabled=true;button.textContent='Running…';countInput.disabled=true;copyButton.disabled=true;
+  output.hidden=true;output.value='';
+  status.textContent=`Running 0/${count} · Side A: Normal / Aggressive · Side B: ${aiDifficulty} / ${aiPersonality}.`;
+  try{
+   const report=await runAiBenchmarkBatch({
+    baseSeed,
+    matches:count,
+    profiles:[profiles[0],profiles[1]],
+    maxSeconds:300,
+    makeDecks:(seed)=>[
+     playerDeck,
+     createAiDeck(aiMode,playerDeck,(seed^0x9e3779b9)>>>0),
+    ],
+    onProgress:({completed,total,latest})=>{
+     status.textContent=`Completed ${completed}/${total} · seed ${latest.seed} · ${latest.durationSeconds.toFixed(1)}s · ${latest.phase}.`;
+    },
+   });
+   this.lastBenchmarkReport=formatAiBenchmarkReport(report);
+   output.value=this.lastBenchmarkReport;output.hidden=false;copyButton.disabled=false;
+   status.textContent=`Benchmark complete · A ${report.sideAWins} wins · B ${report.sideBWins} wins · ${report.draws} draws · ${report.unfinished} unfinished.`;
+  }catch(error){
+   status.textContent=error instanceof Error?error.message:'Benchmark failed unexpectedly.';
+  }finally{
+   this.benchmarkRunning=false;button.disabled=this.networkRole!=='offline';button.textContent='Run seeded benchmark';
+   countInput.disabled=this.networkRole!=='offline';
+  }
+ }
+ async copyBenchmarkReport(){
+  if(!this.lastBenchmarkReport)return;
+  const output=document.getElementById('benchmark-output') as HTMLTextAreaElement;
+  const status=document.getElementById('benchmark-status')!;
+  try{
+   if(!navigator.clipboard?.writeText)throw new Error('Clipboard API unavailable');
+   await navigator.clipboard.writeText(this.lastBenchmarkReport);
+   status.textContent='Benchmark report copied.';
+  }catch{
+   output.hidden=false;output.focus();output.select();
+   status.textContent='Clipboard unavailable. Select and copy the report below.';
   }
  }
  leaveRoom(){
