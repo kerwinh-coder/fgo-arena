@@ -1,4 +1,4 @@
-import { getServantIdentityKey, isKnownServantCardId } from './cards';
+import { getAvailableServantIds, getServantIdentityKey, isKnownServantCardId } from './cards';
 
 export const TROOP_CARD_IDS = [
   'saber',
@@ -32,6 +32,31 @@ export const DEFAULT_DECK: DeckConfig = {
   troops: ['saber', 'archer', 'lancer', 'caster', 'berserker'],
   servants: ['vanguard', 'marksman', 'support'],
 };
+
+/** Create a reproducible legal AI deck from all currently registered troop and Servant options. */
+export function createRandomDeck(seed: number): DeckConfig {
+  const random = seededRandom(seed);
+  const sample = <T>(items: T[], count: number): T[] => {
+    const pool = [...items];
+    for (let index = pool.length - 1; index > 0; index -= 1) {
+      const swapIndex = Math.floor(random() * (index + 1));
+      [pool[index], pool[swapIndex]] = [pool[swapIndex], pool[index]];
+    }
+    return pool.slice(0, count);
+  };
+  const uniqueServants = new Map<string, string>();
+  for (const id of getAvailableServantIds()) {
+    const identity = getServantIdentityKey(id);
+    if (!uniqueServants.has(identity)) uniqueServants.set(identity, id);
+  }
+  const deck: DeckConfig = {
+    troops: sample([...TROOP_CARD_IDS], 5),
+    servants: sample([...uniqueServants.values()], 3),
+  };
+  const validation = validateDeck(deck);
+  if (!validation.valid) throw new Error(validation.errors.join(' '));
+  return deck;
+}
 
 export type DeckValidation = {
   valid: boolean;
