@@ -112,6 +112,8 @@ The following pure TypeScript modules now exist under `src/game/` and do not imp
 - `commands.ts`: pure player deployment validation with no side effects.
 - `targeting.ts`: deterministic same-lane enemy / tower target selection.
 - `movement.ts`: normalized unit movement math.
+- `towers.ts`: tower attack range, damage, and nearest-target selection.
+- `skills.ts`: automatic Servant shield, heal, and burst skill effects.
 - `deck.ts`: deck validation, initial queue creation, hand refill, troop cycling, and Servant return.
 - `economy.ts`: Mana regeneration.
 - `combat.ts`: shield absorption and Core unlock rule.
