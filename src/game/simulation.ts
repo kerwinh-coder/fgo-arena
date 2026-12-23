@@ -11,6 +11,7 @@ import { activateServantSkill } from './skills';
 import { processRespawnTick } from './respawn';
 import { resolveNoblePhantasm, type NoblePhantasmActivation } from './noble-phantasm';
 import type { Match, Side, Target, Unit } from './state';
+import { classMultiplier } from './rules';
 
 export class BattleSimulation {
   readonly match: Match;
@@ -99,7 +100,7 @@ export class BattleSimulation {
         if (distance <= unit.card.range + (target.kind === 'tower' ? 22 : 10)) {
           if (unit.attackCd <= 0) {
             const multiplier = target.kind === 'unit'
-              ? (awaitClassMultiplier(unit, target))
+              ? classMultiplier(unit.card.cls, target.unit.card.cls)
               : 1;
             const damage = calculateDamage(unit.card.damage, multiplier, unit.damageBonus);
             this.damage(target, damage);
@@ -215,8 +216,3 @@ export class BattleSimulation {
   }
 }
 
-function awaitClassMultiplier(attacker: Unit, target: Extract<Target, { kind: 'unit' }>): number {
-  return importClassMultiplier(attacker.card.cls, target.unit.card.cls);
-}
-
-import { classMultiplier as importClassMultiplier } from './rules';
