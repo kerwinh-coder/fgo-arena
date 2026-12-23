@@ -131,9 +131,15 @@ The current prototype uses a generic area-damage NP and a left/right cinematic c
 - No network connection required.
 - Difficulty changes decision quality, not hidden combat stats or resources.
 
-### Online (later)
-- Same deck, command validation, battle rules, and result rules.
-- Server-authoritative simulation; clients render snapshots and send commands.
+### Friend match (experimental)
+- Browser-to-browser data channel using PeerJS / WebRTC; PeerJS Cloud is used for signaling.
+- The host browser runs the authoritative simulation with AI disabled. The guest sends validated deployment / NP commands and receives versioned match snapshots.
+- Both sides use the same deck validation, command resolver, battle rules, and result rules.
+- This is suitable only for casual friend testing: the host is still a player's browser, there is no anti-cheat or dedicated server, and some NAT / firewall combinations may prevent a direct WebRTC connection.
+
+### Production online (later)
+- Move the authoritative simulation to a dedicated server.
+- Add room lifecycle, command sequence numbers / deduplication, reconnect, rate limiting, server-side roster validation, and anti-cheat.
 
 ## 9. Match loop
 
