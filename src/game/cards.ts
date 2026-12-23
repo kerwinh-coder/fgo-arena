@@ -73,13 +73,22 @@ export function registerExternalServants(
 export function registerCardDefinitions(definitions: CardDef[]): void {
   for (const card of definitions) {
     if (
-      card.kind === 'servant' &&
-      card.sourceId !== undefined &&
-      card.sourceRegion !== undefined &&
-      card.id === `atlas-${card.sourceRegion}-${card.sourceId}`
-    ) {
-      externalServantCards.set(card.id, card);
-    }
+      card.kind !== 'servant' ||
+      card.sourceId === undefined ||
+      card.sourceRegion === undefined ||
+      card.id !== `atlas-${card.sourceRegion}-${card.sourceId}`
+    ) continue;
+    const template = servants.find((candidate) => candidate.cls === card.cls);
+    if (!template) continue;
+    // Never trust remote combat stats; rebuild from the local class balance template.
+    externalServantCards.set(card.id, {
+      ...template,
+      id: card.id,
+      name: card.name,
+      sourceId: card.sourceId,
+      sourceRegion: card.sourceRegion,
+      rarity: card.rarity ?? null,
+    });
   }
 }
 
