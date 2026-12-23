@@ -109,6 +109,7 @@ The following pure TypeScript modules now exist under `src/game/` and do not imp
 
 - `rules.ts`: class matchup multipliers.
 - `cards.ts`: troop and generic Servant definitions.
+- `commands.ts`: pure player deployment validation with no side effects.
 - `deck.ts`: deck validation, initial queue creation, hand refill, troop cycling, and Servant return.
 - `economy.ts`: Mana regeneration.
 - `combat.ts`: shield absorption and Core unlock rule.
