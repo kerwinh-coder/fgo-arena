@@ -62,7 +62,7 @@ export function registerExternalServants(
     externalServantCards.set(id, {
       ...template,
       id,
-      name: record.name,
+      name: record.name.slice(0, 80),
       sourceId: record.id,
       sourceRegion: region,
       rarity: record.rarity,
@@ -74,8 +74,9 @@ export function registerCardDefinitions(definitions: CardDef[]): void {
   for (const card of definitions) {
     if (
       card.kind !== 'servant' ||
-      card.sourceId === undefined ||
-      card.sourceRegion === undefined ||
+      typeof card.sourceId !== 'number' ||
+      !Number.isFinite(card.sourceId) ||
+      (card.sourceRegion !== 'NA' && card.sourceRegion !== 'JP') ||
       card.id !== `atlas-${card.sourceRegion}-${card.sourceId}`
     ) continue;
     const template = servants.find((candidate) => candidate.cls === card.cls);
@@ -84,7 +85,7 @@ export function registerCardDefinitions(definitions: CardDef[]): void {
     externalServantCards.set(card.id, {
       ...template,
       id: card.id,
-      name: card.name,
+      name: card.name.slice(0, 80),
       sourceId: card.sourceId,
       sourceRegion: card.sourceRegion,
       rarity: card.rarity ?? null,
