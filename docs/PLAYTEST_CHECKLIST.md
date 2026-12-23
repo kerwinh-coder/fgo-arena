@@ -105,13 +105,17 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 ## F. Experimental friend-match checks
 
 - [ ] Host can create a room and copy the generated room code.
+- [ ] Host can copy an invite link that contains the room ID.
+- [ ] Opening an invite link fills the guest room-code field but does not auto-connect.
+- [ ] Starting a new host room or leaving clears stale room code and invite-link fields.
 - [ ] A guest can join with a valid 5-troop / 3-Servant deck.
 - [ ] The host starts the match with the AI disabled and controls the lower side.
 - [ ] The guest controls the upper side and both command paths use the same battle validator.
 - [ ] A guest command with the wrong owner, an unknown card, insufficient Mana, or an out-of-zone spawn is rejected without changing state.
 - [ ] More than 60 inbound messages inside one second closes the offending connection.
 - [ ] More than 12 guest battle commands inside one second closes the offending connection without applying further commands.
-- [ ] Duplicate or stale command sequence numbers are rejected without applying the command.
+- [ ] Duplicate, stale, or skipped command sequence numbers are rejected without applying the command.
+- [ ] Missing or skipped command acknowledgements close the guest connection rather than allowing a desynchronized match to continue.
 - [ ] A malformed or oversized host snapshot causes the guest to leave the room and return to offline play.
 - [ ] Disconnecting the guest leaves the host room open; leaving returns each client to offline play.
 - [ ] NP cut-ins and match snapshots remain synchronized during a match.
