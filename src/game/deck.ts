@@ -63,13 +63,31 @@ export function validateDeck(deck: DeckConfig): DeckValidation {
   return { valid: errors.length === 0, errors };
 }
 
-/** Keep order explicit for reproducible matches; seeded shuffling can be added later. */
-export function createDrawQueue(deck: DeckConfig): string[] {
+function seededRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  if (state === 0) state = 0x9e3779b9;
+  return () => {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    return (state >>> 0) / 0x100000000;
+  };
+}
+
+/** Build a reproducible queue; omit seed to preserve the authored order in tests/tools. */
+export function createDrawQueue(deck: DeckConfig, seed?: number): string[] {
   const validation = validateDeck(deck);
   if (!validation.valid) {
     throw new Error(validation.errors.join(' '));
   }
-  return [...deck.troops, ...deck.servants];
+  const queue = [...deck.troops, ...deck.servants];
+  if (seed === undefined) return queue;
+  const random = seededRandom(seed);
+  for (let index = queue.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(random() * (index + 1));
+    [queue[index], queue[swapIndex]] = [queue[swapIndex], queue[index]];
+  }
+  return queue;
 }
 
 export type DeckCycleResult = {
