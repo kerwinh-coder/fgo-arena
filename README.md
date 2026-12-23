@@ -67,7 +67,7 @@ This is an early playable prototype, not a balanced release. The AI opponent sti
 ## Technology direction
 
 - Client/rendering: Phaser 3 + TypeScript
-- Battle rules: partially extracted framework-independent TypeScript modules under `src/game/`; the mutable simulation still lives in the Phaser scene and is the next refactoring target
+- Battle rules: framework-independent `BattleSimulation` and pure TypeScript rule modules under `src/game/`; Phaser handles input, presentation, and rendering
 - Local mode: browser-hosted AI, no server required
 - Online mode (later): authoritative server and room transport
 - Servant reference data: Atlas Academy DB, mapped into game-specific definitions
