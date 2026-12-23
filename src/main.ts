@@ -11,6 +11,7 @@ import type { BattleCommand } from './game/commands';
 import { PEER_PROTOCOL_VERSION, decodePeerMessage, type PeerMessage } from './game/networkProtocol';
 import { deserializeMatchSnapshot, serializeMatchSnapshot } from './game/snapshot';
 import { SlidingWindowRateLimiter } from './game/rate-limit';
+import { MonotonicSequenceGuard } from './game/sequence-guard';
 import { fetchAtlasServantDetails, fetchAtlasServants, type AtlasRegion, type AtlasServant } from './data/atlasAcademy';
 
 const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
@@ -22,7 +23,7 @@ class Arena extends Phaser.Scene{
  atlasServants:AtlasServant[]=[]; atlasDeckOptions:{id:string;servant:AtlasServant;region:AtlasRegion}[]=[]; atlasAbort:AbortController|null=null;
  aiDifficulty:AiDifficulty='normal';aiPersonality:AiPersonality='balanced';aiDeckMode:AiDeckMode='default';
  networkRole:'offline'|'host'|'guest'='offline';networkReady=false;localSide:Side=0;peer:Peer|null=null;connection:DataConnection|null=null;remoteDeck:DeckConfig|null=null;snapshotTimer=0;finalSnapshotSent=false;
- inboundMessageLimiter=new SlidingWindowRateLimiter(60,1000);inboundCommandLimiter=new SlidingWindowRateLimiter(12,1000);outboundCommandSequence=0;lastAcknowledgedCommandSequence=0;lastGuestCommandSequence=0;
+ inboundMessageLimiter=new SlidingWindowRateLimiter(60,1000);inboundCommandLimiter=new SlidingWindowRateLimiter(12,1000);outboundCommandSequence=0;lastAcknowledgedCommandSequence=0;guestCommandSequence=new MonotonicSequenceGuard();
  playerDeck:DeckConfig={troops:[...DEFAULT_DECK.troops],servants:[...DEFAULT_DECK.servants]};
  draftTroops:string[]=[...DEFAULT_DECK.troops];draftServants:string[]=[...DEFAULT_DECK.servants];
  constructor(){super('arena');this.match=this.newMatch();this.simulation=new BattleSimulation(this.match,this.aiDifficulty);this.simulation.aiPersonality=this.aiPersonality;}
@@ -125,7 +126,7 @@ class Arena extends Phaser.Scene{
    this.connection=null;
    if(this.networkRole==='offline')return;
    this.networkReady=false;
-   if(role==='host'){this.remoteDeck=null;this.inboundMessageLimiter.reset();this.inboundCommandLimiter.reset();this.setOnlineStatus('Friend disconnected. Room remains open for another guest.');}
+   if(role==='host'){this.remoteDeck=null;this.inboundMessageLimiter.reset();this.inboundCommandLimiter.reset();this.guestCommandSequence.reset();this.setOnlineStatus('Friend disconnected. Room remains open for another guest.');}
    else this.setOnlineStatus('Connection lost. Leave the room to return to local play.');
   });
   connection.on('error',(error)=>{if(this.connection===connection)this.setOnlineStatus(`Room connection error: ${error.message}`);});
@@ -146,8 +147,7 @@ class Arena extends Phaser.Scene{
   }
   if(message.type==='command'){
    if(!this.remoteDeck)return;
-   if(message.sequence!==this.lastGuestCommandSequence+1){this.connection?.send({type:'command-result',protocolVersion:PEER_PROTOCOL_VERSION,sequence:message.sequence,accepted:false,reason:'Duplicate, stale, or out-of-order command.'} satisfies PeerMessage);return;}
-   this.lastGuestCommandSequence=message.sequence;
+   if(!this.guestCommandSequence.accept(message.sequence)){this.connection?.send({type:'command-result',protocolVersion:PEER_PROTOCOL_VERSION,sequence:message.sequence,accepted:false,reason:'Duplicate, stale, or out-of-order command.'} satisfies PeerMessage);return;}
    if(message.command.owner!==1){this.connection?.send({type:'command-result',protocolVersion:PEER_PROTOCOL_VERSION,sequence:message.sequence,accepted:false,reason:'Guest commands must target the top side.'} satisfies PeerMessage);return;}
    if(!this.inboundCommandLimiter.tryAcquire(performance.now())){
     this.setOnlineStatus('Friend exceeded the command rate limit. Room connection closed.');
@@ -158,7 +158,7 @@ class Arena extends Phaser.Scene{
    if(result.accepted)this.sendNetworkSnapshot();
    return;
   }
-  if(message.type==='leave'){this.remoteDeck=null;this.networkReady=false;this.inboundCommandLimiter.reset();this.setOnlineStatus('Friend left. Room remains open for another guest.');}
+  if(message.type==='leave'){this.remoteDeck=null;this.networkReady=false;this.inboundCommandLimiter.reset();this.guestCommandSequence.reset();this.setOnlineStatus('Friend left. Room remains open for another guest.');}
  }
  handleGuestMessage(message:PeerMessage){
   if(this.networkRole!=='guest')return;
@@ -191,7 +191,7 @@ class Arena extends Phaser.Scene{
  }
  startHostMatch(){
   if(!this.remoteDeck)return;
-  this.inboundMessageLimiter.reset();this.inboundCommandLimiter.reset();this.lastGuestCommandSequence=0;
+  this.inboundMessageLimiter.reset();this.inboundCommandLimiter.reset();this.guestCommandSequence.reset();
   this.match=createInitialMatch(this.playerDeck,this.remoteDeck,Date.now()>>>0);
   this.simulation=new BattleSimulation(this.match,this.aiDifficulty);
   this.simulation.aiPersonality=this.aiPersonality;
@@ -219,7 +219,7 @@ class Arena extends Phaser.Scene{
  leaveRoom(){
   if(this.connection?.open)this.connection.send({type:'leave',protocolVersion:PEER_PROTOCOL_VERSION} satisfies PeerMessage);
   this.connection?.close();this.peer?.destroy();this.connection=null;this.peer=null;this.remoteDeck=null;
-  this.networkRole='offline';this.networkReady=false;this.localSide=0;this.outboundCommandSequence=0;this.lastAcknowledgedCommandSequence=0;this.lastGuestCommandSequence=0;this.setOnlineUi(false);
+  this.networkRole='offline';this.networkReady=false;this.localSide=0;this.outboundCommandSequence=0;this.lastAcknowledgedCommandSequence=0;this.guestCommandSequence.reset();this.setOnlineUi(false);
   (document.getElementById('room-code') as HTMLInputElement).value='';
   this.resetMatch();this.selected=null;this.refreshUi();this.setOnlineStatus('Offline · play against local AI.');
  }
