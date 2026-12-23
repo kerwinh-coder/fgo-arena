@@ -32,17 +32,17 @@ Berserker's dealt and received modifiers are independent. Against Berserker, oth
 
 ## 3. Basic troop baseline
 
-World units are abstract pixels/meters; use one consistent world-unit scale. The following ranges are relative and should be tuned together.
+The current Phaser prototype uses canvas pixels for range and pixels per second for movement. These are implementation values, not final world-space units; normalize them when the battle core moves to its own coordinate system.
 
-| Class | Cost | HP | Damage | Attack interval | Range | Move speed | Role |
+| Class | Cost | HP | Damage | Attack interval | Range (px) | Move speed (px/s) | Role |
 |---|---:|---:|---:|---:|---:|---:|---|
-| Saber | 3 | 900 | 110 | 1.00 s | 1.0 | 1.00 | balanced melee |
-| Archer | 3 | 550 | 100 | 1.20 s | 5.0 | 0.85 | ranged damage |
-| Lancer | 3 | 700 | 125 | 1.10 s | 1.2 | 1.05 | anti-ranged bruiser |
-| Rider | 4 | 750 | 140 | 1.00 s | 1.1 | 1.35 | fast pressure |
-| Caster | 4 | 500 | 90 | 1.40 s | 4.5 | 0.80 | ranged support |
-| Assassin | 3 | 450 | 150 | 1.00 s | 1.0 | 1.15 | fragile burst |
-| Berserker | 5 | 1100 | 200 | 1.20 s | 1.0 | 0.95 | high-risk bruiser |
+| Saber | 3 | 900 | 110 | 1.00 s | 34 | 48 | balanced melee |
+| Archer | 3 | 550 | 100 | 1.20 s | 145 | 40 | ranged damage |
+| Lancer | 3 | 700 | 125 | 1.10 s | 38 | 52 | anti-ranged bruiser |
+| Rider | 4 | 750 | 140 | 1.00 s | 38 | 68 | fast pressure |
+| Caster | 4 | 500 | 90 | 1.40 s | 132 | 37 | ranged support |
+| Assassin | 3 | 450 | 150 | 1.00 s | 34 | 58 | fragile burst |
+| Berserker | 5 | 1100 | 200 | 1.20 s | 38 | 45 | high-risk bruiser |
 
 Damage per second before modifiers:
 - Saber: 110
@@ -59,51 +59,49 @@ These are not directly comparable without considering range, movement, target ac
 
 The prototype provides seven generic templates, one per class, until real Servant mappings are designed. These are deliberately not named after specific Fate characters. All added templates are preliminary balance hypotheses and require playtesting.
 
-| Template | Class | Cost | HP | Damage | Interval | Range | Speed | Skill |
+| Template | Class | Cost | HP | Damage | Interval | Range (px) | Speed (px/s) | Skill |
 |---|---|---:|---:|---:|---:|---:|---:|---|
-| Vanguard | Saber | 5 | 2200 | 180 | 1.0 s | 1.2 | 0.95 | 500 shield for 4 s |
-| Marksman | Archer | 5 | 1500 | 230 | 1.4 s | 6.0 | 0.80 | 2.0 s attack-speed boost |
-| Support | Caster | 5 | 1600 | 90 | 1.5 s | 4.5 | 0.80 | heal nearest ally 350 |
-| Dragoon | Lancer | 5 | 1950 | 205 | 1.1 s | 1.4 | 1.10 | next hit +35 damage |
-| Courier | Rider | 5 | 1800 | 190 | 1.0 s | 1.4 | 1.44 | 500 shield for 4 s |
-| Shade | Assassin | 5 | 1350 | 260 | 1.05 s | 1.3 | 1.24 | next hit +35 damage |
-| Mad Knight | Berserker | 6 | 2600 | 245 | 1.2 s | 1.4 | 0.96 | 500 shield for 4 s |
+| Vanguard | Saber | 5 | 2200 | 180 | 1.0 s | 42 | 45 | 500 shield for 4 s |
+| Marksman | Archer | 5 | 1500 | 230 | 1.4 s | 165 | 36 | next hit +35 damage |
+| Support | Caster | 5 | 1600 | 90 | 1.5 s | 135 | 36 | heal most injured ally 350 |
+| Dragoon | Lancer | 5 | 1950 | 205 | 1.1 s | 42 | 55 | next hit +35 damage |
+| Courier | Rider | 5 | 1800 | 190 | 1.0 s | 42 | 72 | 500 shield for 4 s |
+| Shade | Assassin | 5 | 1350 | 260 | 1.05 s | 38 | 62 | next hit +35 damage |
+| Mad Knight | Berserker | 6 | 2600 | 245 | 1.2 s | 42 | 48 | 500 shield for 4 s |
 
-Prototype skill cooldown: 18 s. Skills should have explicit target and range constraints. The first build may expose a manual Skill button; automatic skill AI comes after the player flow works.
+Prototype skill cooldown: 18 s. Skills currently trigger automatically. Shield and burst are self-effects; Support heals the allied unit with the greatest missing HP, including itself, for 350 HP.
 
 Servant respawn delay: 30 s after death. One active copy per Servant. The card returns to the draw queue only after the timer expires.
 
 ## 5. Towers
 
-| Structure | HP | Damage | Interval | Range |
+| Structure | HP | Damage | Interval | Range (px) |
 |---|---:|---:|---:|---:|
-| Lane Tower | 3000 | 120 | 1.0 s | 6.0 |
-| Core Tower | 4500 | 150 | 1.0 s | 6.5 |
+| Lane Tower | 3000 | 120 | 1.0 s | 155 |
+| Core Tower | 4500 | 150 | 1.0 s | 175 |
 
 Core Tower is invulnerable / not targetable while both Lane Towers remain standing. It becomes targetable when either Lane Tower is destroyed. Tower range and damage must be evaluated against a basic troop's HP and expected support; towers must support defense without independently erasing a full push.
 
 ## 6. Noble Phantasm gauge
 
 - Maximum gauge: 100.
-- Normal attack hit: +4 gauge.
-- Each 10% of maximum HP lost: +2 gauge, capped at +6 per second.
-- Defeating a basic troop: +5 gauge.
-- Defeating a Servant: +12 gauge.
+- Each successful Servant attack currently adds +4 gauge.
+- No gauge is currently awarded for taking damage or defeating units.
 - Gauge does not increase while the Servant is dead or waiting to respawn.
-- Gauge persists through the Servant's lifetime and resets to 0 on respawn.
+- Gauge resets to 0 when a Servant is redeployed after respawn.
 - NP activation consumes 100 gauge.
 
-The initial gauge gain is intentionally slower than the earlier rough concept of 5 per hit and large damage-based gains. Target 1–2 NP activations per Servant in a typical match, subject to actual fight duration.
+This is a deliberately simple first implementation. Gauge gain needs match telemetry before tuning.
 
-## 7. Prototype NP effects
+## 7. Current Noble Phantasm placeholder
 
-Use generic, class-neutral test effects to validate the system:
-- Single target: 700 base damage to one enemy in range.
-- Area: 350 base damage in radius 2.5.
-- Defensive: grant 700 shield to allies in radius 3 for 4 s.
-- Support: heal 500 HP to allies in radius 3.
+All generic Servants currently use the same prototype area attack:
+- Enemy units within 115 px take 350 base damage, modified by class matchup and reduced by shields.
+- Enemy towers within 115 px take 180 damage.
+- The Core Tower can only be damaged after either Lane Tower has been destroyed.
+- A side-specific text cut-in and expanding impact ring play for both player and AI. The player enters from the right; the opponent enters from the left. The simulation does not pause.
 
-These values must be normalized by target count and compared against the 100-gauge opportunity cost. Do not add all four to every Servant; each Servant has one NP definition.
+Single-target, defensive, support, and character-specific NP effects remain future work.
 
 ## 8. Damage and combat rules
 
