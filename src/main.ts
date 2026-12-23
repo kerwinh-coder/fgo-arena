@@ -36,6 +36,9 @@ class Arena extends Phaser.Scene{
  newMatch(deck:DeckConfig=this.playerDeck):Match{return createInitialMatch(deck,DEFAULT_DECK,Date.now()>>>0);}
  create(){
   this.graphics=this.add.graphics();this.ui=document.getElementById('hand')!;
+  this.add.text(400,12,'OPPONENT TERRITORY',{fontFamily:'Arial',fontSize:'10px',color:'#9eb3d3',letterSpacing:3}).setOrigin(.5);
+  this.add.text(400,688,'YOUR TERRITORY',{fontFamily:'Arial',fontSize:'10px',color:'#9eb3d3',letterSpacing:3}).setOrigin(.5);
+  this.add.text(400,350,'RIVER',{fontFamily:'Arial',fontSize:'8px',color:'#d4e8ff',letterSpacing:2}).setOrigin(.5);
   this.renderDeckBuilder();
   document.getElementById('apply-deck')!.addEventListener('click',()=>this.applyDeck());
   document.getElementById('load-atlas')!.addEventListener('click',()=>void this.loadAtlasRoster());
