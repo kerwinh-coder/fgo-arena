@@ -14,7 +14,7 @@ Build one complete match loop before expanding the roster:
 6. Win by destroying the enemy Core Tower, or by tower count / Core HP at time limit.
 7. Play against a local AI without a network connection; restart and play again.
 
-The same deterministic battle rules are intended to power both local AI matches and later authoritative online matches.
+The pure rules modules are being extracted incrementally so the same battle rules can later power local AI matches and an authoritative online server.
 
 ## Documents
 
@@ -49,19 +49,19 @@ npm run preview
 - Phaser 3 + TypeScript browser prototype is in place.
 - Two-lane arena, towers, Mana, card cycling, troop movement, targeting, class modifiers, Servant skills, NP charge/release, Servant respawn, local AI, match timer, overtime, result and restart are implemented as the first playable loop.
 - GitHub Actions runs `npm run build` and `npm test` on pushes and pull requests.
-- Automated coverage includes class matchup, card catalogue integrity, deck validation/cycling, AI heuristics, initial match state, deployment validation, targeting/movement, tower behavior, Servant skills/respawns, damage/shields, Core unlock, overtime tiebreaks, and Mana regeneration. The latest build/test run after the deck-builder changes is still being processed.
+- Automated coverage includes class matchup, card catalogue integrity, deck validation/cycling, AI heuristics, initial match state, deployment validation, targeting/movement, tower behavior, Servant skills/respawns, damage/shields, Core unlock, overtime tiebreaks, and Mana regeneration. Last confirmed full run: 67 tests passed across 12 files, with build and deployment successful; later commits are awaiting CI.
 
-This is a first implementation, not a balanced release. The current deck is fixed, AI has one baseline behavior, visual effects are placeholders, and the game has not yet been validated through human playtests.
+This is an early playable prototype, not a balanced release. The AI opponent still uses a fixed default deck, the combat simulation is not yet independent from Phaser, and the game has not yet been validated through human playtests.
 
 ## Known gaps
 
 - Deck builder lets the player choose exactly 5 of 7 troop classes and 3 of 7 generic Servant templates. AI currently uses the default deck.
 - AI difficulty changes decision cadence and tactical scoring only; it does not modify combat stats or Mana.
 - AI now has Easy / Normal / Hard heuristic tiers; no tactical personalities, prediction, or coordinated NP/Skill policy yet.
-- Skills currently trigger automatically; Vanguard shield lasts 4 seconds, Marksman empowers its next hit, and Support heals the most injured ally.
+- Skills currently trigger automatically and use three reusable patterns (shield, one-hit burst, heal); Servant-specific skill kits and manual targeting are future work.
 - Noble Phantasm has opposing-side text cut-ins and impact rings; individual character art, audio, and bespoke animations are not implemented.
 - Atlas Academy data mapping is documented but not yet connected.
-- GitHub Pages workflow is configured. One-time activation is still required in Settings → Pages → Build and deployment → Source: GitHub Actions; deployment is not yet confirmed.
+- GitHub Pages is active at https://kerwinh-coder.github.io/fgo-arena/. The last confirmed deployment succeeded; commits after that run are awaiting the next successful Actions deployment.
 - Online multiplayer is not implemented.
 
 ## Technology direction
