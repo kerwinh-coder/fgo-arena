@@ -1,11 +1,15 @@
 import Phaser from 'phaser';
+import { Peer, type DataConnection } from 'peerjs';
 import './style.css';
-import { byId, registerExternalServants, servants, troopCards } from './game/cards';
+import { byId, getCardDefinitions, registerCardDefinitions, registerExternalServants, servants, troopCards } from './game/cards';
 import { DEFAULT_DECK, type DeckConfig, validateDeck } from './game/deck';
 import { createInitialMatch, type Match, type Side } from './game/state';
 import { BattleSimulation } from './game/simulation';
 import type { AiDifficulty } from './game/ai';
 import type { NoblePhantasmActivation } from './game/noble-phantasm';
+import type { BattleCommand } from './game/commands';
+import { PEER_PROTOCOL_VERSION, decodePeerMessage, type PeerMessage } from './game/networkProtocol';
+import { deserializeMatchSnapshot, serializeMatchSnapshot } from './game/snapshot';
 import { fetchAtlasServants, type AtlasRegion, type AtlasServant } from './data/atlasAcademy';
 
 const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
@@ -16,6 +20,7 @@ class Arena extends Phaser.Scene{
  npEffects:{x:number;y:number;age:number;owner:Side}[]=[];
  atlasServants:AtlasServant[]=[]; atlasDeckOptions:{id:string;servant:AtlasServant;region:AtlasRegion}[]=[]; atlasAbort:AbortController|null=null;
  aiDifficulty:AiDifficulty='normal';
+ networkRole:'offline'|'host'|'guest'='offline';localSide:Side=0;peer:Peer|null=null;connection:DataConnection|null=null;remoteDeck:DeckConfig|null=null;snapshotTimer=0;
  playerDeck:DeckConfig={troops:[...DEFAULT_DECK.troops],servants:[...DEFAULT_DECK.servants]};
  draftTroops:string[]=[...DEFAULT_DECK.troops];draftServants:string[]=[...DEFAULT_DECK.servants];
  constructor(){super('arena');this.match=this.newMatch();this.simulation=new BattleSimulation(this.match,this.aiDifficulty);}
@@ -35,8 +40,12 @@ class Arena extends Phaser.Scene{
   document.getElementById('load-atlas')!.addEventListener('click',()=>void this.loadAtlasRoster());
   document.getElementById('atlas-filter')!.addEventListener('input',()=>{this.captureDeckDraft();this.renderAtlasRoster();this.renderDeckBuilder();});
   document.getElementById('ai-difficulty')!.addEventListener('change',(event)=>{this.aiDifficulty=(event.target as HTMLSelectElement).value as AiDifficulty;this.simulation.aiDifficulty=this.aiDifficulty;this.log(`AI difficulty: ${this.aiDifficulty}.`);});
-  document.getElementById('restart')!.addEventListener('click',()=>{this.resetMatch();this.selected=null;this.refreshUi();});
-  document.getElementById('training')!.addEventListener('click',()=>{this.simulation.training=!this.simulation.training;document.getElementById('training')!.textContent=`Training: ${this.simulation.training?'ON':'OFF'}`;});
+  document.getElementById('restart')!.addEventListener('click',()=>{if(this.networkRole==='guest'){this.setOnlineStatus('The host controls match restart.');return;}if(this.networkRole==='host'&&this.remoteDeck){this.startHostMatch();return;}this.resetMatch();this.selected=null;this.refreshUi();});
+  document.getElementById('host-room')!.addEventListener('click',()=>this.hostRoom());
+  document.getElementById('join-room')!.addEventListener('click',()=>this.joinRoom());
+  document.getElementById('leave-room')!.addEventListener('click',()=>this.leaveRoom());
+  document.getElementById('copy-room')!.addEventListener('click',()=>void this.copyRoomCode());
+  document.getElementById('training')!.addEventListener('click',()=>{if(this.networkRole!=='offline'){this.setOnlineStatus('Training mode is unavailable during a friend match.');return;}this.simulation.training=!this.simulation.training;document.getElementById('training')!.textContent=`Training: ${this.simulation.training?'ON':'OFF'}`;});
   this.input.on('pointerdown',(p:Phaser.Input.Pointer)=>this.onArenaClick(p.x,p.y));
   this.refreshUi();
  }
