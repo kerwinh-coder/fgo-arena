@@ -65,6 +65,58 @@ describe('versioned match snapshots', () => {
     expect(validateMatchSnapshot(oversizedHand)).toBe(false);
   });
 
+  it('rejects out-of-range economy, NP, cooldown, and duplicate deck state', () => {
+    const baseline = JSON.parse(serializeMatchSnapshot(createInitialMatch(DEFAULT_DECK)));
+
+    const excessiveMana = structuredClone(baseline);
+    excessiveMana.match.players[0].mana = 10.01;
+    expect(validateMatchSnapshot(excessiveMana)).toBe(false);
+
+    const duplicateDraw = structuredClone(baseline);
+    duplicateDraw.match.players[0].queue[0] = duplicateDraw.match.players[0].hand[0];
+    expect(validateMatchSnapshot(duplicateDraw)).toBe(false);
+
+    const invalidRespawn = structuredClone(baseline);
+    invalidRespawn.match.players[0].servants.vanguard = 31;
+    expect(validateMatchSnapshot(invalidRespawn)).toBe(false);
+
+    const missingTroop = structuredClone(baseline);
+    missingTroop.match.players[0].queue.pop();
+    expect(validateMatchSnapshot(missingTroop)).toBe(false);
+  });
+
+  it('rejects inconsistent tower identity, duplicate unit IDs, and invalid NP gauges', () => {
+    const baseline = JSON.parse(serializeMatchSnapshot(createInitialMatch(DEFAULT_DECK)));
+
+    const wrongTower = structuredClone(baseline);
+    wrongTower.match.towers[0].id = '1-core';
+    expect(validateMatchSnapshot(wrongTower)).toBe(false);
+
+    const matchWithUnit = createInitialMatch(DEFAULT_DECK);
+    new BattleSimulation(matchWithUnit).deploy(0, byId('saber'), 0, 260, 500);
+    const withUnit = JSON.parse(serializeMatchSnapshot(matchWithUnit));
+
+    const duplicateUnit = structuredClone(withUnit);
+    duplicateUnit.match.units.push(structuredClone(duplicateUnit.match.units[0]));
+    expect(validateMatchSnapshot(duplicateUnit)).toBe(false);
+
+    const invalidGauge = structuredClone(withUnit);
+    invalidGauge.match.units[0].np = 101;
+    expect(validateMatchSnapshot(invalidGauge)).toBe(false);
+  });
+
+  it('rebinds transported unit cards to trusted local balance definitions', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    new BattleSimulation(match).deploy(0, byId('saber'), 0, 260, 500);
+    const envelope = JSON.parse(serializeMatchSnapshot(match));
+    envelope.match.units[0].card.damage = 99_999;
+    envelope.match.units[0].card.hp = 99_999;
+
+    const restored = deserializeMatchSnapshot(JSON.stringify(envelope));
+    expect(restored.units[0].card.damage).toBe(byId('saber').damage);
+    expect(restored.units[0].card.hp).toBe(byId('saber').hp);
+  });
+
   it('rejects unsupported snapshot schema versions', () => {
     const envelope = JSON.parse(serializeMatchSnapshot(createInitialMatch(DEFAULT_DECK)));
     envelope.schemaVersion = 2;
