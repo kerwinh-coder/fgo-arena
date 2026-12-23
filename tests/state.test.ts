@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_DECK } from '../src/game/deck';
+import { createInitialMatch, createPlayerState, createTowerState } from '../src/game/state';
+
+describe('initial battle state', () => {
+  it('creates a fresh two-player match with six towers and no units', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    expect(match.phase).toBe('battle');
+    expect(match.time).toBe(0);
+    expect(match.units).toEqual([]);
+    expect(match.towers).toHaveLength(6);
+    expect(match.players).toHaveLength(2);
+  });
+
+  it('deals four cards and retains four cards in the draw queue', () => {
+    const player = createPlayerState(DEFAULT_DECK);
+    expect(player.mana).toBe(5);
+    expect(player.hand).toHaveLength(4);
+    expect(player.queue).toHaveLength(4);
+    expect([...player.hand, ...player.queue].sort()).toEqual(
+      [...DEFAULT_DECK.troops, ...DEFAULT_DECK.servants].sort(),
+    );
+  });
+
+  it('initializes every generic Servant as available', () => {
+    const player = createPlayerState(DEFAULT_DECK);
+    expect(Object.keys(player.servants)).toHaveLength(7);
+    expect(Object.values(player.servants).every((timer) => timer === 0)).toBe(true);
+  });
+
+  it('creates mirrored lane and Core Tower positions', () => {
+    const towers = createTowerState();
+    expect(towers.filter((tower) => tower.lane !== 'core')).toHaveLength(4);
+    expect(towers.filter((tower) => tower.lane === 'core')).toHaveLength(2);
+    expect(towers.find((tower) => tower.id === '0-core')?.y).toBe(625);
+    expect(towers.find((tower) => tower.id === '1-core')?.y).toBe(75);
+  });
+
+  it('keeps player and AI queues independent', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    match.players[0].hand.pop();
+    expect(match.players[1].hand).toHaveLength(4);
+  });
+});
