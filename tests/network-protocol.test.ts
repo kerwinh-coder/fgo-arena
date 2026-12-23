@@ -33,6 +33,23 @@ describe('Peer room protocol', () => {
     expect(decodePeerMessage({ type: 'snapshot', protocolVersion: 1, snapshot: 42 })).toBeNull();
   });
 
+  it('validates class-specific NP presentation events', () => {
+    const activation = {
+      activated: true,
+      owner: 0,
+      servantName: 'Vanguard',
+      npName: 'Aegis of the Vanguard',
+      servantClass: 'Saber',
+      effectType: 'shield',
+      x: 260,
+      y: 500,
+      affectedUnitIds: [1, 2],
+      affectedTowerIds: [],
+    };
+    expect(decodePeerMessage({ type: 'np-event', protocolVersion: 1, activation })?.type).toBe('np-event');
+    expect(decodePeerMessage({ type: 'np-event', protocolVersion: 1, activation: { ...activation, effectType: 'fire' } })).toBeNull();
+  });
+
   it('rejects unknown message kinds', () => {
     expect(decodePeerMessage({ type: 'teleport', protocolVersion: 1 })).toBeNull();
   });
