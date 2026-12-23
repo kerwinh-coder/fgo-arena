@@ -23,7 +23,7 @@ describe('shareable match reports', () => {
     expect(report).toContain('- AI difficulty: hard');
     expect(report).toContain('- AI personality: defensive');
     expect(report).toContain('- AI deck mode: mirror');
-    expect(report).toContain('Troops: Saber, Archer, Lancer, Caster, Berserker');
+    expect(report).toContain('Troops: Archer, Berserker, Caster, Lancer, Saber');
     expect(report).toContain('Servants: Vanguard, Marksman, Support');
   });
 
