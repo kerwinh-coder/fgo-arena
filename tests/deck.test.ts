@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { registerExternalServants } from '../src/game/cards';
 import {
   createDrawQueue,
+  createRandomDeck,
   DEFAULT_DECK,
   SERVANT_CARD_IDS,
   TROOP_CARD_IDS,
@@ -85,6 +86,16 @@ describe('hand and draw queue cycle', () => {
 describe('seeded deck shuffling', () => {
   it('produces the same order for the same seed', () => {
     expect(createDrawQueue(DEFAULT_DECK, 12345)).toEqual(createDrawQueue(DEFAULT_DECK, 12345));
+  });
+
+  it('generates a valid reproducible AI deck from a seed', () => {
+    const first = createRandomDeck(20261223);
+    expect(first).toEqual(createRandomDeck(20261223));
+    expect(validateDeck(first).valid).toBe(true);
+    expect(first.troops).toHaveLength(5);
+    expect(first.servants).toHaveLength(3);
+    expect(new Set(first.troops).size).toBe(5);
+    expect(new Set(first.servants).size).toBe(3);
   });
 
   it('produces a different deterministic order for a different seed', () => {
