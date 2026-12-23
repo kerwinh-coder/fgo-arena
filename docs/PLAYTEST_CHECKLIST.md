@@ -108,6 +108,15 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 
 This is a casual experimental PeerJS / WebRTC room, not a secure competitive service. The host limits inbound traffic to 60 messages / second and 12 battle commands / second, command messages use monotonically increasing v3 sequence numbers, and snapshots have strict structural limits plus local card-template rebinding. Manual browser-to-browser testing is still required.
 
+## Reproducible bug reports
+
+- [ ] Enter a valid 32-bit seed and restart; the opening hands and seeded AI deck match a second run with the same seed.
+- [ ] Finish or pause a match and click **Copy match report**.
+- [ ] The report includes mode, seed, elapsed time / phase, result, AI settings when applicable, both decks, tower HP, active units, and recent events.
+- [ ] When clipboard permission is denied or unavailable, the report appears in a selectable text area.
+- [ ] Generating a report does not modify the battle state.
+- [ ] Reports contain no account identifiers, room codes, or personal player names.
+
 ## G. Balance observation sheet
 
 For each match, record:
