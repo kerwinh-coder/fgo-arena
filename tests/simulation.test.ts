@@ -180,3 +180,14 @@ it('survives a long deterministic AI simulation without invalid numeric state', 
     expect(Number.isFinite(tower.hp)).toBe(true);
   }
 });
+
+it('can disable AI while keeping both player command paths active', () => {
+  const match = createInitialMatch(DEFAULT_DECK);
+  const simulation = new BattleSimulation(match);
+  simulation.aiEnabled = false;
+  simulation.step(1.05);
+  expect(match.units).toHaveLength(0);
+  const guestCommand = simulation.deploy(1, byId('saber'), 1, 540, 120);
+  expect(guestCommand.valid).toBe(true);
+  expect(match.units[0].owner).toBe(1);
+});
