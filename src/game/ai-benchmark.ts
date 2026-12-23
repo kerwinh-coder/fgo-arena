@@ -134,8 +134,8 @@ export async function runAiBenchmarkBatch(options: AiBenchmarkOptions): Promise<
 
   const results: AiDuelResult[] = [];
   for (let index = 0; index < matches; index += 1) {
-    const seed = (baseSeed + index) >>> 0;
-    // Alternate which profile starts on the lower side to reduce lane-side bias.
+    // Pair both physical seat assignments on the exact same seed and deck pair.
+    const seed = (baseSeed + Math.floor(index / 2)) >>> 0;
     const result = runAiDuel(seed, makeDecks(seed), profiles, maxSeconds, index % 2 === 1);
     results.push(result);
     options.onProgress?.({ completed: index + 1, total: matches, latest: result });
@@ -184,7 +184,8 @@ export function formatAiBenchmarkReport(report: AiBenchmarkReport): string {
     '# FGO Arena AI Balance Benchmark',
     '',
     `- Matches: ${report.matches}`,
-    `- Seeds: ${report.baseSeed}–${(report.baseSeed + report.matches - 1) >>> 0}`,
+    `- Seed range: ${report.baseSeed}–${(report.baseSeed + Math.ceil(report.matches / 2) - 1) >>> 0}`,
+    '- Pairing: each seed uses the same decks for both lower / upper seat assignments.',
     `- Side A: ${sideA.difficulty} / ${sideA.personality}`,
     `- Side B: ${sideB.difficulty} / ${sideB.personality}`,
     `- Results: A ${report.sideAWins} wins · B ${report.sideBWins} wins · ${report.draws} draws · ${report.unfinished} unfinished`,
