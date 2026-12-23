@@ -1,6 +1,7 @@
 import { classMultiplier, type ClassName } from './rules';
 
 export type AiDifficulty = 'easy' | 'normal' | 'hard';
+export type AiPersonality = 'balanced' | 'aggressive' | 'defensive';
 export type AiCard = {
   cost: number;
   kind: 'troop' | 'servant';
@@ -20,7 +21,7 @@ export function aiDecisionInterval(difficulty: AiDifficulty): number {
   return 0.75;
 }
 
-export function chooseThreatLane(threats: AiThreat[]): 0 | 1 {
+export function chooseThreatLane(threats: AiThreat[], personality: AiPersonality = 'balanced'): 0 | 1 {
   const pressure = ([0, 1] as const).map((lane) =>
     threats
       .filter((unit) => unit.lane === lane)
@@ -30,6 +31,7 @@ export function chooseThreatLane(threats: AiThreat[]): 0 | 1 {
         0,
       ),
   );
+  if (personality === 'aggressive') return pressure[0] <= pressure[1] ? 0 : 1;
   return pressure[0] >= pressure[1] ? 0 : 1;
 }
 
@@ -38,6 +40,7 @@ export function scoreAiCard(
   threats: AiThreat[],
   currentMana: number,
   difficulty: AiDifficulty,
+  personality: AiPersonality = 'balanced',
 ): number {
   let score = 100 / Math.max(1, card.cost);
   const counters = threats.filter((threat) => classMultiplier(card.cls, threat.card.cls) > 1).length;
@@ -45,6 +48,8 @@ export function scoreAiCard(
   if (difficulty === 'easy') {
     if (counters > 0) score += 18;
     if (card.kind === 'servant') score -= 8;
+    if (personality === 'aggressive' && ['fast pressure', 'fragile burst', 'high-risk bruiser'].includes(card.role)) score += 12;
+    if (personality === 'defensive' && ['frontline', 'healer', 'anti-ranged'].includes(card.role)) score += 12;
     return score;
   }
 
@@ -53,6 +58,15 @@ export function scoreAiCard(
   if (card.role === 'ranged' && threats.length > 0) score += difficulty === 'hard' ? 18 : 10;
   if (difficulty === 'hard' && threats.length === 0 && currentMana < card.cost + 2) score -= 35;
   if (difficulty === 'hard' && card.cls === 'Berserker' && threats.length === 0) score -= 10;
+  if (personality === 'aggressive') {
+    if (['fast pressure', 'fragile burst', 'high-risk bruiser'].includes(card.role)) score += 18;
+    if (threats.length === 0) score += 8;
+    if (card.cost >= 5 && currentMana < 7) score -= 12;
+  } else if (personality === 'defensive') {
+    if (['frontline', 'healer', 'anti-ranged'].includes(card.role)) score += 18;
+    if (threats.length > 0 && card.kind === 'servant') score += 8;
+    if (threats.length === 0 && card.cost >= 5) score -= 10;
+  }
   return score;
 }
 
