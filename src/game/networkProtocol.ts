@@ -21,23 +21,21 @@ const isSide = (value: unknown): value is 0 | 1 => value === 0 || value === 1;
 const isCard = (value: unknown): value is CardDef =>
   isRecord(value) &&
   typeof value.id === 'string' &&
-  typeof value.name === 'string' &&
+  typeof value.name === 'string' && value.name.length <= 80 &&
   (value.kind === 'troop' || value.kind === 'servant') &&
-  typeof value.cls === 'string' &&
-  typeof value.cost === 'number' &&
-  typeof value.hp === 'number' &&
-  typeof value.damage === 'number';
+  ['Saber', 'Archer', 'Lancer', 'Rider', 'Caster', 'Assassin', 'Berserker'].includes(String(value.cls)) &&
+  [value.cost, value.hp, value.damage].every((number) => typeof number === 'number' && Number.isFinite(number));
 
 function isBattleCommand(value: unknown): value is BattleCommand {
   if (!isRecord(value) || !isSide(value.owner)) return false;
   if (value.type === 'deploy') {
     return typeof value.cardId === 'string' &&
       (value.lane === 0 || value.lane === 1) &&
-      typeof value.x === 'number' &&
-      typeof value.y === 'number' &&
-      (value.validationY === undefined || typeof value.validationY === 'number');
+      typeof value.x === 'number' && Number.isFinite(value.x) &&
+      typeof value.y === 'number' && Number.isFinite(value.y) &&
+      (value.validationY === undefined || (typeof value.validationY === 'number' && Number.isFinite(value.validationY)));
   }
-  return value.type === 'release-np' && typeof value.unitId === 'number';
+  return value.type === 'release-np' && typeof value.unitId === 'number' && Number.isFinite(value.unitId);
 }
 
 export function decodePeerMessage(value: unknown): PeerMessage | null {
@@ -52,7 +50,7 @@ export function decodePeerMessage(value: unknown): PeerMessage | null {
         !value.deck.troops.every((id) => typeof id === 'string') ||
         !Array.isArray(value.deck.servants) ||
         !value.deck.servants.every((id) => typeof id === 'string') ||
-        !Array.isArray(value.cardCatalogue) ||
+        !Array.isArray(value.cardCatalogue) || value.cardCatalogue.length > 32 ||
         !value.cardCatalogue.every(isCard)
       ) return null;
       return value as unknown as PeerMessage;
@@ -63,7 +61,7 @@ export function decodePeerMessage(value: unknown): PeerMessage | null {
       return isBattleCommand(value.command) ? value as unknown as PeerMessage : null;
     case 'command-result':
       return typeof value.accepted === 'boolean' &&
-        (value.reason === undefined || typeof value.reason === 'string')
+        (value.reason === undefined || (typeof value.reason === 'string' && value.reason.length <= 200))
         ? value as unknown as PeerMessage
         : null;
     case 'np-event': {
@@ -82,7 +80,7 @@ export function decodePeerMessage(value: unknown): PeerMessage | null {
       return value as unknown as PeerMessage;
     }
     case 'error':
-      return typeof value.message === 'string' ? value as unknown as PeerMessage : null;
+      return typeof value.message === 'string' && value.message.length <= 200 ? value as unknown as PeerMessage : null;
     case 'leave':
       return value as unknown as PeerMessage;
     default:
