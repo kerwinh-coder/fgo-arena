@@ -1,8 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { byId } from '../src/game/cards';
 import { DEFAULT_DECK } from '../src/game/deck';
-import { createInitialMatch } from '../src/game/state';
+import { createInitialMatch, type Unit } from '../src/game/state';
 import { BattleSimulation } from '../src/game/simulation';
+
+function makeBattleUnit(
+  id: number,
+  owner: 0 | 1,
+  cardId: string,
+  x: number,
+  y: number,
+  overrides: Partial<Unit> = {},
+): Unit {
+  const card = byId(cardId);
+  return {
+    id, owner, card, lane: 0, x, y,
+    hp: card.hp, maxHp: card.hp, shield: 0, shieldTime: 0,
+    attackCd: 0, skillCd: 10, np: 0, damageBonus: 0, targetId: null,
+    ...overrides,
+  };
+}
 
 describe('framework-independent BattleSimulation', () => {
   it('advances time and resource regeneration at a fixed step', () => {
@@ -72,6 +89,64 @@ describe('framework-independent BattleSimulation', () => {
 
     expect(firstAiDeployment('balanced')).toBe('saber');
     expect(firstAiDeployment('aggressive')).toBe('rider');
+  });
+
+  it('charges a Servant +4 for a hit and +5 for defeating a basic unit', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    const simulation = new BattleSimulation(match);
+    const servant = makeBattleUnit(301, 0, 'vanguard', 260, 500);
+    const troop = makeBattleUnit(302, 1, 'lancer', 260, 500, { hp: 50, attackCd: 10 });
+    match.units.push(servant, troop);
+    simulation.step(0.05);
+    expect(servant.np).toBe(9);
+    expect(match.units.some((unit) => unit.id === troop.id)).toBe(false);
+  });
+
+  it('charges a Servant +12 for defeating another Servant with an NP', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    const simulation = new BattleSimulation(match);
+    const attacker = makeBattleUnit(311, 0, 'marksman', 260, 500, { np: 100 });
+    const victim = makeBattleUnit(312, 1, 'vanguard', 260, 400, { hp: 100 });
+    match.units.push(attacker, victim);
+    expect(simulation.releaseNoblePhantasm(0, attacker.id)).toBe(true);
+    expect(attacker.np).toBe(12);
+    expect(victim.hp).toBeLessThanOrEqual(0);
+  });
+
+  it('charges a living Servant for HP damage taken', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    const simulation = new BattleSimulation(match);
+    const defender = makeBattleUnit(321, 0, 'vanguard', 260, 500, { attackCd: 10 });
+    const attacker = makeBattleUnit(322, 1, 'berserker', 260, 500);
+    match.units.push(defender, attacker);
+    simulation.step(0.05);
+    expect(defender.np).toBeCloseTo((240 / defender.maxHp) * 20);
+  });
+
+  it('does not grant damage-derived gauge for shield-absorbed hits', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    const simulation = new BattleSimulation(match);
+    const defender = makeBattleUnit(341, 0, 'vanguard', 260, 500, {
+      attackCd: 10, shield: 500, shieldTime: 5,
+    });
+    const attacker = makeBattleUnit(342, 1, 'berserker', 260, 500);
+    match.units.push(defender, attacker);
+    simulation.step(0.05);
+    expect(defender.hp).toBe(defender.maxHp);
+    expect(defender.shield).toBe(260);
+    expect(defender.np).toBe(0);
+  });
+
+  it('caps damage-derived NP gain at 6 across simultaneous attacks in one second', () => {
+    const match = createInitialMatch(DEFAULT_DECK);
+    const simulation = new BattleSimulation(match);
+    const defender = makeBattleUnit(331, 0, 'vanguard', 260, 500, { attackCd: 10 });
+    match.units.push(defender);
+    for (let index = 0; index < 5; index += 1) {
+      match.units.push(makeBattleUnit(332 + index, 1, 'berserker', 260, 500));
+    }
+    simulation.step(0.05);
+    expect(defender.np).toBe(6);
   });
 
   it('does not spend a line NP on a nearby enemy outside the forward corridor', () => {

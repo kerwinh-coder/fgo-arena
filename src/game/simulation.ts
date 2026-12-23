@@ -12,6 +12,7 @@ import { processRespawnTick } from './respawn';
 import type { NoblePhantasmActivation } from './noble-phantasm';
 import type { Match, Side, Target, Unit } from './state';
 import { classMultiplier } from './rules';
+import { NoblePhantasmGaugeTracker } from './np-gauge';
 
 export class BattleSimulation {
   readonly match: Match;
@@ -22,6 +23,7 @@ export class BattleSimulation {
   private aiTimer = 1;
   private pendingNoblePhantasms: NoblePhantasmActivation[] = [];
   private suddenDeathTowerHp: Map<string, number> | null = null;
+  private readonly npGauge = new NoblePhantasmGaugeTracker();
 
   constructor(match: Match, aiDifficulty: AiDifficulty = 'normal') {
     this.match = match;
@@ -34,12 +36,28 @@ export class BattleSimulation {
   }
 
   executeCommand(command: BattleCommand): BattleCommandResult {
+    const hpBefore = command.type === 'release-np'
+      ? new Map(this.match.units.map((unit) => [unit.id, unit.hp]))
+      : null;
+    const npCaster = command.type === 'release-np'
+      ? this.match.units.find((unit) => unit.id === command.unitId)
+      : undefined;
     const result = applyBattleCommand(this.match, command);
     if (!result.accepted) return result;
     if (command.type === 'deploy') {
       const card = byId(command.cardId);
       this.log(`${command.owner === 0 ? 'You' : this.aiEnabled ? 'AI' : 'Opponent'} deployed ${card.name} on ${command.lane === 0 ? 'left' : 'right'} lane.`);
     } else if (result.activation) {
+      if (hpBefore && npCaster) {
+        for (const unitId of result.activation.affectedUnitIds) {
+          const target = this.match.units.find((unit) => unit.id === unitId);
+          const previousHp = hpBefore.get(unitId);
+          if (!target || previousHp === undefined) continue;
+          const hpLost = Math.max(0, previousHp - target.hp);
+          this.npGauge.recordDamageTaken(target, hpLost, this.match.time);
+          if (previousHp > 0 && target.hp <= 0) this.npGauge.awardServantKill(npCaster, target);
+        }
+      }
       this.pendingNoblePhantasms.push(result.activation);
       this.log(`${result.activation.servantName} released Noble Phantasm!`);
     }
@@ -123,7 +141,7 @@ export class BattleSimulation {
               ? classMultiplier(unit.card.cls, target.unit.card.cls)
               : 1;
             const damage = calculateDamage(unit.card.damage, multiplier, unit.damageBonus);
-            this.damage(target, damage);
+            this.damage(target, damage, unit);
             unit.damageBonus = 0;
             unit.attackCd = unit.card.interval;
             unit.np = Math.min(100, unit.np + (unit.card.kind === 'servant' ? 4 : 0));
@@ -154,6 +172,7 @@ export class BattleSimulation {
     }
 
     for (const message of processRespawnTick(match, deltaSeconds)) this.log(message);
+    this.npGauge.retainUnitIds(new Set(match.units.map((unit) => unit.id)));
 
     const coreOutcome = resolveCoreWinner(match);
     if (coreOutcome !== null) {
@@ -226,15 +245,18 @@ export class BattleSimulation {
     if (!result.valid) this.log(`AI command rejected: ${result.reason || 'invalid deployment'}`);
   }
 
-  private damageUnit(unit: Unit, amount: number): void {
+  private damageUnit(unit: Unit, amount: number, attacker?: Unit): void {
+    const previousHp = unit.hp;
     const result = applyShieldDamage(unit, amount);
     unit.hp = result.hp;
     unit.shield = result.shield;
+    this.npGauge.recordDamageTaken(unit, Math.max(0, previousHp - unit.hp), this.match.time);
+    if (attacker && previousHp > 0 && unit.hp <= 0) this.npGauge.awardServantKill(attacker, unit);
   }
 
-  private damage(target: Target, amount: number): void {
+  private damage(target: Target, amount: number, attacker?: Unit): void {
     if (target.kind === 'unit') {
-      this.damageUnit(target.unit, amount);
+      this.damageUnit(target.unit, amount, attacker);
     } else {
       const tower = this.match.towers.find((candidate) => candidate.id === target.id);
       if (tower) tower.hp -= amount;

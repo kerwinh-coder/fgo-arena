@@ -85,13 +85,16 @@ Core Tower is invulnerable / not targetable while both Lane Towers remain standi
 ## 6. Noble Phantasm gauge
 
 - Maximum gauge: 100.
-- Each successful Servant attack currently adds +4 gauge.
-- No gauge is currently awarded for taking damage or defeating units.
+- Each successful Servant attack adds +4 gauge.
+- A living Servant gains +2 gauge for each 10% of maximum HP lost.
+- Damage-derived gauge is capped at +6 within any rolling one-second window per Servant. HP damage from simultaneous attacks shares the same cap.
+- Shield absorption does not count as HP lost. A Servant does not gain damage gauge from a lethal hit.
+- A Servant receives +5 gauge for defeating a basic troop and +12 for defeating another Servant. Only Servant-caused kills grant this reward.
 - Gauge does not increase while the Servant is dead or waiting to respawn.
 - Gauge resets to 0 when a Servant is redeployed after respawn.
 - NP activation consumes 100 gauge.
 
-This is a deliberately simple first implementation. Gauge gain needs match telemetry before tuning.
+These values are initial tuning hypotheses. Revisit them using match telemetry: the goal is for positioning and surviving pressure to matter, without making a Servant charge an NP too quickly from being focused.
 
 ## 7. Class-template Noble Phantasms
 
