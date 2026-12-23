@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { aiDecisionInterval, chooseThreatLane, scoreAiCard } from '../src/game/ai';
+
+const lancer = { cost: 3, kind: 'troop' as const, role: 'anti-ranged', cls: 'Lancer' as const };
+const saber = { cost: 3, kind: 'troop' as const, role: 'balanced melee', cls: 'Saber' as const };
+const servant = { cost: 5, kind: 'servant' as const, role: 'frontline', cls: 'Saber' as const };
+const archerThreat = { hp: 500, maxHp: 550, lane: 1 as const, card: { kind: 'troop' as const, cls: 'Archer' as const } };
+
+describe('AI difficulty', () => {
+  it('changes decision cadence without changing combat stats', () => {
+    expect(aiDecisionInterval('easy')).toBe(1.5);
+    expect(aiDecisionInterval('normal')).toBe(0.75);
+    expect(aiDecisionInterval('hard')).toBe(0.4);
+  });
+
+  it('prefers a class counter when responding to a threat', () => {
+    expect(scoreAiCard(lancer, [archerThreat], 5, 'normal')).toBeGreaterThan(
+      scoreAiCard(saber, [archerThreat], 5, 'normal'),
+    );
+  });
+
+  it('keeps Easy less tactical and discourages early Servant spending', () => {
+    expect(scoreAiCard(lancer, [archerThreat], 5, 'easy')).toBeGreaterThan(
+      scoreAiCard(servant, [archerThreat], 5, 'easy'),
+    );
+  });
+
+  it('preserves Mana on Hard when no threat requires an expensive response', () => {
+    expect(scoreAiCard(servant, [], 5, 'hard')).toBeLessThan(
+      scoreAiCard(servant, [], 10, 'hard'),
+    );
+  });
+
+  it('chooses the lane with the greater weighted threat pressure', () => {
+    const threats = [
+      { ...archerThreat, lane: 0 as const, hp: 300 },
+      { ...archerThreat, lane: 1 as const, hp: 550, card: { kind: 'servant' as const, cls: 'Caster' as const } },
+    ];
+    expect(chooseThreatLane(threats)).toBe(1);
+  });
+
+  it('breaks equal lane pressure deterministically toward the left lane', () => {
+    expect(chooseThreatLane([])).toBe(0);
+  });
+});
