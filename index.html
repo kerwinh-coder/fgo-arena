@@ -41,6 +41,25 @@
               <div id="atlas-roster" class="atlas-roster"></div>
             </section>
           </details>
+          <details class="online-panel">
+            <summary>Friend match · experimental P2P</summary>
+            <p>Host a room or join a friend's room code. One browser hosts the authoritative match.</p>
+            <div class="online-actions">
+              <button id="host-room" type="button">Host room</button>
+              <button id="leave-room" type="button" disabled>Leave</button>
+            </div>
+            <label class="online-label" for="room-code">Your room code</label>
+            <div class="online-actions">
+              <input id="room-code" type="text" readonly placeholder="Create a room first">
+              <button id="copy-room" type="button">Copy</button>
+            </div>
+            <label class="online-label" for="join-code">Friend's room code</label>
+            <div class="online-actions">
+              <input id="join-code" type="text" placeholder="Paste room code">
+              <button id="join-room" type="button">Join</button>
+            </div>
+            <p id="online-status" aria-live="polite">Offline · play against local AI.</p>
+          </details>
           <h2>Battle controls</h2>
           <label class="difficulty-control" for="ai-difficulty">AI difficulty
             <select id="ai-difficulty">
