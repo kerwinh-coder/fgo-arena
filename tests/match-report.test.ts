@@ -26,7 +26,7 @@ describe('shareable match reports', () => {
     expect(report).toContain('- AI deck mode: mirror');
     expect(report).toContain('Troops: Archer, Berserker, Caster, Lancer, Saber');
     expect(report).toContain('Servants: Marksman, Support, Vanguard');
-    const shareCodeLines = report.split('\\n').filter((line) => line.startsWith('Deck share code: '));
+    const shareCodeLines = report.split(/\r?\n/).filter((line) => line.startsWith('Deck share code: '));
     expect(shareCodeLines).toHaveLength(2);
     for (const line of shareCodeLines) {
       const decoded = decodeDeckCode(line.slice('Deck share code: '.length));
