@@ -25,6 +25,7 @@ describe('versioned match snapshots', () => {
     };
     const match = createInitialMatch(deck);
     match.players[0].hand = ['atlas-NA-9030'];
+    match.players[0].queue = match.players[0].queue.filter((id) => id !== 'atlas-NA-9030');
     const simulation = new BattleSimulation(match);
     simulation.deploy(0, byId('atlas-NA-9030'), 0, 260, 500);
     const restored = deserializeMatchSnapshot(serializeMatchSnapshot(match));
