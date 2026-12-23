@@ -122,6 +122,8 @@ class Arena extends Phaser.Scene{
   if(!candidates.length)return;
   candidates.sort((a,b)=>this.aiScore(b,threats)-this.aiScore(a,threats));
   const card=candidates[0],lane=threats.length?this.chooseThreatLane(threats):(Math.floor(this.match.time/8)%2 as 0|1);
+  const validation=validateDeployment(p,card,120,1);
+  if(!validation.valid){this.log(`AI command rejected: ${validation.reason||'invalid deployment'}`);return;}
   p.mana-=card.cost;this.spawn(1,card,lane,lane===0?260:540,120);
   if(card.kind==='troop'){const next=cycleTroopCard(p.hand,p.queue,card.id);p.hand=next.hand;p.queue=next.queue;}else{p.hand=p.hand.filter(id=>id!==card.id);p.servants[card.id]=-1;this.refillHand(p);}
   this.log(`AI deployed ${card.name}.`);
