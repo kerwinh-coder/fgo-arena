@@ -5,6 +5,7 @@ import { createInitialMatch } from '../src/game/state';
 
 type BenchmarkSummary = {
   seed: number;
+  initialDrawOrders: [string[], string[]];
   phase: string;
   winner: number | null;
   durationSeconds: number;
@@ -16,6 +17,7 @@ type BenchmarkSummary = {
 
 function runAiDuel(seed: number): BenchmarkSummary {
   const match = createInitialMatch(DEFAULT_DECK, DEFAULT_DECK, seed);
+  const initialDrawOrders = match.players.map((player) => [...player.hand, ...player.queue]) as [string[], string[]];
   const simulation = new BattleSimulation(match, 'normal');
   simulation.aiControlledSides = [0, 1];
   simulation.aiProfiles = {
@@ -31,6 +33,7 @@ function runAiDuel(seed: number): BenchmarkSummary {
 
   return {
     seed,
+    initialDrawOrders,
     phase: match.phase,
     winner: match.winner,
     durationSeconds: Number(match.time.toFixed(2)),
@@ -65,6 +68,7 @@ describe('deterministic AI-vs-AI balance benchmark', () => {
     const first = runAiDuel(101);
     const second = runAiDuel(202);
     expect(first.seed).not.toBe(second.seed);
+    expect(first.initialDrawOrders).not.toEqual(second.initialDrawOrders);
     expect(first.deployments).toBeGreaterThan(0);
     expect(second.deployments).toBeGreaterThan(0);
   });
