@@ -1,4 +1,4 @@
-export type Side = 0 | 1;
+import type { Match, Side } from './state';
 
 export type TimeoutSnapshot = {
   laneTowerHp: [number[], number[]];
