@@ -39,6 +39,7 @@ export class BattleSimulation {
   }
 
   releaseNoblePhantasm(unitId: number): boolean {
+    if (this.match.phase === 'ended') return false;
     const servant = this.match.units.find((unit) => unit.id === unitId);
     if (!servant) return false;
     const activation = resolveNoblePhantasm(this.match, servant);
