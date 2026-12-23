@@ -137,6 +137,7 @@ This is a casual experimental PeerJS / WebRTC room, not a secure competitive ser
 - [ ] The lab is unavailable during an active friend match.
 - [ ] Run 1, 5, and 20 match batches; the UI reports progress after each match.
 - [ ] Side A uses Normal / Aggressive; Side B uses the selected difficulty / personality.
+- [ ] Physical lower / upper lane assignments alternate across successive benchmark matches while reported Side A / B identities stay tied to their AI profiles.
 - [ ] Changing the match seed changes the benchmark's base seed; repeating a batch with the same seed reproduces all per-match results.
 - [ ] The selected player deck and AI deck mode are used for the benchmark deck pair.
 - [ ] The report includes win / draw / unfinished counts, average duration, deployments, NP activations, per-side skill activations, tower destruction, and per-match seed results.
