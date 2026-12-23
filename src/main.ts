@@ -98,7 +98,7 @@ class Arena extends Phaser.Scene{
    const detail=document.createElement('small');detail.textContent=`${option.cls} · ${option.detail}`;
    name.append(detail);label.append(input,name);servantRoot.append(label);
   }
-  for(const input of document.querySelectorAll<HTMLInputElement>('#troop-options input,#servant-options input'))input.addEventListener('change',()=>{this.captureDeckDraft();this.updateDeckStatus();});
+  document.querySelectorAll<HTMLInputElement>('#troop-options input,#servant-options input').forEach(input=>input.addEventListener('change',()=>{this.captureDeckDraft();this.updateDeckStatus();}));
   this.updateDeckStatus();
  }
  captureDeckDraft(){
