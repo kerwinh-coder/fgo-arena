@@ -6,6 +6,7 @@ import { createInitialMatch, type Match, type Side } from './game/state';
 import { BattleSimulation } from './game/simulation';
 import type { AiDifficulty } from './game/ai';
 import type { NoblePhantasmActivation } from './game/noble-phantasm';
+import { fetchAtlasServants, type AtlasRegion, type AtlasServant } from './data/atlasAcademy';
 
 const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
 
@@ -13,6 +14,7 @@ class Arena extends Phaser.Scene{
  match:Match; simulation:BattleSimulation; selected:string|null=null; acc=0; lastUi=0;
  graphics!:Phaser.GameObjects.Graphics; ui!:HTMLElement;
  npEffects:{x:number;y:number;age:number;owner:Side}[]=[];
+ atlasServants:AtlasServant[]=[]; atlasAbort:AbortController|null=null;
  aiDifficulty:AiDifficulty='normal';
  playerDeck:DeckConfig={troops:[...DEFAULT_DECK.troops],servants:[...DEFAULT_DECK.servants]};
  constructor(){super('arena');this.match=this.newMatch();this.simulation=new BattleSimulation(this.match,this.aiDifficulty);}
@@ -29,11 +31,42 @@ class Arena extends Phaser.Scene{
   this.graphics=this.add.graphics();this.ui=document.getElementById('hand')!;
   this.renderDeckBuilder();
   document.getElementById('apply-deck')!.addEventListener('click',()=>this.applyDeck());
+  document.getElementById('load-atlas')!.addEventListener('click',()=>void this.loadAtlasRoster());
   document.getElementById('ai-difficulty')!.addEventListener('change',(event)=>{this.aiDifficulty=(event.target as HTMLSelectElement).value as AiDifficulty;this.simulation.aiDifficulty=this.aiDifficulty;this.log(`AI difficulty: ${this.aiDifficulty}.`);});
   document.getElementById('restart')!.addEventListener('click',()=>{this.resetMatch();this.selected=null;this.refreshUi();});
   document.getElementById('training')!.addEventListener('click',()=>{this.simulation.training=!this.simulation.training;document.getElementById('training')!.textContent=`Training: ${this.simulation.training?'ON':'OFF'}`;});
   this.input.on('pointerdown',(p:Phaser.Input.Pointer)=>this.onArenaClick(p.x,p.y));
   this.refreshUi();
+ }
+ async loadAtlasRoster(){
+  const button=document.getElementById('load-atlas') as HTMLButtonElement;
+  const status=document.getElementById('atlas-status')!;
+  const region=(document.getElementById('atlas-region') as HTMLSelectElement).value as AtlasRegion;
+  this.atlasAbort?.abort();
+  const controller=new AbortController();this.atlasAbort=controller;
+  button.disabled=true;button.textContent='Loading…';status.textContent=`Loading ${region} Servant metadata from Atlas Academy…`;
+  try{
+   this.atlasServants=await fetchAtlasServants(region,controller.signal);
+   const counts=new Map<string,number>();
+   for(const servant of this.atlasServants)counts.set(servant.className,(counts.get(servant.className)||0)+1);
+   status.textContent=`${this.atlasServants.length} records loaded · ${Array.from(counts.entries()).map(([name,count])=>`${name} ${count}`).join(' · ')}`;
+   this.renderAtlasRoster();
+  }catch(error){
+   if(!controller.signal.aborted)status.textContent=`Could not load Atlas Academy data: ${error instanceof Error?error.message:String(error)}`;
+  }finally{
+   if(this.atlasAbort===controller){this.atlasAbort=null;button.disabled=false;button.textContent='Reload roster';}
+  }
+ }
+ renderAtlasRoster(){
+  const root=document.getElementById('atlas-roster')!;
+  const fragment=document.createDocumentFragment();
+  for(const servant of this.atlasServants.slice(0,80)){
+   const row=document.createElement('div');row.className='atlas-row';
+   const name=document.createElement('strong');name.textContent=servant.name;
+   const meta=document.createElement('small');meta.textContent=`${servant.className} · ★${servant.rarity??'?'} · ID ${servant.id}`;
+   row.append(name,meta);fragment.append(row);
+  }
+  root.replaceChildren(fragment);
  }
  renderDeckBuilder(){
   const troopRoot=document.getElementById('troop-options')!;
