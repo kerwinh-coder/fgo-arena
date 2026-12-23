@@ -59,7 +59,7 @@ This is a first implementation, not a balanced release. The current deck is fixe
 - AI difficulty changes decision cadence and tactical scoring only; it does not modify combat stats or Mana.
 - AI now has Easy / Normal / Hard heuristic tiers; no tactical personalities, prediction, or coordinated NP/Skill policy yet.
 - Skills currently trigger automatically; Vanguard shield lasts 4 seconds, Marksman empowers its next hit, and Support heals the most injured ally.
-- Noble Phantasm has a simple opposing-side text cut-in and impact ring; individual character art, audio, and bespoke animations are not implemented.
+- Noble Phantasm has opposing-side text cut-ins and impact rings; individual character art, audio, and bespoke animations are not implemented.
 - Atlas Academy data mapping is documented but not yet connected.
 - GitHub Pages workflow is configured. One-time activation is still required in Settings → Pages → Build and deployment → Source: GitHub Actions; deployment is not yet confirmed.
 - Online multiplayer is not implemented.
@@ -67,7 +67,7 @@ This is a first implementation, not a balanced release. The current deck is fixe
 ## Technology direction
 
 - Client/rendering: Phaser 3 + TypeScript
-- Battle rules: framework-independent TypeScript simulation (keep extracting rules from the scene as the prototype grows)
+- Battle rules: partially extracted framework-independent TypeScript modules under `src/game/`; the mutable simulation still lives in the Phaser scene and is the next refactoring target
 - Local mode: browser-hosted AI, no server required
 - Online mode (later): authoritative server and room transport
 - Servant reference data: Atlas Academy DB, mapped into game-specific definitions
