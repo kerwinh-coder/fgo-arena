@@ -14,6 +14,7 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 - [ ] `npm run dev` opens the arena.
 - [ ] The initial hand contains four cards.
 - [ ] Mana starts at 5 and regenerates to a cap of 10.
+- [ ] Normal regeneration is 0.5 / second; overtime regeneration is 1 / second.
 - [ ] The AI starts acting without network access.
 
 ## B. Card and economy loop
@@ -30,6 +31,7 @@ This checklist is for the first playable prototype. Passing the TypeScript produ
 - [ ] Training toggle grants the player unlimited Mana; turn it off to restore normal regeneration.
 
 - [ ] AI Easy / Normal / Hard changes decision cadence and tactical behavior without changing combat stats.
+- [ ] Hard AI responds to the lane with greater weighted pressure and avoids unnecessary expensive deployments.
 
 ## C. Combat
 
