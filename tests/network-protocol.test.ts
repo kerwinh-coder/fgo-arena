@@ -18,7 +18,8 @@ describe('Peer room protocol', () => {
     expect(decodePeerMessage({ type: 'leave', protocolVersion: 99 })).toBeNull();
     expect(decodePeerMessage({
       type: 'command',
-      protocolVersion: 1,
+      protocolVersion: PEER_PROTOCOL_VERSION,
+      sequence: 1,
       command: { type: 'deploy', owner: 3, cardId: 'saber', lane: 0, x: 1, y: 1 },
     })).toBeNull();
   });
@@ -26,18 +27,43 @@ describe('Peer room protocol', () => {
   it('accepts only structurally valid command and snapshot messages', () => {
     expect(decodePeerMessage({
       type: 'command',
-      protocolVersion: 1,
+      protocolVersion: PEER_PROTOCOL_VERSION,
+      sequence: 1,
       command: { type: 'release-np', owner: 1, unitId: 42 },
     })?.type).toBe('command');
-    expect(decodePeerMessage({ type: 'snapshot', protocolVersion: 1, snapshot: '{"schemaVersion":1}' })?.type).toBe('snapshot');
-    expect(decodePeerMessage({ type: 'snapshot', protocolVersion: 1, snapshot: 42 })).toBeNull();
+    expect(decodePeerMessage({ type: 'snapshot', protocolVersion: PEER_PROTOCOL_VERSION, snapshot: '{"schemaVersion":1}' })?.type).toBe('snapshot');
+    expect(decodePeerMessage({ type: 'snapshot', protocolVersion: PEER_PROTOCOL_VERSION, snapshot: 42 })).toBeNull();
   });
 
   it('rejects legacy deployment commands with a second validation coordinate', () => {
     expect(decodePeerMessage({
       type: 'command',
-      protocolVersion: 1,
+      protocolVersion: PEER_PROTOCOL_VERSION,
+      sequence: 1,
       command: { type: 'deploy', owner: 1, cardId: 'saber', lane: 1, x: 540, y: 600, validationY: 120 },
+    })).toBeNull();
+  });
+
+  it('requires positive safe command sequences and validates acknowledgements', () => {
+    const command = {
+      type: 'command',
+      protocolVersion: PEER_PROTOCOL_VERSION,
+      sequence: 1,
+      command: { type: 'release-np', owner: 1, unitId: 42 },
+    };
+    expect(decodePeerMessage(command)?.type).toBe('command');
+    expect(decodePeerMessage({ ...command, sequence: 0 })).toBeNull();
+    expect(decodePeerMessage({ ...command, sequence: Number.MAX_SAFE_INTEGER + 1 })).toBeNull();
+    const { sequence: _sequence, ...missingSequence } = command;
+    expect(decodePeerMessage(missingSequence)).toBeNull();
+
+    expect(decodePeerMessage({
+      type: 'command-result', protocolVersion: PEER_PROTOCOL_VERSION,
+      sequence: 1, accepted: true,
+    })?.type).toBe('command-result');
+    expect(decodePeerMessage({
+      type: 'command-result', protocolVersion: PEER_PROTOCOL_VERSION,
+      sequence: 0, accepted: true,
     })).toBeNull();
   });
 
@@ -54,8 +80,8 @@ describe('Peer room protocol', () => {
       affectedUnitIds: [1, 2],
       affectedTowerIds: [],
     };
-    expect(decodePeerMessage({ type: 'np-event', protocolVersion: 1, activation })?.type).toBe('np-event');
-    expect(decodePeerMessage({ type: 'np-event', protocolVersion: 1, activation: { ...activation, effectType: 'fire' } })).toBeNull();
+    expect(decodePeerMessage({ type: 'np-event', protocolVersion: PEER_PROTOCOL_VERSION, activation })?.type).toBe('np-event');
+    expect(decodePeerMessage({ type: 'np-event', protocolVersion: PEER_PROTOCOL_VERSION, activation: { ...activation, effectType: 'fire' } })).toBeNull();
   });
 
   it('rejects duplicate card catalogue ids and malformed deck selections', () => {
