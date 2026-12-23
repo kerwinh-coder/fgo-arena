@@ -1,7 +1,7 @@
 import { byId, type CardDef } from './cards';
 import { applyBattleCommand, type BattleCommand, type BattleCommandResult, type CommandValidation } from './commands';
 import { applyShieldDamage, calculateDamage, isCoreUnlocked } from './combat';
-import { aiDecisionInterval, chooseThreatLane, scoreAiCard, shouldUseNoblePhantasm, type AiDifficulty } from './ai';
+import { aiDecisionInterval, chooseThreatLane, scoreAiCard, shouldUseNoblePhantasm, type AiDifficulty, type AiPersonality } from './ai';
 import { resolveCoreWinner, resolveTimeoutWinner } from './match';
 import { regenerateMana } from './economy';
 import { findTarget } from './targeting';
@@ -16,6 +16,7 @@ import { classMultiplier } from './rules';
 export class BattleSimulation {
   readonly match: Match;
   aiDifficulty: AiDifficulty;
+  aiPersonality: AiPersonality = 'balanced';
   training = false;
   aiEnabled = true;
   private aiTimer = 1;
@@ -207,7 +208,7 @@ export class BattleSimulation {
     );
     const card = candidates[0];
     const lane = threats.length > 0
-      ? chooseThreatLane(threats)
+      ? chooseThreatLane(threats, this.aiPersonality)
       : (Math.floor(this.match.time / 8) % 2 as 0 | 1);
     const result = this.deploy(1, card, lane, lane === 0 ? 260 : 540, 120);
     if (!result.valid) this.log(`AI command rejected: ${result.reason || 'invalid deployment'}`);
